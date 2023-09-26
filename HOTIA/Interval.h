@@ -1,5 +1,5 @@
 #pragma once
-#include "ValuePack.h"
+#include <ValuePack.h>
 
 #include "ThreeValuedBool.h"
 
@@ -21,6 +21,7 @@ namespace hotia
 		ThreeValuedBool continuous[4]{ { true, true }, { true, true }, { true, true }, { true, true } };
 
 		// Internal constructors
+		// Single interval constructor
 		Interval(double inf, double sup, ThreeValuedBool def, ThreeValuedBool cont);
 
 		ThreeValuedBool CombineDefined(ThreeValuedBool dom1, ThreeValuedBool dom2);

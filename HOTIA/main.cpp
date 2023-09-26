@@ -2,6 +2,7 @@
 
 int main()
 {
-	hotia::Interval i{ 0.1 };
+	hotia::Interval a{ 0.1 };
+	hotia::Interval b{ 0.2 };
 
 }

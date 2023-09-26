@@ -35,9 +35,6 @@
     <ClInclude Include="ThreeValuedBool.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="ValuePack.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="helpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
