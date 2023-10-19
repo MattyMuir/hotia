@@ -13,6 +13,9 @@ ThreeValuedBool::ThreeValuedBool(bool inf_, bool sup_)
 	assert(inf <= sup);
 #endif
 }
+ThreeValuedBool::ThreeValuedBool(ThreeValBoolInit init)
+	: inf(init & 1), sup(init & 2) {}
+
 bool ThreeValuedBool::DefinitelyFalse() const
 {
 	return !sup;
