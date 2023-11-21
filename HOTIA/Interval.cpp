@@ -25,7 +25,7 @@ Interval Interval::operator+(const Interval& i) const
 		double sup = next(sups[0] + i.sups[0]);
 
 		Trinary def = CombineDefined(defined[0], i.defined[0]);
-		Trinary cont{ continuous[0].inf && i.continuous[0].inf, true };
+		Trinary cont{ continuous[0].Inf() && i.continuous[0].Sup(), true};
 		return Interval{ inf, sup, def, cont };
 	}
 	else
@@ -84,6 +84,6 @@ Interval::Interval(double inf, double sup, Trinary def, Trinary cont)
 
 Trinary Interval::CombineDefined(Trinary dom1, Trinary dom2) const
 {
-	return { dom1.inf && dom2.inf, dom1.sup && dom2.sup };
+	return dom1 && dom2;
 }
 }
