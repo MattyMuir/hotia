@@ -169,13 +169,14 @@
     <ClCompile Include="helpers.cpp" />
     <ClCompile Include="Interval.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="ThreeValuedBool.cpp" />
+    <ClCompile Include="Trinary.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BasicInterval.h" />
+    <ClInclude Include="FixedVector.h" />
     <ClInclude Include="helpers.h" />
     <ClInclude Include="Interval.h" />
-    <ClInclude Include="ThreeValuedBool.h" />
+    <ClInclude Include="Trinary.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

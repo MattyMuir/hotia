@@ -1,24 +1,10 @@
 #pragma once
-#include <vector>
-#include <array>
-
-#include "ThreeValuedBool.h"
+#include "Trinary.h"
 #include "helpers.h"
+#include "FixedVector.h"
 
 namespace hotia
 {
-struct TrackedInfo
-{
-	ThreeValuedBool def = T, cont = T;
-};
-
-// This struct holds the info of a single interval endpoint, along with some tracked info
-struct RichEndpoint
-{
-	double val;
-	TrackedInfo info;
-	auto operator<=>(const RichEndpoint& other) const;
-};
 
 struct SingleInterval
 {
@@ -26,24 +12,25 @@ public:
 	SingleInterval();
 	SingleInterval(double inf_, double sup_);
 
-	RichEndpoint GetInf() const;
-	RichEndpoint GetSup() const;
-
 public:
 	double inf, sup;
-	TrackedInfo info;
+	Trinary def, cont;
 };
 
 class BasicInterval
 {
 public:
 	BasicInterval(double x);
-	BasicInterval(std::vector<SingleInterval> ints_);
+	BasicInterval(const FixedVector<SingleInterval, 16>& ints_);
 
 	BasicInterval operator+(const BasicInterval& other);
 
-	std::array<SingleInterval, 4> ints;
-	size_t intNum;
+protected:
+	static FixedVector<SingleInterval, 4> Reduce(const FixedVector<SingleInterval, 16>& ints);
+
+	FixedVector<SingleInterval, 4> ints;
+
+	friend struct std::formatter<hotia::BasicInterval>;
 };
 
 } // end namespace hotia
@@ -54,10 +41,11 @@ struct std::formatter<hotia::BasicInterval> : std::formatter<char>
 	auto format(const hotia::BasicInterval& i, format_context& ctx) const
 	{
 		auto it = ctx.out();
-		for (uint32_t intIdx = 0; intIdx < i.intNum; intIdx++)
+		for (uint32_t intIdx = 0; intIdx < i.ints.Size(); intIdx++)
 		{
 			if (intIdx) *(it++) = '\n';
-			it = std::format_to(it, "[{}, {}] d:{} c:{}", i.ints[intIdx].inf, i.ints[intIdx].sup, i.ints[intIdx].info.def, i.ints[intIdx].info.cont);
+			const auto& intvl = i.ints[intIdx];
+			it = std::format_to(it, "[{}, {}] d:{} c:{}", intvl.inf, intvl.sup, intvl.def, intvl.cont);
 		}
 		return it;
 	}

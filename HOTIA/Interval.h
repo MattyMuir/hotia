@@ -5,7 +5,7 @@
 
 #include <ValuePack.h>
 
-#include "ThreeValuedBool.h"
+#include "Trinary.h"
 
 namespace hotia
 {
@@ -28,8 +28,8 @@ public:
 protected:
 	PackTy infs, sups;
 	uint32_t intNum = 1;
-	std::array<ThreeValuedBool, MaxInts> defined{ ThreeValuedBool{ true, true }, { true, true }, { true, true }, { true, true } };
-	std::array<ThreeValuedBool, MaxInts> continuous{ ThreeValuedBool{ true, true }, { true, true }, { true, true }, { true, true } };
+	std::array<Trinary, MaxInts> defined{ Trinary{ true, true }, { true, true }, { true, true }, { true, true } };
+	std::array<Trinary, MaxInts> continuous{ Trinary{ true, true }, { true, true }, { true, true }, { true, true } };
 
 protected:
 	// === Internal Constructors ===
@@ -37,10 +37,10 @@ protected:
 	Interval();
 
 	// Single interval constructor
-	Interval(double inf, double sup, ThreeValuedBool def, ThreeValuedBool cont);
+	Interval(double inf, double sup, Trinary def, Trinary cont);
 
 	// === Helper Functions ===
-	ThreeValuedBool CombineDefined(ThreeValuedBool dom1, ThreeValuedBool dom2) const;
+	Trinary CombineDefined(Trinary dom1, Trinary dom2) const;
 
 	// 2arg internals
 	template <uint32_t SizeA, uint32_t SizeB>

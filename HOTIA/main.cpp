@@ -12,13 +12,6 @@ int main()
 	std::vector<hotia::SingleInterval> bVals{ { 4.0, 6.0 }, { 10.0, 20.0 }, { 2.5, 3.5 } };
 	hotia::BasicInterval b{ bVals };
 
-	hotia::BasicInterval res = a;
-	TIMER(t);
-	for (size_t i = 0; i < 10'000'000; i++)
-	{
-		res = res + a;
-		res = res + b;
-	}
-	STOP_LOG(t);
+	hotia::BasicInterval res = a + b;
 	std::println("{}", res);
 }
