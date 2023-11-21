@@ -24,9 +24,6 @@
     <ClCompile Include="helpers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="BasicInterval.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="Trinary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -38,13 +35,7 @@
     <ClInclude Include="helpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="BasicInterval.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="Trinary.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="FixedVector.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

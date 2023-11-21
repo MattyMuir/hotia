@@ -165,15 +165,12 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="BasicInterval.cpp" />
     <ClCompile Include="helpers.cpp" />
     <ClCompile Include="Interval.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Trinary.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="BasicInterval.h" />
-    <ClInclude Include="FixedVector.h" />
     <ClInclude Include="helpers.h" />
     <ClInclude Include="Interval.h" />
     <ClInclude Include="Trinary.h" />
