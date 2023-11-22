@@ -1,6 +1,6 @@
 #pragma once
-#include <cstdint>
 #include <format>
+#include <cstdint>
 
 static constexpr uint8_t INFMASK = 0b01;
 static constexpr uint8_t SUPMASK = 0b10;
@@ -29,23 +29,4 @@ protected:
 	TrinaryImpl state;
 
 	friend struct std::formatter<Trinary>;
-};
-
-template<>
-struct std::formatter<Trinary> : std::formatter<const char*>
-{
-	auto format(Trinary c, format_context& ctx) const
-	{
-		switch (c.state)
-		{
-		case F:
-			return std::format_to(ctx.out(), "F");
-		case TF:
-			return std::format_to(ctx.out(), "TF");
-		case T:
-			return std::format_to(ctx.out(), "T");
-		default:
-			return std::format_to(ctx.out(), "Invalid Trinary");
-		}
-	}
 };

@@ -2,88 +2,27 @@
 
 #include <cassert>
 
-#include "helpers.h"
+#define PACK(a, b, c, d) _mm256_setr_pd(a, b, c, d)
 
 namespace hotia
 {
+
 Interval::Interval(double x)
-	: infs(x, 0, 0, 0), sups(x, 0, 0, 0) {}
+	: infs(PACK(x, 0, 0, 0)), sups(PACK(x, 0, 0, 0)), intNum(1) {}
 
 Interval::Interval(double inf, double sup)
-	: infs(inf, 0, 0, 0), sups(sup, 0, 0, 0)
+	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1)
 {
 #ifdef _DEBUG
 	assert(inf <= sup);
 #endif
 }
 
-Interval Interval::operator+(const Interval& i) const
-{
-	if (intNum == 1 && i.intNum == 1)
-	{
-		double inf = prev(infs[0] + i.infs[0]);
-		double sup = next(sups[0] + i.sups[0]);
-
-		Trinary def = CombineDefined(defined[0], i.defined[0]);
-		Trinary cont{ continuous[0].Inf() && i.continuous[0].Sup(), true};
-		return Interval{ inf, sup, def, cont };
-	}
-	else
-	{
-		Interval ret;
-		uint32_t intNumState = (intNum - 1) + ((i.intNum - 1) << 2);
-		switch (intNumState)
-		{
-		break; case 0b00'00: DoAdd<1, 1>(ret, *this, i);
-		break; case 0b00'01: DoAdd<2, 1>(ret, *this, i);
-		break; case 0b00'10: DoAdd<3, 1>(ret, *this, i);
-		break; case 0b00'11: DoAdd<4, 1>(ret, *this, i);
-
-		break; case 0b01'00: DoAdd<1, 2>(ret, *this, i);
-		break; case 0b01'01: DoAdd<2, 2>(ret, *this, i);
-		break; case 0b01'10: DoAdd<3, 2>(ret, *this, i);
-		break; case 0b01'11: DoAdd<4, 2>(ret, *this, i);
-
-		break; case 0b10'00: DoAdd<1, 3>(ret, *this, i);
-		break; case 0b10'01: DoAdd<2, 3>(ret, *this, i);
-		break; case 0b10'10: DoAdd<3, 3>(ret, *this, i);
-		break; case 0b10'11: DoAdd<4, 3>(ret, *this, i);
-
-		break; case 0b11'00: DoAdd<1, 4>(ret, *this, i);
-		break; case 0b11'01: DoAdd<2, 4>(ret, *this, i);
-		break; case 0b11'10: DoAdd<3, 4>(ret, *this, i);
-		break; case 0b11'11: DoAdd<4, 4>(ret, *this, i);
-
-		break; default: std::unreachable();
-		}
-
-		return ret;
-	}
-}
-void Interval::Testing()
-{
-	Interval a;
-	a.infs = { 1.0, 3.5, 7.0, 11.0 };
-	a.sups = { 2.0, 4.5, 9.0, 12.0 };
-	a.intNum = 4;
-
-	Interval b;
-	b.infs = { 4.0, 12.1, 0.0, 0.0 };
-	b.sups = { 6.0, 13.1, 0.0, 0.0 };
-	b.intNum = 2;
-
-	Interval ret = a + b;
-	std::println("{}", ret);
-}
 Interval::Interval()
-	: infs(0.0), sups(0.0) {}
+	: intNum(0) {}
 
 Interval::Interval(double inf, double sup, Trinary def, Trinary cont)
-	: infs(inf, 0, 0, 0), sups(sup, 0, 0, 0),
-	defined{ def, true, true, true }, continuous{ cont, true, true, true } {}
+	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1),
+	def{ def, true, true, true }, cont{ cont, true, true, true } {}
 
-Trinary Interval::CombineDefined(Trinary dom1, Trinary dom2) const
-{
-	return dom1 && dom2;
-}
-}
+} // End namespace hotia
