@@ -1,6 +1,9 @@
 #include "nudge.h"
 
 #include <limits>
+#include <cstdint>
+
+#include "macros.h"
 
 namespace hotia
 {
@@ -8,34 +11,40 @@ namespace hotia
 __m256d IsFinite(__m256d x)
 {
 	static constexpr double Inf = std::numeric_limits<double>::infinity();
-	__m256d infPack = _mm256_set1_pd(Inf);
-	__m256d negInfPack = _mm256_set1_pd(-Inf);
-	return _mm256_and_pd(_mm256_cmp_pd(x, negInfPack, 0x1e), _mm256_cmp_pd(x, infPack, 0x11));
+	return _mm256_and_pd(CMP(x, PACK1(-Inf), GREATER), CMP(x, PACK1(Inf), LESS));
 }
 
 __m256d Next(__m256d x)
 {
+	__m256i one = _mm256_set1_epi64x(1);
+	__m256i two = _mm256_set1_epi64x(2);
+
 	// This function is broken with input -0.0
-	__m256i positive = _mm256_castpd_si256(_mm256_cmp_pd(x, _mm256_setzero_pd(), 0x1e));
-	__m256i incr = _mm256_sub_epi64(_mm256_and_si256(positive, _mm256_set1_epi64x(2)), _mm256_set1_epi64x(1));
-	__m256i isFinite = _mm256_castpd_si256(IsFinite(x));
-	
+	__m256i positive = TO_INT(CMP(x, ZERO, GREATER));
+	__m256i incr = _mm256_sub_epi64(_mm256_and_si256(positive, two), one);
+	__m256i isFinite = TO_INT(IsFinite(x));
 	incr = _mm256_and_si256(incr, isFinite);
 
-	return _mm256_castsi256_pd(_mm256_add_epi64(_mm256_castpd_si256(x), incr));
+	return TO_DOUBLE(_mm256_add_epi64(TO_INT(x), incr));
 }
 
 __m256d Prev(__m256d x)
 {
-	ValuePack<int64_t, 4> incr = ((pack <= 0).Cast<int64_t>() & 2) - 1;
-	ValuePack<int64_t, 4> isFinite = isfinite(pack).Cast<int64_t>();
-	incr &= isFinite;
+	__m256i one = _mm256_set1_epi64x(1);
+	__m256i two = _mm256_set1_epi64x(2);
 
-	ValuePack<int64_t, 4> res = pack.Cast<int64_t>() + incr;
-	ValuePack<int64_t, 4> signFlipMask = (pack == 0).Cast<int64_t>() & INT64_MIN;
-	res ^= signFlipMask;
+	__m256i nonPos = TO_INT(CMP(x, ZERO, LESS_EQUAL));
+	__m256i incr = _mm256_sub_epi64(_mm256_and_si256(nonPos, two), one);
+	__m256i isFinite = TO_INT(IsFinite(x));
+	incr = _mm256_and_si256(incr, isFinite);
 
-	return res.Cast<double>();
+	// Deal with 0
+	__m256i res = _mm256_add_epi64(TO_INT(x), incr);
+	__m256i isZero = TO_INT(CMP(x, ZERO, EQUAL));
+	__m256i signFlipMask = _mm256_and_si256(isZero, _mm256_set1_epi64x(0x8000000000000000));
+	res = _mm256_xor_si256(res, signFlipMask);
+
+	return TO_DOUBLE(res);
 }
 
 } // End namespace hotia
