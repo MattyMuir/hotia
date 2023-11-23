@@ -1,10 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Resource Files">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
     <Filter Include="Arithmetic">
       <UniqueIdentifier>{e7f60eca-7ac5-481f-ad64-6f46ceb462ae}</UniqueIdentifier>
     </Filter>
@@ -15,18 +11,17 @@
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
-    <Filter Include="Main">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
     <Filter Include="IO">
       <UniqueIdentifier>{5426e475-80db-44ef-9e49-e86502f42426}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Utility">
+      <UniqueIdentifier>{bb9ea2ec-a744-4fce-bcac-ddee152d086d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Main">
+      <UniqueIdentifier>{af82b5a9-304f-4fbd-bada-5f8acdb9586a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Main</Filter>
-    </ClCompile>
     <ClCompile Include="add.cpp">
       <Filter>Arithmetic</Filter>
     </ClCompile>
@@ -36,6 +31,10 @@
     <ClCompile Include="Interval.cpp">
       <Filter>Interval</Filter>
     </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>Main</Filter>
+    </ClCompile>
+    <ClCompile Include="nudge.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Interval.h">
@@ -50,11 +49,20 @@
     <ClInclude Include="Trinary.h">
       <Filter>Trinary</Filter>
     </ClInclude>
+    <ClInclude Include="io.h">
+      <Filter>IO</Filter>
+    </ClInclude>
+    <ClInclude Include="pairwise.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
     <ClInclude Include="hotia.h">
       <Filter>Main</Filter>
     </ClInclude>
-    <ClInclude Include="io.h">
-      <Filter>IO</Filter>
+    <ClInclude Include="macros.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="nudge.h">
+      <Filter>Utility</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

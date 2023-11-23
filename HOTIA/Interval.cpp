@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-#define PACK(a, b, c, d) _mm256_setr_pd(a, b, c, d)
+#include "macros.h"
 
 namespace hotia
 {
