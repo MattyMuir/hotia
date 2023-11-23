@@ -29,6 +29,7 @@ protected:
 	Interval();
 	Interval(double inf, double sup, Trinary def, Trinary cont);
 
+	friend Interval operator+(const Interval& a, const Interval& b);
 	friend struct std::formatter<hotia::Interval>;
 };
 
