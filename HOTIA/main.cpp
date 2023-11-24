@@ -2,12 +2,10 @@
 
 #include "hotia.h"
 
-#include "Timer.h"
-
 int main()
 {
-	hotia::Interval a{ 1.0, 2.0 };
-	hotia::Interval b{ 3.0, 4.0 };
+	hotia::Interval a{ { { 1, 2 }, { 3, 4 }, { 5, 6 }, { 7, 8 } } };
+	hotia::Interval b{ { { 1, 2 }, { 3, 4 }, { 5, 6 }, { 107, 108 } } };
 
 	hotia::Interval c = a + b;
 

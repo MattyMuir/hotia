@@ -166,20 +166,26 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="add.cpp" />
+    <ClCompile Include="extract.cpp" />
     <ClCompile Include="Interval.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="nudge.cpp" />
+    <ClCompile Include="reduction.cpp" />
+    <ClCompile Include="simdsort.cpp" />
     <ClCompile Include="Trinary.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="add.h" />
     <ClInclude Include="arithmetic.h" />
+    <ClInclude Include="extract.h" />
     <ClInclude Include="hotia.h" />
     <ClInclude Include="Interval.h" />
     <ClInclude Include="io.h" />
     <ClInclude Include="macros.h" />
     <ClInclude Include="nudge.h" />
     <ClInclude Include="pairwise.h" />
+    <ClInclude Include="reduction.h" />
+    <ClInclude Include="simdsort.h" />
     <ClInclude Include="Trinary.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

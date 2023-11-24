@@ -18,8 +18,8 @@ public:
 	bool Inf() const;
 	bool Sup() const;
 
-	Trinary operator||(Trinary other);
-	Trinary operator&&(Trinary other);
+	Trinary operator||(Trinary other) const;
+	Trinary operator&&(Trinary other) const;
 	static Trinary AndOr(Trinary a, Trinary b);
 
 	Trinary& operator|=(Trinary other);

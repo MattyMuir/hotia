@@ -13,9 +13,26 @@ Interval::Interval(double x)
 Interval::Interval(double inf, double sup)
 	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1)
 {
-#ifdef _DEBUG
 	assert(inf <= sup);
-#endif
+}
+
+Interval::Interval(const std::vector<std::pair<double, double>>& intervals)
+	: intNum(intervals.size())
+{
+	assert(intervals.size() <= 4);
+
+	double infsMem[4];
+	double supsMem[4];
+	for (size_t i = 0; i < intervals.size(); i++)
+	{
+		assert(intervals[i].first <= intervals[i].second);
+
+		infsMem[i] = intervals[i].first;
+		supsMem[i] = intervals[i].second;
+	}
+
+	infs = _mm256_loadu_pd(infsMem);
+	sups = _mm256_loadu_pd(supsMem);
 }
 
 Interval::Interval()

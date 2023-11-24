@@ -20,6 +20,9 @@
     <Filter Include="Main">
       <UniqueIdentifier>{af82b5a9-304f-4fbd-bada-5f8acdb9586a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Reduction">
+      <UniqueIdentifier>{f9f554a9-aac0-4a9a-bfbe-cc96b8cda05b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="add.cpp">
@@ -36,6 +39,15 @@
     </ClCompile>
     <ClCompile Include="nudge.cpp">
       <Filter>Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="reduction.cpp">
+      <Filter>Reduction</Filter>
+    </ClCompile>
+    <ClCompile Include="extract.cpp">
+      <Filter>Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="simdsort.cpp">
+      <Filter>Reduction</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -65,6 +77,15 @@
     </ClInclude>
     <ClInclude Include="nudge.h">
       <Filter>Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="reduction.h">
+      <Filter>Reduction</Filter>
+    </ClInclude>
+    <ClInclude Include="extract.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="simdsort.h">
+      <Filter>Reduction</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

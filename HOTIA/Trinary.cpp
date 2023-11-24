@@ -21,12 +21,12 @@ bool Trinary::Sup() const
 	return state & SUPMASK;
 }
 
-Trinary Trinary::operator||(Trinary other)
+Trinary Trinary::operator||(Trinary other) const
 {
 	return state | other.state;
 }
 
-Trinary Trinary::operator&&(Trinary other)
+Trinary Trinary::operator&&(Trinary other) const
 {
 	return state & other.state;
 }
