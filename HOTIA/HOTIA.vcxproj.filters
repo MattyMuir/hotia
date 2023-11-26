@@ -25,7 +25,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="add.cpp">
+    <ClCompile Include="addsub.cpp">
       <Filter>Arithmetic</Filter>
     </ClCompile>
     <ClCompile Include="Trinary.cpp">
@@ -57,7 +57,7 @@
     <ClInclude Include="arithmetic.h">
       <Filter>Arithmetic</Filter>
     </ClInclude>
-    <ClInclude Include="add.h">
+    <ClInclude Include="addsub.h">
       <Filter>Arithmetic</Filter>
     </ClInclude>
     <ClInclude Include="Trinary.h">

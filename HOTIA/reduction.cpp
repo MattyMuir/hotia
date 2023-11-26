@@ -46,7 +46,7 @@ Interval Reduce(const std::array<__m256d, 4>& infs, const std::array<__m256d, 4>
 
 	// Add final interval
 	newInfs[currentIdx] = currentInf;
-	newSups[currentIdx] = ExtractFromArray(sups, num - 1);
+	newSups[currentIdx] = ExtractFromArray(sortedSups, num - 1);
 	size_t newNum = currentIdx + 1;
 
 	// == Property Tracking ==

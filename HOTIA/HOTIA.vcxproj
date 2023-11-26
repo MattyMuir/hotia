@@ -165,7 +165,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="add.cpp" />
+    <ClCompile Include="addsub.cpp" />
     <ClCompile Include="extract.cpp" />
     <ClCompile Include="Interval.cpp" />
     <ClCompile Include="main.cpp" />
@@ -175,7 +175,7 @@
     <ClCompile Include="Trinary.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="add.h" />
+    <ClInclude Include="addsub.h" />
     <ClInclude Include="arithmetic.h" />
     <ClInclude Include="extract.h" />
     <ClInclude Include="hotia.h" />

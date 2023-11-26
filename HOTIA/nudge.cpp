@@ -20,7 +20,7 @@ __m256d Next(__m256d x)
 	__m256i two = _mm256_set1_epi64x(2);
 
 	// This function is broken with input -0.0
-	__m256i positive = TO_INT(CMP(x, ZERO, GREATER));
+	__m256i positive = TO_INT(CMP(x, ZERO, GREATER_EQUAL));
 	__m256i incr = _mm256_sub_epi64(_mm256_and_si256(positive, two), one);
 	__m256i isFinite = TO_INT(IsFinite(x));
 	incr = _mm256_and_si256(incr, isFinite);
