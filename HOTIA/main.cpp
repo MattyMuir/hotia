@@ -1,13 +1,23 @@
 #include <print>
+#include <vector>
 
 #include "hotia.h"
+#include "Timer.h"
 
 int main()
 {
-	hotia::Interval a{ { { 1, 2 }, { 3, 4 }, { 5, 6 }, { 7, 8 } } };
-	hotia::Interval b{ { { 1, 2 }, { 3, 4 }, { 5, 6 }, { 107, 108 } } };
+#if 1
+	static constexpr size_t NUM = 1'000;
+	static constexpr size_t REPEATS = 100'000;
 
-	hotia::Interval c = a - b;
+	std::vector<hotia::Interval> data;
+	for (size_t i = 0; i < NUM; i++)
+		data.push_back(hotia::Random(rand() % 4 + 1));
 
-	std::println("{}", c);
+	TIMER(t);
+	for (size_t repeat = 0; repeat < REPEATS; repeat++)
+		for (size_t i = 0; i < NUM - 1; i++)
+			hotia::Interval c = data[i] + data[i + 1];
+	STOP_LOG(t);
+#endif
 }

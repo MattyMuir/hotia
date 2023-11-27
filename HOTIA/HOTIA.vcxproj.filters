@@ -23,6 +23,9 @@
     <Filter Include="Reduction">
       <UniqueIdentifier>{f9f554a9-aac0-4a9a-bfbe-cc96b8cda05b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Random">
+      <UniqueIdentifier>{83eab940-9913-4415-84d2-ae8b7f4a5f4c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="addsub.cpp">
@@ -86,6 +89,12 @@
     </ClInclude>
     <ClInclude Include="simdsort.h">
       <Filter>Reduction</Filter>
+    </ClInclude>
+    <ClInclude Include="random.h">
+      <Filter>Random</Filter>
+    </ClInclude>
+    <ClInclude Include="pairwise2.h">
+      <Filter>Utility</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

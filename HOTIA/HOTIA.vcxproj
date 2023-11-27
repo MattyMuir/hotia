@@ -184,6 +184,8 @@
     <ClInclude Include="macros.h" />
     <ClInclude Include="nudge.h" />
     <ClInclude Include="pairwise.h" />
+    <ClInclude Include="pairwise2.h" />
+    <ClInclude Include="random.h" />
     <ClInclude Include="reduction.h" />
     <ClInclude Include="simdsort.h" />
     <ClInclude Include="Trinary.h" />
