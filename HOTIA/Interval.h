@@ -29,9 +29,15 @@ protected:
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
 
 	// Friends
+	// General internal
+	friend Interval Reduce(const std::array<__m256d, 4>& infs, const std::array<__m256d, 4>& sups, const Trinary* def, const Trinary* cont, size_t num);
+
+	// Arithmetic
 	friend Interval operator+(const Interval& a, const Interval& b);
 	friend Interval operator-(const Interval& a, const Interval& b);
-	friend Interval Reduce(const std::array<__m256d, 4>& infs, const std::array<__m256d, 4>& sups, const Trinary* def, const Trinary* cont, size_t num);
+	friend Interval operator*(const Interval& a, const Interval& b);
+	
+	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
 	friend struct std::formatter<hotia::Interval>;
 };

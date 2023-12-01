@@ -1,0 +1,41 @@
+#include "mul.h"
+
+#include "nudge.h"
+#include "reduction.h"
+#include "pairwisemul.h"
+
+namespace hotia
+{
+
+Interval hotia::operator*(const Interval& a, const Interval& b)
+{
+	// Addition
+	std::array<__m256d, 4> infs, sups;
+	PairwiseMultiply(infs.data(), sups.data(), a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
+
+	// Nudging
+	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
+	{
+		infs[pi] = Prev(infs[pi]);
+		sups[pi] = Next(sups[pi]);
+	}
+
+	std::array<Trinary, 16> def, cont;
+
+	// Property tracking
+	size_t idx = 0;
+	for (size_t aIdx = 0; aIdx < a.intNum; aIdx++)
+	{
+		for (size_t bIdx = 0; bIdx < b.intNum; bIdx++)
+		{
+			def[idx] = a.def[aIdx] && b.def[bIdx];
+			cont[idx] = Trinary{ a.cont[aIdx].Inf() && b.cont[bIdx].Inf(), true };
+			idx++;
+		}
+	}
+
+	// Reduction
+	return Reduce(infs, sups, def.data(), cont.data(), a.intNum * b.intNum);
+}
+
+} // End namespace hotia

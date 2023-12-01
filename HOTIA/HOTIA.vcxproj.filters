@@ -52,6 +52,12 @@
     <ClCompile Include="simdsort.cpp">
       <Filter>Reduction</Filter>
     </ClCompile>
+    <ClCompile Include="pairwisemul.cpp">
+      <Filter>Arithmetic</Filter>
+    </ClCompile>
+    <ClCompile Include="mul.cpp">
+      <Filter>Arithmetic</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Interval.h">
@@ -68,9 +74,6 @@
     </ClInclude>
     <ClInclude Include="io.h">
       <Filter>IO</Filter>
-    </ClInclude>
-    <ClInclude Include="pairwise.h">
-      <Filter>Utility</Filter>
     </ClInclude>
     <ClInclude Include="hotia.h">
       <Filter>Main</Filter>
@@ -93,8 +96,14 @@
     <ClInclude Include="random.h">
       <Filter>Random</Filter>
     </ClInclude>
-    <ClInclude Include="pairwise2.h">
-      <Filter>Utility</Filter>
+    <ClInclude Include="pairwise.h">
+      <Filter>Arithmetic</Filter>
+    </ClInclude>
+    <ClInclude Include="pairwisemul.h">
+      <Filter>Arithmetic</Filter>
+    </ClInclude>
+    <ClInclude Include="mul.h">
+      <Filter>Arithmetic</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
