@@ -16,6 +16,9 @@ public:
 	Interval(double inf, double sup);
 	Interval(const std::vector<std::pair<double, double>>& intervals);
 
+	// Getters
+	size_t Num() const;
+
 protected:
 	__m256d infs, sups;
 	size_t intNum;

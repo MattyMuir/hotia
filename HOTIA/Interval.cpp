@@ -35,6 +35,11 @@ Interval::Interval(const std::vector<std::pair<double, double>>& intervals)
 	sups = _mm256_loadu_pd(supsMem);
 }
 
+size_t Interval::Num() const
+{
+	return intNum;
+}
+
 Interval::Interval()
 	: intNum(0) {}
 

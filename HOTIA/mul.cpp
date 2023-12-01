@@ -9,7 +9,7 @@ namespace hotia
 
 Interval hotia::operator*(const Interval& a, const Interval& b)
 {
-	// Addition
+	// Multiplication
 	std::array<__m256d, 4> infs, sups;
 	PairwiseMultiply(infs.data(), sups.data(), a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
 
