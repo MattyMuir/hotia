@@ -6,11 +6,11 @@
 namespace hotia
 {
 
-Interval Reduce(const std::array<__m256d, 4>& infs, const std::array<__m256d, 4>& sups, const Trinary* def, const Trinary* cont, size_t num)
+Interval Reduce(const PackArray<4>& infs, const PackArray<4>& sups, const Trinary* def, const Trinary* cont, size_t num)
 {
 	// == Sorting ==
-	auto sortedInfs = SimdSort(infs, num);
-	auto sortedSups = SimdSort(sups, num);
+	alignas(32) auto sortedInfs = SimdSort(infs, num);
+	alignas(32) auto sortedSups = SimdSort(sups, num);
 
 	// == Reduction ==
 	alignas(32) double newInfs[4];

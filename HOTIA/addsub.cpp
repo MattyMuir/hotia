@@ -3,6 +3,7 @@
 #include "nudge.h"
 #include "reduction.h"
 #include "pairwise.h"
+#include "PackArray.h"
 
 namespace hotia
 {
@@ -26,7 +27,7 @@ struct SimdSub
 Interval operator+(const Interval& a, const Interval& b)
 {
 	// Addition
-	std::array<__m256d, 4> infs, sups;
+	PackArray<4> infs, sups;
 	PairwiseCombine<SimdAdd>(infs.data(), a.infs, b.infs, a.intNum, b.intNum);
 	PairwiseCombine<SimdAdd>(sups.data(), a.sups, b.sups, a.intNum, b.intNum);
 
@@ -58,7 +59,7 @@ Interval operator+(const Interval& a, const Interval& b)
 Interval operator-(const Interval& a, const Interval& b)
 {
 	// Subtraction
-	std::array<__m256d, 4> infs, sups;
+	PackArray<4> infs, sups;
 	PairwiseCombine<SimdSub>(infs.data(), a.infs, b.sups, a.intNum, b.intNum);
 	PairwiseCombine<SimdSub>(sups.data(), a.sups, b.infs, a.intNum, b.intNum);
 

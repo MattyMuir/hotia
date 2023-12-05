@@ -105,5 +105,8 @@
     <ClInclude Include="mul.h">
       <Filter>Arithmetic</Filter>
     </ClInclude>
+    <ClInclude Include="PackArray.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

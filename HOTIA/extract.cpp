@@ -5,12 +5,20 @@ namespace hotia
 
 double ExtractFromArray(const __m256d* arr, size_t idx)
 {
+#ifndef __clang__
     return arr[idx / 4].m256d_f64[idx % 4];
+#else
+    return arr[idx / 4][idx % 4];
+#endif
 }
 
-double ExtractFromArray(const std::array<__m256d, 4>& arr, size_t idx)
+double ExtractFromArray(const PackArray<4>& arr, size_t idx)
 {
+#ifndef __clang__
     return arr[idx / 4].m256d_f64[idx % 4];
+#else
+    return arr[idx / 4][idx % 4];
+#endif
 }
 
 } // End namespace hotia

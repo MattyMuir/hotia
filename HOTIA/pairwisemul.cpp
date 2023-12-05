@@ -3,7 +3,7 @@
 namespace hotia
 {
 
-std::pair<__m256d, __m256d> SimdMultiply(__m256d aInfs, __m256d aSups, __m256d bInfs, __m256d bSups)
+PackPair SimdMultiply(__m256d aInfs, __m256d aSups, __m256d bInfs, __m256d bSups)
 {
 	__m256d m1 = _mm256_mul_pd(aInfs, bInfs);
 	__m256d m2 = _mm256_mul_pd(aInfs, bSups);

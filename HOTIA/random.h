@@ -6,8 +6,8 @@
 namespace hotia
 {
 
-template <typename DistType = std::uniform_real_distribution<double>>
-Interval Random(size_t num, DistType dist = std::uniform_real_distribution<double>{ 0.0, 1.0 })
+template <typename DistType>
+Interval Random(size_t num, DistType dist)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 

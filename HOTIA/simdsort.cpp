@@ -9,7 +9,7 @@
 namespace hotia
 {
 
-std::array<__m256d, 4> SimdSort(const std::array<__m256d, 4>& arr, size_t num)
+PackArray<4> SimdSort(const PackArray<4>& arr, size_t num)
 {
 	switch (num)
 	{
@@ -26,7 +26,7 @@ std::array<__m256d, 4> SimdSort(const std::array<__m256d, 4>& arr, size_t num)
 	}
 }
 
-std::array<__m256d, 4> Sort2(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort2(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d y0, t;
@@ -36,7 +36,7 @@ std::array<__m256d, 4> Sort2(const std::array<__m256d, 4>& arr)
 	return { y0 };
 }
 
-std::array<__m256d, 4> Sort3(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort3(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d y0, t;
@@ -47,7 +47,7 @@ std::array<__m256d, 4> Sort3(const std::array<__m256d, 4>& arr)
 	return { y0 };
 }
 
-std::array<__m256d, 4> Sort4(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort4(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d y0, t;
@@ -58,7 +58,7 @@ std::array<__m256d, 4> Sort4(const std::array<__m256d, 4>& arr)
 	return { y0 };
 }
 
-std::array<__m256d, 4> Sort6(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort6(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d x1 = arr[1];
@@ -74,7 +74,7 @@ std::array<__m256d, 4> Sort6(const std::array<__m256d, 4>& arr)
 	return { y0, y1 };
 }
 
-std::array<__m256d, 4> Sort8(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort8(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d x1 = arr[1];
@@ -90,7 +90,7 @@ std::array<__m256d, 4> Sort8(const std::array<__m256d, 4>& arr)
 	return { x0, x1 };
 }
 
-std::array<__m256d, 4> Sort9(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort9(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d x1 = arr[1];
@@ -112,7 +112,7 @@ std::array<__m256d, 4> Sort9(const std::array<__m256d, 4>& arr)
 	return { y0, y1, y2 };
 }
 
-std::array<__m256d, 4> Sort12(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort12(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d x1 = arr[1];
@@ -138,7 +138,7 @@ std::array<__m256d, 4> Sort12(const std::array<__m256d, 4>& arr)
 	return { x0, x1, x2 };
 }
 
-std::array<__m256d, 4> Sort16(const std::array<__m256d, 4>& arr)
+PackArray<4> Sort16(const PackArray<4>& arr)
 {
 	__m256d x0 = arr[0];
 	__m256d x1 = arr[1];
