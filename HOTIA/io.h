@@ -6,7 +6,7 @@
 template <>
 struct std::formatter<hotia::Interval> : std::formatter<char>
 {
-	auto format(const hotia::Interval& i, format_context& ctx) const
+	auto format(const hotia::Interval& i, auto& ctx) const
 	{
 		// Load packs into memory
 		double infMem[4];
@@ -28,7 +28,7 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 template<>
 struct std::formatter<Trinary> : std::formatter<const char*>
 {
-	auto format(Trinary c, format_context& ctx) const
+	auto format(Trinary c, auto& ctx) const
 	{
 		switch (c.state)
 		{
