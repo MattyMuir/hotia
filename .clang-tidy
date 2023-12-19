@@ -1,0 +1,10 @@
+---
+Checks: '
+-*,
+performance-*,
+'
+
+WarningsAsErrors: ''
+HeaderFilterRegex: ''
+FormatStyle: none
+...

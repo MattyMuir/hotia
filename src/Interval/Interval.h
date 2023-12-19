@@ -1,0 +1,49 @@
+#pragma once
+#include <vector>
+#include <array>
+#include <immintrin.h>
+
+#include "Trinary/Trinary.h"
+#include "PackArray/PackArray.h"
+
+namespace hotia
+{
+
+class Interval
+{
+public:
+	// Public Constructors
+	Interval(double x);
+	Interval(double inf, double sup);
+	Interval(const std::vector<std::pair<double, double>>& intervals);
+
+	// Getters
+	size_t Num() const;
+
+protected:
+	__m256d infs, sups;
+	size_t intNum;
+	std::array<Trinary, 4> def{ T, T, T, T };
+	std::array<Trinary, 4> cont{ T, T, T, T };
+
+protected:
+	// Internal Constructors
+	Interval();
+	Interval(double inf, double sup, Trinary def, Trinary cont);
+	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
+
+	// Friends
+	// General internal
+	friend Interval Reduce(const PackArray<4>& infs, const PackArray<4>& sups, const Trinary* def, const Trinary* cont, size_t num);
+
+	// Arithmetic
+	friend Interval operator+(const Interval& a, const Interval& b);
+	friend Interval operator-(const Interval& a, const Interval& b);
+	friend Interval operator*(const Interval& a, const Interval& b);
+	
+	// Utilities
+	template <typename DistType> friend Interval Random(size_t num, DistType dist);
+	friend struct std::formatter<hotia::Interval>;
+};
+
+} // End namespace hotia
