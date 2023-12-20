@@ -1,9 +1,9 @@
 #pragma once
-#include "Interval/Interval.h"
+#include "../src/Interval/Interval.h"
 
 // Math
-#include "Arithmetic/arithmetic.h"
+#include "../src/Arithmetic/arithmetic.h"
 
 // Misc
-#include "IO/io.h"
-#include "Random/random.h"
+#include "../src/IO/io.h"
+#include "../src/Random/random.h"

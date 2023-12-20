@@ -1,7 +1,7 @@
 #pragma once
 #include <format>
 
-#include "Interval/Interval.h"
+#include "../Interval/Interval.h"
 
 template <>
 struct std::formatter<hotia::Interval> : std::formatter<char>

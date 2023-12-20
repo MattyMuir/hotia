@@ -1,19 +1,16 @@
-﻿# PROJECT - hotia
+﻿# LIBRARY PROJECT - hotia
 
 # === Includes ===
 cmake_policy(SET CMP0069 NEW)
 include(../macros.cmake)
 
-# === Create Executable ===
-add_executable(hotia "Arithmetic/addsub.cpp" "Utility/extract.cpp" "Interval/Interval.cpp" "../tests/main.cpp" "Arithmetic/mul.cpp"
+# === Create Library ===
+add_library(hotia "Arithmetic/addsub.cpp" "Utility/extract.cpp" "Interval/Interval.cpp" "Arithmetic/mul.cpp"
 "Utility/nudge.cpp" "Pairwise/pairwisemul.cpp" "Reduction/reduction.cpp" "Reduction/simdsort.cpp" "Trinary/Trinary.cpp"
 
 "Arithmetic/addsub.h" "Arithmetic/arithmetic.h" "Utility/extract.h" "PackArray/PackArray.h"
 "../include/hotia.h" "Interval/Interval.h" "IO/io.h" "Utility/macros.h" "Arithmetic/mul.h" "Utility/nudge.h" "Pairwise/pairwise.h" "Pairwise/pairwisemul.h"
 "Random/random.h" "Reduction/reduction.h" "Reduction/simdsort.h" "Trinary/Trinary.h" "Utility/unreachable.h" "IO/Timer.h")
-
-# Include directories
-target_include_directories(hotia PUBLIC ".")
 
 # === Feature Enables ===
 set_property(TARGET hotia PROPERTY CXX_STANDARD 20)

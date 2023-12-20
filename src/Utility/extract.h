@@ -2,7 +2,7 @@
 #include <array>
 #include <immintrin.h>
 
-#include "PackArray/PackArray.h"
+#include "../PackArray/PackArray.h"
 
 namespace hotia
 {

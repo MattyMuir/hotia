@@ -1,4 +1,4 @@
-#include "Trinary/Trinary.h"
+#include "../Trinary/Trinary.h"
 
 Trinary::Trinary() {}
 

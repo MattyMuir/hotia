@@ -1,7 +1,7 @@
 #pragma once
 #include <random>
 
-#include "Interval/Interval.h"
+#include "../Interval/Interval.h"
 
 namespace hotia
 {

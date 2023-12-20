@@ -1,5 +1,5 @@
 #pragma once
-#include "Interval/Interval.h"
+#include "../Interval/Interval.h"
 
 namespace hotia
 {

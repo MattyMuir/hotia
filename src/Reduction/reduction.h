@@ -1,6 +1,6 @@
 #pragma once
-#include "Interval/Interval.h"
-#include "PackArray/PackArray.h"
+#include "../Interval/Interval.h"
+#include "../PackArray/PackArray.h"
 
 namespace hotia
 {

@@ -1,9 +1,9 @@
 #include "mul.h"
 
-#include "Utility/nudge.h"
-#include "Reduction/reduction.h"
-#include "Pairwise/pairwisemul.h"
-#include "PackArray/PackArray.h"
+#include "../Utility/nudge.h"
+#include "../Reduction/reduction.h"
+#include "../Pairwise/pairwisemul.h"
+#include "../PackArray/PackArray.h"
 
 namespace hotia
 {

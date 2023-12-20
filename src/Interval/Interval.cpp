@@ -1,8 +1,8 @@
-#include "Interval/Interval.h"
+#include "../Interval/Interval.h"
 
 #include <cassert>
 
-#include "Utility/macros.h"
+#include "../Utility/macros.h"
 
 namespace hotia
 {

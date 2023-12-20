@@ -3,8 +3,8 @@
 #include <array>
 #include <immintrin.h>
 
-#include "Trinary/Trinary.h"
-#include "PackArray/PackArray.h"
+#include "../Trinary/Trinary.h"
+#include "../PackArray/PackArray.h"
 
 namespace hotia
 {

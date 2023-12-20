@@ -22,3 +22,6 @@ endif()
 # === Projects ===
 project("hotia")
 add_subdirectory("src")
+
+project("example")
+add_subdirectory("examples")

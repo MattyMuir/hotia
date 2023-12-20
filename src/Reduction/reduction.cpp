@@ -1,6 +1,6 @@
 #include "reduction.h"
 
-#include "Utility/extract.h"
+#include "../Utility/extract.h"
 #include "simdsort.h"
 
 namespace hotia
