@@ -1,19 +1,21 @@
 #pragma once
 #include <immintrin.h>
-#include "../PackArray/PackArray.h"
 
 namespace hotia
 {
 
-PackArray<4> SimdSort(const PackArray<4>& arr, size_t num);
+void SimdSort(__m256d* out, const __m256d* arr, size_t num);
 
-PackArray<4> Sort2(const PackArray<4>& arr);
-PackArray<4> Sort3(const PackArray<4>& arr);
-PackArray<4> Sort4(const PackArray<4>& arr);
-PackArray<4> Sort6(const PackArray<4>& arr);
-PackArray<4> Sort8(const PackArray<4>& arr);
-PackArray<4> Sort9(const PackArray<4>& arr);
-PackArray<4> Sort12(const PackArray<4>& arr);
-PackArray<4> Sort16(const PackArray<4>& arr);
+void Sort1(__m256d* out, const __m256d* arr);
+void Sort2(__m256d* out, const __m256d* arr);
+void Sort3(__m256d* out, const __m256d* arr);
+void Sort4(__m256d* out, const __m256d* arr);
+void Sort5(__m256d* out, const __m256d* arr);
+void Sort6(__m256d* out, const __m256d* arr);
+void Sort7(__m256d* out, const __m256d* arr);
+void Sort8(__m256d* out, const __m256d* arr);
+void Sort9(__m256d* out, const __m256d* arr);
+void Sort12(__m256d* out, const __m256d* arr);
+void Sort16(__m256d* out, const __m256d* arr);
 
 } // End namespace hotia

@@ -5,7 +5,7 @@
 namespace hotia
 {
 
-hotia::Interval Reduce(const PackArray<4>& infs, const PackArray<4>& sups,
+hotia::Interval Reduce(const __m256d* infs, const __m256d* sups,
 	const Trinary* def, const Trinary* cont, size_t num);
 
 } // End namespace hotia

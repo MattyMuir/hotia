@@ -34,7 +34,7 @@ protected:
 
 	// Friends
 	// General internal
-	friend Interval Reduce(const PackArray<4>& infs, const PackArray<4>& sups, const Trinary* def, const Trinary* cont, size_t num);
+	friend Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num);
 
 	// Arithmetic
 	friend Interval operator+(const Interval& a, const Interval& b);

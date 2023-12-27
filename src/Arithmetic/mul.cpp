@@ -36,7 +36,7 @@ Interval operator*(const Interval& a, const Interval& b)
 	}
 
 	// Reduction
-	return Reduce(infs, sups, def.data(), cont.data(), a.intNum * b.intNum);
+	return Reduce(infs.data(), sups.data(), def.data(), cont.data(), a.intNum * b.intNum);
 }
 
 } // End namespace hotia

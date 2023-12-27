@@ -5,8 +5,8 @@
 
 int main()
 {
-	hotia::Interval a = 5;
-	hotia::Interval b = 10;
+	hotia::Interval a = { 1, 2 };
+	hotia::Interval b = { -5, 7 };
 	hotia::Interval c = a * b;
 
 	std::cout << std::format("{}", c);

@@ -26,6 +26,11 @@ struct PackArray
 		return packs;
 	}
 
+	const __m256d* data() const
+	{
+		return packs;
+	}
+
 	__m256d* begin()
 	{
 		return packs;
