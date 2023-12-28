@@ -47,4 +47,18 @@ __m256d Prev(__m256d x)
 	return TO_DOUBLE(res);
 }
 
+__m256d Next4(__m256d x)
+{
+	for (size_t i = 0; i < 4; i++)
+		x = Next(x);
+	return x;
+}
+
+__m256d Prev4(__m256d x)
+{
+	for (size_t i = 0; i < 4; i++)
+		x = Prev(x);
+	return x;
+}
+
 } // End namespace hotia

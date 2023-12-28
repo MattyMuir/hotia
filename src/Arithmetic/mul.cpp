@@ -7,18 +7,28 @@
 
 namespace hotia
 {
-
-Interval operator*(const Interval& a, const Interval& b)
+Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 {
 	// Multiplication
 	PackArray<4> infs, sups;
 	PairwiseMultiply(infs.data(), sups.data(), a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
 
 	// Nudging
-	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
+	if (bigNudge)
 	{
-		infs[pi] = Prev(infs[pi]);
-		sups[pi] = Next(sups[pi]);
+		for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
+		{
+			infs[pi] = Prev4(infs[pi]);
+			sups[pi] = Next4(sups[pi]);
+		}
+	}
+	else
+	{
+		for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
+		{
+			infs[pi] = Prev(infs[pi]);
+			sups[pi] = Next(sups[pi]);
+		}
 	}
 
 	std::array<Trinary, 16> def, cont;
@@ -37,6 +47,10 @@ Interval operator*(const Interval& a, const Interval& b)
 
 	// Reduction
 	return Reduce(infs.data(), sups.data(), def.data(), cont.data(), a.intNum * b.intNum);
+}
+Interval operator*(const Interval& a, const Interval& b)
+{
+	return MulImpl(a, b, false);
 }
 
 } // End namespace hotia

@@ -4,6 +4,12 @@
 
 #include "../PackArray/PackArray.h"
 
+#ifdef __clang__
+#define EXTRACT(pack, idx) pack[idx]
+#else
+#define EXTRACT(pack, idx) pack.m256d_f64[idx]
+#endif
+
 namespace hotia
 {
 

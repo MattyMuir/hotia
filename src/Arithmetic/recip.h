@@ -3,6 +3,6 @@
 namespace hotia
 {
 
-Interval Reciprocal(const Interval& x);
+Interval Reciprocal(const Interval& x, bool nudge = true);
 
 } // End namespace hotia

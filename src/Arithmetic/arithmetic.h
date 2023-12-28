@@ -2,3 +2,4 @@
 #include "addsub.h"
 #include "mul.h"
 #include "recip.h"
+#include "div.h"

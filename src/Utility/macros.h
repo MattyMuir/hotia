@@ -1,5 +1,6 @@
 #pragma once
 
+// SIMD helpers
 #define PACK1(a) _mm256_set1_pd(a)
 #define PACK(a, b, c, d) _mm256_setr_pd(a, b, c, d)
 #define TO_INT(x) _mm256_castpd_si256(x)

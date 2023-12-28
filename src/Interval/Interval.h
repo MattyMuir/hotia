@@ -39,7 +39,8 @@ protected:
 	// Arithmetic
 	friend Interval operator+(const Interval& a, const Interval& b);
 	friend Interval operator-(const Interval& a, const Interval& b);
-	friend Interval operator*(const Interval& a, const Interval& b);
+	friend Interval MulImpl(const Interval& a, const Interval& b, bool nudge);
+	friend Interval Reciprocal(const Interval& x, bool nudge);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
