@@ -8,43 +8,53 @@
 namespace hotia
 {
 
+static constexpr double Inf = std::numeric_limits<double>::infinity();
+
+__m256d Abs(__m256d x)
+{
+    __m256d signMask = _mm256_castsi256_pd(_mm256_set1_epi64x(0x7fff'ffff'ffff'ffff));
+    return _mm256_and_pd(x, signMask);
+}
+
 __m256d IsFinite(__m256d x)
 {
-	static constexpr double Inf = std::numeric_limits<double>::infinity();
-	return _mm256_and_pd(CMP(x, PACK1(-Inf), GREATER), CMP(x, PACK1(Inf), LESS));
+    __m256d absP = Abs(x);
+    __m256d infPack = _mm256_set1_pd(Inf);
+    return _mm256_cmp_pd(absP, infPack, NOT_EQUAL);
 }
 
 __m256d Next(__m256d x)
 {
-	__m256i one = _mm256_set1_epi64x(1);
-	__m256i two = _mm256_set1_epi64x(2);
+    __m256i one = _mm256_set1_epi64x(1);
 
-	// This function is broken with input -0.0
-	__m256i positive = TO_INT(CMP(x, ZERO, GREATER_EQUAL));
-	__m256i incr = _mm256_sub_epi64(_mm256_and_si256(positive, two), one);
-	__m256i isFinite = TO_INT(IsFinite(x));
-	incr = _mm256_and_si256(incr, isFinite);
+    __m256d neg = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
+    __m256i incr = _mm256_or_si256(one, TO_INT(neg));
+    incr = _mm256_and_si256(incr, TO_INT(IsFinite(x)));
 
-	return TO_DOUBLE(_mm256_add_epi64(TO_INT(x), incr));
+    // Sign flip for -0.0
+    __m256i negZero = _mm256_set1_epi64x(0x8000'0000'0000'0000);
+    __m256i isNegZero = _mm256_cmpeq_epi64(TO_INT(x), negZero);
+    __m256i signFlip = _mm256_slli_epi64(isNegZero, 63);
+    x = _mm256_xor_pd(x, TO_DOUBLE(signFlip));
+
+    return _mm256_castsi256_pd(_mm256_add_epi64(_mm256_castpd_si256(x), incr));
 }
 
 __m256d Prev(__m256d x)
 {
-	__m256i one = _mm256_set1_epi64x(1);
-	__m256i two = _mm256_set1_epi64x(2);
+    __m256i zero = _mm256_setzero_si256();
+    __m256i one = _mm256_set1_epi64x(1);
 
-	__m256i nonPos = TO_INT(CMP(x, ZERO, LESS_EQUAL));
-	__m256i incr = _mm256_sub_epi64(_mm256_and_si256(nonPos, two), one);
-	__m256i isFinite = TO_INT(IsFinite(x));
-	incr = _mm256_and_si256(incr, isFinite);
+    __m256d pos = _mm256_cmp_pd(x, TO_DOUBLE(zero), GREATER);
+    __m256i incr = _mm256_or_si256(one, TO_INT(pos));
+    incr = _mm256_and_si256(incr, TO_INT(IsFinite(x)));
 
-	// Deal with 0
-	__m256i res = _mm256_add_epi64(TO_INT(x), incr);
-	__m256i isZero = TO_INT(CMP(x, ZERO, EQUAL));
-	__m256i signFlipMask = _mm256_and_si256(isZero, _mm256_set1_epi64x(0x8000000000000000));
-	res = _mm256_xor_si256(res, signFlipMask);
+    // Sign flip for 0.0
+    __m256i isZero = _mm256_cmpeq_epi64(TO_INT(x), zero);
+    __m256i signFlip = _mm256_slli_epi64(isZero, 63);
+    x = _mm256_xor_pd(x, TO_DOUBLE(signFlip));
 
-	return TO_DOUBLE(res);
+    return _mm256_castsi256_pd(_mm256_add_epi64(_mm256_castpd_si256(x), incr));
 }
 
 __m256d Next4(__m256d x)
