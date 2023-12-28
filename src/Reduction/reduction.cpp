@@ -8,6 +8,9 @@ namespace hotia
 
 Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
 {
+	// Prepare return value
+	Interval ret;
+
 	// == Sorting ==
 	alignas(32) __m256d sortedInfs[4];
 	alignas(32) __m256d sortedSups[4];
@@ -18,7 +21,9 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 	alignas(32) double newInfs[4];
 	alignas(32) double newSups[4];
 
+	bool lossyReduction = false;
 	double currentInf = ExtractFromArray(sortedInfs, 0);
+	newInfs[0] = currentInf;
 	size_t currentIdx = 0, infIdx = 1, supIdx = 0;
 	while (infIdx < num)
 	{
@@ -33,26 +38,29 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 			if (infIdx == supIdx) // End of interval reached
 			{
 				// Add interval
-				newInfs[currentIdx] = currentInf;
 				newSups[currentIdx] = supHead;
 				currentIdx++;
 
 				// Reset currentInterval
 				currentInf = infHead;
+				newInfs[currentIdx] = currentInf;
 
-				// Only space for one more interval, exit and complete
-				if (currentIdx == 3) break;
+				// Final slot has been filled, yet more infimums remain => lossy reduction
+				if (currentIdx == 4)
+				{
+					currentIdx--;
+					lossyReduction = true;
+					break;
+				}
 			}
 		}
 	}
 
 	// Add final interval
-	newInfs[currentIdx] = currentInf;
 	newSups[currentIdx] = ExtractFromArray(sortedSups, num - 1);
 	size_t newNum = currentIdx + 1;
 
 	// == Property Tracking ==
-	Interval ret;
 	auto& newDef = ret.def;
 	auto& newCont = ret.cont;
 
@@ -78,6 +86,8 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 			newCont[destIdx] &= cont[sourceIdx];
 		}
 	}
+
+	if (lossyReduction) ret.cont[3] = F;
 
 	// Populate 'ret'
 	ret.intNum = newNum;

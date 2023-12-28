@@ -6,4 +6,6 @@
 
 // Misc
 #include "../src/IO/io.h"
+#define TIMER_NPRINT
+#include "../src/IO/Timer.h"
 #include "../src/Random/random.h"
