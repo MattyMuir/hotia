@@ -3,8 +3,6 @@
 #include <limits>
 #include <cstdint>
 
-#include "../Utility/macros.h"
-
 namespace hotia
 {
 
@@ -57,18 +55,18 @@ __m256d Prev(__m256d x)
     return _mm256_castsi256_pd(_mm256_add_epi64(_mm256_castpd_si256(x), incr));
 }
 
-__m256d Next4(__m256d x)
+__m256d BigNext(__m256d x)
 {
-	for (size_t i = 0; i < 4; i++)
-		x = Next(x);
-	return x;
+    __m256d nudged = Next(x);
+    constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.331e-16);
+    return MulNext<nudgeFactor>(nudged);
 }
 
-__m256d Prev4(__m256d x)
+__m256d BigPrev(__m256d x)
 {
-	for (size_t i = 0; i < 4; i++)
-		x = Prev(x);
-	return x;
+    __m256d nudged = Prev(x);
+    constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.331e-16);
+    return MulPrev<nudgeFactor>(nudged);
 }
 
 } // End namespace hotia

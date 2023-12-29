@@ -14,7 +14,7 @@ int main()
 	std::uniform_real_distribution<double> dist{ -1, 1 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::Random(rand() % 4 + 1, dist));
+		data.push_back(hotia::Random(4, dist));
 
 	// Test
 	TIMER(t);

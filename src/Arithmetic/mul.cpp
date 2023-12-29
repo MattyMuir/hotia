@@ -18,8 +18,8 @@ Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 	{
 		for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
 		{
-			infs[pi] = Prev4(infs[pi]);
-			sups[pi] = Next4(sups[pi]);
+			infs[pi] = BigPrev(infs[pi]);
+			sups[pi] = BigNext(sups[pi]);
 		}
 	}
 	else
