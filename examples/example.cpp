@@ -4,6 +4,7 @@
 #include <random>
 
 #include "hotia.h"
+#include "../src/Reduction/reduction.h"
 
 int main()
 {
