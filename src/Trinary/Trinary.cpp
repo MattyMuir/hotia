@@ -21,6 +21,11 @@ bool Trinary::Sup() const
 	return state & SUPMASK;
 }
 
+uint8_t Trinary::State() const
+{
+	return (uint8_t)state;
+}
+
 Trinary Trinary::operator||(Trinary other) const
 {
 	return state | other.state;

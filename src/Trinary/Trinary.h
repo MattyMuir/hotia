@@ -17,6 +17,7 @@ public:
 
 	bool Inf() const;
 	bool Sup() const;
+	uint8_t State() const;
 
 	Trinary operator||(Trinary other) const;
 	Trinary operator&&(Trinary other) const;

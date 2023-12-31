@@ -67,7 +67,7 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 	return { currentIdx + 1, lossyReduction };
 }
 
-static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculateProperties(const __m256d* sups, const double* newSups,
+static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculatePropertiesOld(const __m256d* sups, const double* newSups,
 	const Trinary* def, const Trinary* cont, size_t num)
 {
 	std::array<Trinary, 4> newDef, newCont;
@@ -95,6 +95,42 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 	}
 
 	return { newDef, newCont };
+}
+
+static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculateProperties(const __m256d* sups, const double* newSups,
+	const Trinary* def, const Trinary* cont, size_t num)
+{
+	uint32_t newDefInfs		= 0x01'01'01'01;
+	uint32_t newDefSups		= 0x00'00'00'00;
+	uint32_t newCont		= 0x03'03'03'03;
+
+	for (size_t sourceIdx = 0; sourceIdx < num; sourceIdx++)
+	{
+		// Find containing interval
+		double sup = ExtractFromArray(sups, sourceIdx);
+		size_t destIdx = FindContainer(sup, _mm256_loadu_pd(newSups));
+
+		// Load def and cont from memory
+		uint32_t defState = def[sourceIdx].State();
+		uint32_t contState = cont[sourceIdx].State();
+		defState <<= destIdx * 8;
+		contState <<= destIdx * 8;
+
+		newDefInfs &= defState;
+		newDefSups |= defState;
+		newCont &= contState;
+	}
+
+	uint32_t newDef = (newDefInfs & 0x01'01'01'01) | (newDefSups & 0x02'02'02'02);
+
+	// Move to arrays
+	std::array<Trinary, 4> newDefArr;
+	*(uint32_t*)newDefArr.data() = newDef;
+
+	std::array<Trinary, 4> newContArr;
+	*(uint32_t*)newContArr.data() = newCont;
+
+	return { newDefArr, newContArr };
 }
 
 Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
