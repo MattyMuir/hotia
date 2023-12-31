@@ -8,16 +8,16 @@ namespace hotia
 {
 
 Interval::Interval(double x)
-	: infs(PACK(x, 0, 0, 0)), sups(PACK(x, 0, 0, 0)), intNum(1) {}
+	: infs(PACK(x, 0, 0, 0)), sups(PACK(x, 0, 0, 0)), intNum(1), def({ T, T, T, T }), cont({ T, T, T, T }) {}
 
 Interval::Interval(double inf, double sup)
-	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1)
+	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1), def({ T, T, T, T }), cont({ T, T, T, T })
 {
 	assert(inf <= sup);
 }
 
 Interval::Interval(const std::vector<std::pair<double, double>>& intervals)
-	: intNum(intervals.size())
+	: intNum(intervals.size()), def({ T, T, T, T }), cont({ T, T, T, T })
 {
 	assert(intervals.size() <= 4);
 

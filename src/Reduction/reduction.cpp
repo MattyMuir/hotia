@@ -1,6 +1,5 @@
 #include "reduction.h"
 
-#include <limits>
 #include <bit>
 
 #include "../Utility/extract.h"
@@ -9,6 +8,14 @@
 
 namespace hotia
 {
+
+static inline std::array<double, 16> StorePackArray(__m256d* arr)
+{
+	std::array<double, 16> ret;
+	for (size_t i = 0; i < 4; i++)
+		_mm256_storeu_pd(ret.data() + i * 4, arr[i]);
+	return ret;
+}
 
 static inline size_t FindContainer(double sup, __m256d sups)
 {
@@ -19,32 +26,10 @@ static inline size_t FindContainer(double sup, __m256d sups)
 	return idx;
 }
 
-Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
+static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newSups, double* sortedInfs, double* sortedSups, size_t num)
 {
-	// Prepare return value
-	Interval ret;
-
-	// == Sorting ==
-	__m256d sortedInfsPacks[4];
-	__m256d sortedSupsPacks[4];
-	SimdSort(sortedInfsPacks, infs, num);
-	SimdSort(sortedSupsPacks, sups, num);
-
-	// Store to memory
-	double sortedInfs[16], sortedSups[16];
-	for (size_t i = 0; i < 4; i++)
-	{
-		_mm256_storeu_pd(sortedInfs + i * 4, sortedInfsPacks[i]);
-		_mm256_storeu_pd(sortedSups + i * 4, sortedSupsPacks[i]);
-	}
-
-	// == Reduction ==
-	alignas(32) double newInfs[4];
-	alignas(32) double newSups[4];
-
 	bool lossyReduction = false;
-	double currentInf = sortedInfs[0];
-	newInfs[0] = currentInf;
+	newInfs[0] = sortedInfs[0];
 	size_t currentIdx = 0, infIdx = 1, supIdx = 0;
 	while (infIdx < num)
 	{
@@ -63,8 +48,7 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 				currentIdx++;
 
 				// Reset currentInterval
-				currentInf = infHead;
-				newInfs[currentIdx] = currentInf;
+				newInfs[currentIdx] = infHead;
 
 				// Final slot has been filled, yet more infimums remain => lossy reduction
 				if (currentIdx == 4)
@@ -77,12 +61,62 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 		}
 	}
 
-	// Add final interval
+	// Add last sup
 	newSups[currentIdx] = sortedSups[num - 1];
-	size_t newNum = currentIdx + 1;
+
+	return { currentIdx + 1, lossyReduction };
+}
+
+static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculateProperties(const __m256d* sups, double* newSups, Trinary* def, Trinary* cont, size_t num)
+{
+	std::array<Trinary, 4> newDef, newCont;
+
+	// Initialize all properties to T
+	bool firstSource[4] = { true, true, true, true };
+
+	for (size_t sourceIdx = 0; sourceIdx < num; sourceIdx++)
+	{
+		// Find containing interval
+		double sup = ExtractFromArray(sups, sourceIdx);
+		size_t destIdx = FindContainer(sup, _mm256_loadu_pd(newSups));
+
+		if (firstSource[destIdx])
+		{
+			newDef[destIdx] = def[sourceIdx];
+			newCont[destIdx] = cont[sourceIdx];
+			firstSource[destIdx] = false;
+		}
+		else
+		{
+			newDef[destIdx] = Trinary::AndOr(newDef[destIdx], def[sourceIdx]);
+			newCont[destIdx] &= cont[sourceIdx];
+		}
+	}
+
+	return { newDef, newCont };
+}
+
+Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
+{
+	// Prepare return value
+	Interval ret;
+
+	// == Sorting ==
+	__m256d sortedInfsPacks[4];
+	__m256d sortedSupsPacks[4];
+	SimdSort(sortedInfsPacks, infs, num);
+	SimdSort(sortedSupsPacks, sups, num);
+
+	// Store to memory
+	auto sortedInfs = StorePackArray(sortedInfsPacks);
+	auto sortedSups = StorePackArray(sortedSupsPacks);
+
+	// == Reduction ==
+	double newInfs[4];
+	double newSups[4];
+	auto [newNum, lossyReduction] = ReduceValues(newInfs, newSups, sortedInfs.data(), sortedSups.data(), num);
 
 	// == Property Tracking ==
-
 	auto& newDef = ret.def;
 	auto& newCont = ret.cont;
 
@@ -112,8 +146,8 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 
 	// Populate 'ret'
 	ret.intNum = newNum;
-	ret.infs = _mm256_load_pd(newInfs);
-	ret.sups = _mm256_load_pd(newSups);
+	ret.infs = _mm256_loadu_pd(newInfs);
+	ret.sups = _mm256_loadu_pd(newSups);
 
 	return ret;
 }

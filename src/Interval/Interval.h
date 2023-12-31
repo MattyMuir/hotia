@@ -23,8 +23,8 @@ public:
 protected:
 	__m256d infs, sups;
 	size_t intNum;
-	std::array<Trinary, 4> def{ T, T, T, T };
-	std::array<Trinary, 4> cont{ T, T, T, T };
+	std::array<Trinary, 4> def;
+	std::array<Trinary, 4> cont;
 
 protected:
 	// Internal Constructors
