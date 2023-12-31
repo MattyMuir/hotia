@@ -110,13 +110,16 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 		double sup = ExtractFromArray(sups, sourceIdx);
 		size_t destIdx = FindContainer(sup, _mm256_loadu_pd(newSups));
 
+		uint32_t destMask = 0xff << destIdx * 8;
+
 		// Load def and cont from memory
 		uint32_t defState = def[sourceIdx].State();
 		uint32_t contState = cont[sourceIdx].State();
 		defState <<= destIdx * 8;
 		contState <<= destIdx * 8;
+		contState |= ~destMask;
 
-		newDefInfs &= defState;
+		newDefInfs &= (defState | ~destMask);
 		newDefSups |= defState;
 		newCont &= contState;
 	}
@@ -150,6 +153,8 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 
 	// == Property Tracking ==
 	auto [newDef, newCont] = CalculateProperties(sups, newSups, def, cont, num);
+
+
 	if (lossyReduction) newCont[3] = F;
 
 	// Return
