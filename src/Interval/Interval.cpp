@@ -45,7 +45,7 @@ Interval::Interval()
 
 Interval::Interval(double inf, double sup, Trinary def, Trinary cont)
 	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1),
-	def{ def, true, true, true }, cont{ cont, true, true, true } {}
+	def{ def, T, T, T }, cont{ cont, T, T, T } {}
 
 Interval::Interval(__m256d infs_, __m256d sups_, size_t intNum_)
 	: infs(infs_), sups(sups_), intNum(intNum_) {}

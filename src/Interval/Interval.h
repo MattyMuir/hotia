@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <array>
+#include <format>
 #include <immintrin.h>
 
 #include "../Trinary/Trinary.h"

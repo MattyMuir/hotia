@@ -33,7 +33,7 @@ Trinary Trinary::operator&&(Trinary other) const
 
 Trinary Trinary::AndOr(Trinary a, Trinary b)
 {
-	TrinaryImpl newState = (TrinaryImpl)(((a.state & b.state) & INFMASK) + ((a.state | b.state) & SUPMASK));
+	TrinaryImpl newState = (TrinaryImpl)(((a.state & b.state) & INFMASK) | ((a.state | b.state) & SUPMASK));
 	return newState;
 }
 
