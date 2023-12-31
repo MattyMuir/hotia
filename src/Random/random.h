@@ -6,6 +6,8 @@
 namespace hotia
 {
 
+Trinary RandomTrinary();
+
 template <typename DistType>
 Interval Random(size_t num, DistType dist)
 {
@@ -23,10 +25,18 @@ Interval Random(size_t num, DistType dist)
 	__m256d a = _mm256_loadu_pd(aMem);
 	__m256d b = _mm256_loadu_pd(bMem);
 
-	__m256d infs = _mm256_min_pd(a, b);
-	__m256d sups = _mm256_max_pd(a, b);
+	Interval ret;
+	ret.infs = _mm256_min_pd(a, b);
+	ret.sups = _mm256_max_pd(a, b);
+	ret.intNum = num;
 
-	return { infs, sups, num };
+	for (size_t i = 0; i < num; i++)
+	{
+		ret.def[i] = RandomTrinary();
+		ret.cont[i] = RandomTrinary();
+	}
+
+	return ret;
 }
 
 } // End namespace hotia
