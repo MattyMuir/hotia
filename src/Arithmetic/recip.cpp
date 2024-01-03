@@ -34,7 +34,7 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	__m256d splitMask = IsSplitting(x.infs, x.sups);
 	uint32_t splitBitMask = _mm256_movemask_pd(splitMask);
 
-	newInfs[0] = recipSups;
+	newInfs[0] = _mm256_blendv_pd(recipSups, _mm256_set1_pd(-Inf), splitMask);
 	newSups[0] = recipInfs;
 
 	// Copy over properties

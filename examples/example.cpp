@@ -8,9 +8,21 @@
 #include "../src/Reduction/reduction.h"
 
 template <typename Arithmetic>
+Arithmetic Pow(const Arithmetic& x, size_t num)
+{
+	Arithmetic res = x;
+	for (size_t i = 0; i < num - 1; i++)
+		res = res * x;
+	return res;
+}
+
+template <typename Arithmetic>
 Arithmetic Func(const Arithmetic& x, const Arithmetic& y)
 {
-	return y / x - x;
+	hotia::Interval firstTerm = Pow(x, 3) - x;
+	hotia::Interval denom = y - x + Pow(y, 3);
+	hotia::Interval secondTerm = x / denom;
+	return firstTerm - secondTerm;
 }
 
 int main()
@@ -35,8 +47,8 @@ int main()
 	STOP_LOG(t);
 	*/
 
-	hotia::Interval x = { -10, 0 };
-	hotia::Interval y = { -10, 0 };
+	hotia::Interval x = { 0.7165, 0.7166 };
+	hotia::Interval y = { 0.5501, 0.5502 };
 
 	hotia::Interval res = Func(x, y);
 	std::cout << std::format("{}", res);

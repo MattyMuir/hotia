@@ -1,16 +1,27 @@
 #include "pairwisemul.h"
 
 #include "../Utility/unreachable.h"
+#include "../Utility/macros.h"
 
 namespace hotia
 {
 
+__m256d Multiply(__m256d a, __m256d b)
+{
+	__m256d mul = _mm256_mul_pd(a, b);
+	__m256d aIsZero = _mm256_cmp_pd(a, _mm256_setzero_pd(), EQUAL);
+	__m256d bIsZero = _mm256_cmp_pd(b, _mm256_setzero_pd(), EQUAL);
+	__m256d hasZero = _mm256_or_pd(aIsZero, bIsZero);
+	mul = _mm256_andnot_pd(hasZero, mul);
+	return mul;
+}
+
 PackPair SimdMultiply(__m256d aInfs, __m256d aSups, __m256d bInfs, __m256d bSups)
 {
-	__m256d m1 = _mm256_mul_pd(aInfs, bInfs);
-	__m256d m2 = _mm256_mul_pd(aInfs, bSups);
-	__m256d m3 = _mm256_mul_pd(aSups, bInfs);
-	__m256d m4 = _mm256_mul_pd(aSups, bSups);
+	__m256d m1 = Multiply(aInfs, bInfs);
+	__m256d m2 = Multiply(aInfs, bSups);
+	__m256d m3 = Multiply(aSups, bInfs);
+	__m256d m4 = Multiply(aSups, bSups);
 
 	__m256d inf = _mm256_min_pd(_mm256_min_pd(m1, m2), _mm256_min_pd(m3, m4));
 	__m256d sup = _mm256_max_pd(_mm256_max_pd(m1, m2), _mm256_max_pd(m3, m4));
