@@ -2,12 +2,20 @@
 #include <format>
 #include <vector>
 #include <random>
+#include <limits>
 
 #include "hotia.h"
 #include "../src/Reduction/reduction.h"
 
+template <typename Arithmetic>
+Arithmetic Func(const Arithmetic& x, const Arithmetic& y)
+{
+	return y / x - x;
+}
+
 int main()
 {
+	/*
 	static constexpr size_t DataNum = 1'000;
 	static constexpr size_t Iter = 20'000;
 
@@ -25,4 +33,11 @@ int main()
 			hotia::Interval c = data[i] / data[i + 1];
 	}
 	STOP_LOG(t);
+	*/
+
+	hotia::Interval x = { -10, 0 };
+	hotia::Interval y = { -10, 0 };
+
+	hotia::Interval res = Func(x, y);
+	std::cout << std::format("{}", res);
 }

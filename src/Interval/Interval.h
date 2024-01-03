@@ -42,6 +42,9 @@ protected:
 	friend Interval operator-(const Interval& a, const Interval& b);
 	friend Interval MulImpl(const Interval& a, const Interval& b, bool nudge);
 	friend Interval Reciprocal(const Interval& x, bool nudge);
+
+	// Comparison
+	friend Trinary operator==(const Interval& a, double d);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);

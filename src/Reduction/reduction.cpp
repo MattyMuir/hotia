@@ -67,36 +67,6 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 	return { currentIdx + 1, lossyReduction };
 }
 
-static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculatePropertiesOld(const __m256d* sups, const double* newSups,
-	const Trinary* def, const Trinary* cont, size_t num)
-{
-	std::array<Trinary, 4> newDef, newCont;
-
-	// Initialize all properties to T
-	bool firstSource[4] = { true, true, true, true };
-
-	for (size_t sourceIdx = 0; sourceIdx < num; sourceIdx++)
-	{
-		// Find containing interval
-		double sup = ExtractFromArray(sups, sourceIdx);
-		size_t destIdx = FindContainer(sup, _mm256_loadu_pd(newSups));
-
-		if (firstSource[destIdx])
-		{
-			newDef[destIdx] = def[sourceIdx];
-			newCont[destIdx] = cont[sourceIdx];
-			firstSource[destIdx] = false;
-		}
-		else
-		{
-			newDef[destIdx] = Trinary::AndOr(newDef[destIdx], def[sourceIdx]);
-			newCont[destIdx] &= cont[sourceIdx];
-		}
-	}
-
-	return { newDef, newCont };
-}
-
 static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculateProperties(const __m256d* sups, const double* newSups,
 	const Trinary* def, const Trinary* cont, size_t num)
 {
@@ -153,7 +123,6 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 
 	// == Property Tracking ==
 	auto [newDef, newCont] = CalculateProperties(sups, newSups, def, cont, num);
-
 
 	if (lossyReduction) newCont[3] = F;
 

@@ -4,6 +4,9 @@
 // Math
 #include "../src/Arithmetic/arithmetic.h"
 
+// Comparison
+#include "../src/Comparison/comparison.h"
+
 // Misc
 #include "../src/IO/io.h"
 #define TIMER_NPRINT

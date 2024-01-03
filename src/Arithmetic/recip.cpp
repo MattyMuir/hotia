@@ -13,20 +13,28 @@ namespace hotia
 
 static inline __m256d IsSplitting(__m256d infs, __m256d sups)
 {
-	return _mm256_xor_pd(infs, sups);
+	__m256d signDif = _mm256_xor_pd(infs, sups);
+	__m256d zero = _mm256_setzero_pd();
+	__m256d infZero = _mm256_cmp_pd(infs, zero, EQUAL);
+	__m256d supZero = _mm256_cmp_pd(sups, zero, EQUAL);
+	__m256d zeroEndpoint = _mm256_or_pd(infZero, supZero);
+	return _mm256_andnot_pd(zeroEndpoint, signDif);
 }
 
 Interval Reciprocal(const Interval& x, bool nudge)
 {
+	__m256d zero = _mm256_setzero_pd();
 	__m256d recipInfs = _mm256_div_pd(_mm256_set1_pd(1.0), x.infs);
+	recipInfs = _mm256_blendv_pd(recipInfs, _mm256_set1_pd(Inf), _mm256_cmp_pd(x.infs, zero, EQUAL));
 	__m256d recipSups = _mm256_div_pd(_mm256_set1_pd(1.0), x.sups);
+	recipSups = _mm256_blendv_pd(recipSups, _mm256_set1_pd(-Inf), _mm256_cmp_pd(x.sups, zero, EQUAL));
 
 	// Insert -Inf into infs for splitting intervals
 	__m256d newInfs[2], newSups[2];
 	__m256d splitMask = IsSplitting(x.infs, x.sups);
 	uint32_t splitBitMask = _mm256_movemask_pd(splitMask);
 
-	newInfs[0] = _mm256_blendv_pd(recipSups, _mm256_set1_pd(-Inf), splitMask);
+	newInfs[0] = recipSups;
 	newSups[0] = recipInfs;
 
 	// Copy over properties
