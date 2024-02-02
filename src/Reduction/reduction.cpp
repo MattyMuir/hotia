@@ -67,8 +67,8 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 	return { currentIdx + 1, lossyReduction };
 }
 
-static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculateProperties(const __m256d* sups, const double* newSups,
-	const Trinary* def, const Trinary* cont, size_t num)
+static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculateProperties(const __m256d* sups,
+	const double* newSups, const Trinary* def, const Trinary* cont, size_t num)
 {
 	uint32_t newDefInfs		= 0x01'01'01'01;
 	uint32_t newDefSups		= 0x00'00'00'00;

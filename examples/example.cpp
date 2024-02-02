@@ -47,9 +47,13 @@ int main()
 	STOP_LOG(t);
 	*/
 
-	hotia::Interval x = { 0.7165, 0.7166 };
-	hotia::Interval y = { 0.5501, 0.5502 };
+	hotia::Interval x = { 2, 5 };
+	hotia::Interval y = { -3, 4 };
+	hotia::Interval w = { 10, 11 };
+	hotia::Interval z = { -3, 1000 };
 
-	hotia::Interval res = Func(x, y);
-	std::cout << std::format("{}", res);
+	hotia::Interval result1 = x / y;
+	hotia::Interval result2 = w / z;
+	hotia::Interval result3 = result1 * result2;
+	std::cout << std::format("{}", result3);
 }

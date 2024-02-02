@@ -107,7 +107,8 @@ void Sort7(__m256d* out, const __m256d* arr)
 	alignas(32) __m256d arrCopy[2];
 	arrCopy[0] = arr[0];
 	arrCopy[1] = arr[1];
-	arrCopy[1][3] = Inf;
+	__m256d infinityPack = _mm256_set1_pd(Inf);
+	arrCopy[1] = _mm256_blend_pd(arrCopy[1], infinityPack, 0b1000);
 
 	Sort8(out, arrCopy);
 }
