@@ -10,7 +10,7 @@ add_library(hotia "Arithmetic/addsub.cpp" "Utility/extract.cpp" "Interval/Interv
 
 "Arithmetic/addsub.h" "Arithmetic/arithmetic.h" "Utility/extract.h" "PackArray/PackArray.h"
 "../include/hotia.h" "Interval/Interval.h" "IO/io.h" "Utility/macros.h" "Arithmetic/mul.h" "Utility/nudge.h" "Pairwise/pairwise.h" "Pairwise/pairwisemul.h"
-"Random/random.h" "Reduction/reduction.h" "Reduction/simdsort.h" "Trinary/Trinary.h" "Utility/unreachable.h" "IO/Timer.h" "Arithmetic/recip.h" "Arithmetic/recip.cpp" "Arithmetic/div.h" "Arithmetic/div.cpp"   "Random/random.cpp" "Comparison/equal.h" "Comparison/equal.cpp" "Comparison/comparison.h" "Utility/insertextract.h")
+"Random/random.h" "Reduction/reduction.h" "Reduction/simdsort.h" "Trinary/Trinary.h" "Utility/unreachable.h" "IO/Timer.h" "Arithmetic/recip.h" "Arithmetic/recip.cpp" "Arithmetic/div.h" "Arithmetic/div.cpp"   "Random/random.cpp" "Comparison/equal.h" "Comparison/equal.cpp" "Comparison/comparison.h" "Utility/insertextract.h" "Reduction/reduce4.h" "Reduction/reduce4.cpp")
 
 # === Feature Enables ===
 set_property(TARGET hotia PROPERTY CXX_STANDARD 20)
