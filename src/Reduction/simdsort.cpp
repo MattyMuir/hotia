@@ -217,4 +217,33 @@ void Sort16(__m256d* out, const __m256d* arr)
 	out[3] = y3;
 }
 
+__m256d Sort2(__m256d x0)
+{
+	__m256d y0, t;
+
+	t=P(x0,9);y0=I(x0,t);t=A(x0,t);y0=B(y0,t,2);
+
+	return y0;
+}
+
+__m256d Sort3(__m256d x0)
+{
+	__m256d y0, t;
+
+	t=F(x0,198);y0=I(x0,t);t=A(x0,t);y0=B(y0,t,4);t=P(y0,9);x0=I(y0,t);t=A(y0,t);x0=B(x0,t,2);t=F(x0,216);
+	y0=I(x0,t);t=A(x0,t);y0=B(y0,t,4);
+
+	return y0;
+}
+
+__m256d Sort4(__m256d x0)
+{
+	__m256d y0, t;
+
+	t=F(x0,78);y0=I(x0,t);t=A(x0,t);y0=B(y0,t,12);t=P(y0,5);x0=I(y0,t);t=A(y0,t);x0=B(x0,t,10);t=F(x0,216);
+	y0=I(x0,t);t=A(x0,t);y0=B(y0,t,4);
+
+	return y0;
+}
+
 } // End namespace hotia

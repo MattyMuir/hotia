@@ -1,6 +1,10 @@
 #include "reduce4.h"
 
 #include "../Utility/unreachable.h"
+#include "../Utility/broadcast.h"
+#include "../Utility/macros.h"
+#include "simdsort.h"
+#include "PermutePair.h"
 
 namespace hotia
 {
@@ -106,25 +110,24 @@ size_t ReduceValues(__m256d* infsOut, __m256d* supsOut, __m256d infs, __m256d su
     // Use LUT to permute
     __m256i infPermute = _mm256_loadu_si256(LUT.first[lutIdx].infControl.Data());
     __m256i supPermute = _mm256_loadu_si256(LUT.first[lutIdx].supControl.Data());
-    *infsOut = TO_DOUBLE(_mm256_permutevar8x32_ps(TO_FLOAT(infs), infPermute));
-    *supsOut = TO_DOUBLE(_mm256_permutevar8x32_ps(TO_FLOAT(sups), supPermute));
+    *infsOut = FLT_TO_DBL(_mm256_permutevar8x32_ps(DBL_TO_FLT(infs), infPermute));
+    *supsOut = FLT_TO_DBL(_mm256_permutevar8x32_ps(DBL_TO_FLT(sups), supPermute));
 
     return LUT.second[lutIdx] - (4 - Num);
 }
 
-template <size_t Num>
 static inline size_t FindContainer(__m256d supPack, __m256d sups)
 {
     __m256d supBelow = _mm256_cmp_pd(supPack, sups, LESS_EQUAL);
     uint32_t bitMask = _mm256_movemask_pd(supBelow);
     size_t idx = std::countr_zero(bitMask);
-    return std::min(idx, Num);
+    return idx;
 }
 
 template <size_t Num, size_t Idx>
 static inline void AddPropertiesOnce(uint32_t& seenMask, uint32_t& newDefInfs, uint32_t& newDefSups, uint32_t& newCont, __m256d supsRed, __m256d sups, Trinary def, Trinary cont)
 {
-    size_t destIdx = FindContainer<Num>(PackBroadcast<Idx>(sups), supsRed);
+    size_t destIdx = FindContainer(PackBroadcast<Idx>(sups), supsRed);
 
     uint32_t destMask = 0xff << destIdx * 8;
 

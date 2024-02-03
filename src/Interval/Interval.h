@@ -36,6 +36,7 @@ protected:
 	// Friends
 	// General internal
 	friend Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num);
+	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont);
 
 	// Arithmetic
 	friend Interval operator+(const Interval& a, const Interval& b);
@@ -48,7 +49,7 @@ protected:
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
-	friend struct std::formatter<hotia::Interval>;
+	friend struct std::formatter<Interval>;
 };
 
 } // End namespace hotia
