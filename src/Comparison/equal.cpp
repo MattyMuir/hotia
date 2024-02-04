@@ -1,8 +1,9 @@
 #include "equal.h"
 
-#include <bit>
+#include <unordered_set>
 
 #include "../Utility/macros.h"
+#include "../Utility/hash.h"
 
 namespace hotia
 {
@@ -21,6 +22,26 @@ Trinary operator==(const Interval& a, double d)
 	uint32_t mask = aboveInfMask & belowSupMask & containerMask;
 
 	return mask ? TF : F;
+}
+
+bool operator==(const SingleInterval& a, const SingleInterval& b)
+{
+	return (a.inf == b.inf) && (a.sup == b.sup) && (a.def == b.def) && (a.cont == b.cont);
+}
+
+bool EqualRepresentation(const Interval& a, const Interval& b)
+{
+	if (a.Num() != b.Num()) return false;
+
+	// Add all intervals to a set
+	std::unordered_set<SingleInterval, SingleIntervalHasher> aIntervals, bIntervals;
+	for (size_t i = 0; i < a.Num(); i++)
+	{
+		aIntervals.insert(a[i]);
+		bIntervals.insert(b[i]);
+	}
+
+	return (aIntervals == bIntervals);
 }
 
 } // End namespace hotia

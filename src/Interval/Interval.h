@@ -10,6 +10,12 @@
 namespace hotia
 {
 
+struct SingleInterval
+{
+	double inf, sup;
+	Trinary def, cont;
+};
+
 class Interval
 {
 public:
@@ -18,8 +24,11 @@ public:
 	Interval(double inf, double sup);
 	Interval(const std::vector<std::pair<double, double>>& intervals);
 
-	// Getters
+	// === Getters ===
 	size_t Num() const;
+
+	// Extraction Interface
+	SingleInterval operator[](size_t idx) const;
 
 protected:
 	__m256d infs, sups;
@@ -28,12 +37,12 @@ protected:
 	std::array<Trinary, 4> cont;
 
 protected:
-	// Internal Constructors
+	// === Internal Constructors ===
 	Interval();
 	Interval(double inf, double sup, Trinary def, Trinary cont);
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
 
-	// Friends
+	// === Friends ===
 	// General internal
 	friend Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num);
 	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont);
