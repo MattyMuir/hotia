@@ -5,6 +5,7 @@
 #include "../Utility/extract.h"
 #include "../Utility/macros.h"
 #include "simdsort.h"
+#include "reduce4.h"
 
 namespace hotia
 {
@@ -108,6 +109,12 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 
 Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
 {
+	// === Small Intervals ===
+	if (num <= 4)
+	{
+		return Reduce4(infs[0], sups[0], def, cont, num);
+	}
+
 	// == Sorting ==
 	__m256d sortedInfsPacks[4];
 	__m256d sortedSupsPacks[4];

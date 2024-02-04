@@ -148,7 +148,12 @@ static inline void AddPropertiesOnce(uint32_t& seenMask, uint32_t& newDefInfs, u
     // Zero cont infs for repeated intervals
     const uint32_t fullInfZero = 0xfe'fe'fe'fe;
     uint32_t infZero = fullInfZero | ~seenMask | ~destMask;
-    newCont &= infZero;
+
+
+    // TODO - UNCOMMENT
+    //newCont &= infZero;
+
+
     seenMask |= destMask;
 }
 
