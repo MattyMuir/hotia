@@ -124,7 +124,7 @@ static inline size_t FindContainer(__m256d supPack, __m256d sups)
     return idx;
 }
 
-template <size_t Num, size_t Idx>
+template <size_t Idx>
 static inline void AddPropertiesOnce(uint32_t& seenMask, uint32_t& newDefInfs, uint32_t& newDefSups, uint32_t& newCont, __m256d supsRed, __m256d sups, Trinary def, Trinary cont)
 {
     size_t destIdx = FindContainer(PackBroadcast<Idx>(sups), supsRed);
@@ -148,12 +148,7 @@ static inline void AddPropertiesOnce(uint32_t& seenMask, uint32_t& newDefInfs, u
     // Zero cont infs for repeated intervals
     const uint32_t fullInfZero = 0xfe'fe'fe'fe;
     uint32_t infZero = fullInfZero | ~seenMask | ~destMask;
-
-
-    // TODO - UNCOMMENT
-    //newCont &= infZero;
-
-
+    newCont &= infZero;
     seenMask |= destMask;
 }
 
@@ -167,13 +162,13 @@ std::pair<TrinaryFour, TrinaryFour> CalculateProperties(__m256d supsRed, __m256d
     uint32_t seenMask = 0x00'00'00'00;
 
     if constexpr (Num > 0)
-        AddPropertiesOnce<Num, 0>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[0], cont[0]);
+        AddPropertiesOnce<0>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[0], cont[0]);
     if constexpr (Num > 1)
-        AddPropertiesOnce<Num, 1>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[1], cont[1]);
+        AddPropertiesOnce<1>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[1], cont[1]);
     if constexpr (Num > 2)
-        AddPropertiesOnce<Num, 2>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[2], cont[2]);
+        AddPropertiesOnce<2>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[2], cont[2]);
     if constexpr (Num > 3)
-        AddPropertiesOnce<Num, 3>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[3], cont[3]);
+        AddPropertiesOnce<3>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[3], cont[3]);
 
     uint32_t newDef = (newDefInfs & 0x01'01'01'01) | (newDefSups & 0x02'02'02'02);
 

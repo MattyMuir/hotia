@@ -40,6 +40,15 @@ size_t Interval::Num() const
 	return intNum;
 }
 
+Trinary Interval::Continuous() const
+{
+	switch (intNum)
+	{
+	case 1: return cont[0];
+	default: return F;
+	}
+}
+
 Interval::Interval()
 	: intNum(0) {}
 

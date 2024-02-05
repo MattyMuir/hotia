@@ -74,6 +74,7 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 	uint32_t newDefInfs		= 0x01'01'01'01;
 	uint32_t newDefSups		= 0x00'00'00'00;
 	uint32_t newCont		= 0x03'03'03'03;
+	uint32_t seenMask = 0x00'00'00'00;
 
 	for (size_t sourceIdx = 0; sourceIdx < num; sourceIdx++)
 	{
@@ -93,6 +94,12 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 		newDefInfs &= (defState | ~destMask);
 		newDefSups |= defState;
 		newCont &= contState;
+
+		// Zero cont infs for repeated intervals
+		const uint32_t fullInfZero = 0xfe'fe'fe'fe;
+		uint32_t infZero = fullInfZero | ~seenMask | ~destMask;
+		newCont &= infZero;
+		seenMask |= destMask;
 	}
 
 	uint32_t newDef = (newDefInfs & 0x01'01'01'01) | (newDefSups & 0x02'02'02'02);

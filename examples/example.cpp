@@ -2,6 +2,7 @@
 
 int main()
 {
+	/*
 	static constexpr size_t DataNum = 1'000;
 	static constexpr size_t Iter = 20'000;
 
@@ -19,4 +20,10 @@ int main()
 			hotia::Interval c = data[i] * data[i + 1];
 	}
 	STOP_LOG(t);
+
+	*/
+
+	hotia::Interval a{ { { 1, 3 }, { 2, 3 } } };
+
+	Trinary t = (a > 0);
 }

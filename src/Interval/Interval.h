@@ -26,6 +26,7 @@ public:
 
 	// === Getters ===
 	size_t Num() const;
+	Trinary Continuous() const;
 
 	// Extraction Interface
 	SingleInterval operator[](size_t idx) const;
@@ -55,6 +56,7 @@ protected:
 
 	// Comparison
 	friend Trinary operator==(const Interval& a, double d);
+	friend Trinary operator>(const Interval& a, double x);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
