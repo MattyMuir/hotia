@@ -54,6 +54,9 @@ protected:
 	friend Interval MulImpl(const Interval& a, const Interval& b, bool nudge);
 	friend Interval Reciprocal(const Interval& x, bool nudge);
 
+	// Special
+	friend Interval abs(const Interval& x);
+
 	// Comparison
 	friend Trinary operator==(const Interval& a, double d);
 	friend Trinary operator>(const Interval& a, double d);

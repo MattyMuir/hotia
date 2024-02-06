@@ -33,9 +33,7 @@ int main()
 
 	*/
 
-	hotia::Interval x{ 0, 0.001 };
-	hotia::Interval y{ 5, 5.1 };
-
-	hotia::Interval range = Func(x, y);
-	std::cout << std::format("{}", range);
+	hotia::Interval x{ { { -15, -1 }, { 10, 20 }, { -3, 3 } } };
+	hotia::Interval res = abs(x);
+	std::cout << std::format("{}\n", res);
 }
