@@ -1,5 +1,15 @@
 #include "hotia.h"
 
+template <typename Arithmetic>
+Arithmetic Func(const Arithmetic& x, const Arithmetic& y)
+{
+	Arithmetic term1 = (x * x * 2) / (y * 5 + x * 3) + x;
+	Arithmetic term2 = y / term1;
+	Arithmetic term3 = y * y * x / (1 - x);
+	Arithmetic result = term2 - term3;
+	return result;
+}
+
 int main()
 {
 	/*
@@ -23,7 +33,9 @@ int main()
 
 	*/
 
-	hotia::Interval a{ { { 1, 3 }, { 2, 3 } } };
+	hotia::Interval x{ 0, 0.001 };
+	hotia::Interval y{ 5, 5.1 };
 
-	Trinary t = (a > 0);
+	hotia::Interval range = Func(x, y);
+	std::cout << std::format("{}", range);
 }
