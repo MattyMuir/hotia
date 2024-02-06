@@ -56,7 +56,7 @@ protected:
 
 	// Comparison
 	friend Trinary operator==(const Interval& a, double d);
-	friend Trinary operator>(const Interval& a, double x);
+	friend Trinary operator>(const Interval& a, double d);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);

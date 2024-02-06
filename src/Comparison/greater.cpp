@@ -18,7 +18,7 @@ Trinary operator>(const Interval& a, double d)
 
     if ((infGreaterMask & containerMask) == containerMask) return T;
     if (supGreaterMask & containerMask) return TF;
-    else return F;
+    return F;
 }
 
 } // End namespace hotia

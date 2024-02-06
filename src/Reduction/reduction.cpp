@@ -27,7 +27,7 @@ static inline size_t FindContainer(double sup, __m256d sups)
 	return idx;
 }
 
-static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newSups, double* sortedInfs, double* sortedSups, size_t num)
+static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newSups, const double* sortedInfs, const double* sortedSups, size_t num)
 {
 	bool lossyReduction = false;
 	newInfs[0] = sortedInfs[0];

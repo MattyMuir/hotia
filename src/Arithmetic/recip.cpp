@@ -14,15 +14,12 @@ namespace hotia
 static inline __m256d IsSplitting(__m256d infs, __m256d sups, __m256d infNonzero, __m256d supNonzero)
 {
 	__m256d signDif = _mm256_xor_pd(infs, sups);
-	__m256d zero = _mm256_setzero_pd();
 	__m256d nonzeroEndpoints = _mm256_and_pd(infNonzero, supNonzero);
 	return _mm256_and_pd(nonzeroEndpoints, signDif);
 }
 
 Interval Reciprocal(const Interval& x, bool nudge)
 {
-	__m256d zero = _mm256_setzero_pd();
-
 	// Pre-compute reciprocals of infs and sups
 	__m256d recipInfs = _mm256_div_pd(_mm256_set1_pd(1.0), x.infs);
 	__m256d recipSups = _mm256_div_pd(_mm256_set1_pd(1.0), x.sups);

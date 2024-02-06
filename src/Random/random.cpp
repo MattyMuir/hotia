@@ -1,5 +1,7 @@
 #include "random.h"
 
+#include "../Utility/unreachable.h"
+
 namespace hotia
 {
 
@@ -13,6 +15,7 @@ Trinary RandomTrinary()
 	case 0: return F;
 	case 1: return TF;
 	case 2: return T;
+	default: unreachable;
 	}
 }
 
