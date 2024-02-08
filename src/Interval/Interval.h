@@ -54,6 +54,9 @@ protected:
 	friend Interval MulImpl(const Interval& a, const Interval& b, bool nudge);
 	friend Interval Reciprocal(const Interval& x, bool nudge);
 
+	// Trigonometry
+	friend Interval sin(const Interval& x);
+
 	// Special
 	friend Interval abs(const Interval& x);
 

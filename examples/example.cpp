@@ -3,11 +3,9 @@
 template <typename Arithmetic>
 Arithmetic Func(const Arithmetic& x, const Arithmetic& y)
 {
-	Arithmetic term1 = (x * x * 2) / (y * 5 + x * 3) + x;
-	Arithmetic term2 = y / term1;
-	Arithmetic term3 = y * y * x / (1 - x);
-	Arithmetic result = term2 - term3;
-	return result;
+	hotia::Interval a = abs(x);
+	hotia::Interval div = a / x;
+	return y - div;
 }
 
 int main()
@@ -33,7 +31,9 @@ int main()
 
 	*/
 
-	hotia::Interval x{ { { -15, -1 }, { 10, 20 }, { -3, 3 } } };
-	hotia::Interval res = abs(x);
+	hotia::Interval x = { -0.1, 0.1 };
+
+	hotia::Interval res = sin(x);
+
 	std::cout << std::format("{}\n", res);
 }

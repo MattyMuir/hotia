@@ -52,8 +52,8 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	{
 		if (splitBitMask & 1)
 		{
-			newInfs[writeIdx / 4][writeIdx % 4] = recipSups[i];
-			newSups[writeIdx / 4][writeIdx % 4] = Inf;
+			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = EXTRACT(recipSups, i);
+			EXTRACT(newSups[writeIdx / 4], writeIdx % 4) = Inf;
 			def[writeIdx] = x.def[i];
 			cont[writeIdx] = x.cont[i];
 			writeIdx++;

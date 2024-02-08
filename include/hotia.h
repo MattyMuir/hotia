@@ -3,6 +3,7 @@
 
 // Math
 #include "../src/Arithmetic/arithmetic.h"
+#include "../src/Trigonometry/trig.h"
 #include "../src/Special/special.h"
 
 // Comparison

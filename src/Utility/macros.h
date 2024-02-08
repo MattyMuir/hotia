@@ -2,10 +2,10 @@
 
 // SIMD helpers
 #define PACK(a, b, c, d) _mm256_setr_pd(a, b, c, d)
-#define TO_INT(x) _mm256_castpd_si256(x)
+#define DBL_TO_INT(x) _mm256_castpd_si256(x)
 #define DBL_TO_FLT(p) _mm256_castpd_ps(p)
 #define FLT_TO_DBL(p) _mm256_castps_pd(p)
-#define TO_DOUBLE(x) _mm256_castsi256_pd(x)
+#define INT_TO_DBL(x) _mm256_castsi256_pd(x)
 
 #define STORE(var) double var##Mem[4]; _mm256_storeu_pd(var##Mem, var)
 
