@@ -25,6 +25,11 @@ __m256i Quadrant(__m256d sin, __m256d cos)
 	return _mm256_or_si256(sinPos, cosPos);
 }
 
+__m256i IsQuad(__m256i quads, uint64_t desired)
+{
+	return _mm256_cmpeq_epi64(quads, _mm256_set1_epi64x(desired));
+}
+
 Interval sin(const Interval& x)
 {
 	// Compute sincos of infs
@@ -42,27 +47,32 @@ Interval sin(const Interval& x)
 	// Find spanning intervals
 	__m256d del = _mm256_sub_pd(x.sups, x.infs);
 	__m256i spanning = DBL_TO_INT(_mm256_cmp_pd(del, _mm256_set1_pd(PI2_DOWN), GREATER_EQUAL));
+	__m256i sameQuad = _mm256_cmpeq_epi64(infQuad, supQuad);
+	__m256i delAbovePi = DBL_TO_INT(_mm256_cmp_pd(del, _mm256_set1_pd(PI_DOWN), GREATER_EQUAL));
+	spanning = _mm256_or_si256(spanning, _mm256_and_si256(sameQuad, delAbovePi));
 
-	// Find intervals with bottom inf
-	__m256i quad3Pack = _mm256_set1_epi64x(QUADRANT_3);
-	__m256i infQuad3 = _mm256_cmpeq_epi64(infQuad, quad3Pack);
-	__m256i supQuad3 = _mm256_cmpeq_epi64(supQuad, quad3Pack);
-	__m256i bottomInf = _mm256_xor_si256(infQuad3, supQuad3); // One is quad3, but not both
-	bottomInf = _mm256_or_si256(bottomInf, spanning); // Spanning intervals also have bottom inf
+	// Find bottom infs
+	__m256i bottomInf = IsQuad(supQuad, QUADRANT_0);
+	bottomInf = _mm256_or_si256(bottomInf, IsQuad(supQuad, QUADRANT_3));
+	bottomInf = _mm256_or_si256(bottomInf, IsQuad(infQuad, QUADRANT_2));
+	bottomInf = _mm256_andnot_si256(IsQuad(infQuad, QUADRANT_3), bottomInf);
+	bottomInf = _mm256_andnot_si256(sameQuad, bottomInf);
+	bottomInf = _mm256_or_si256(bottomInf, spanning);
 
-	// Find intervals with top sup
-	__m256i quad0Pack = _mm256_set1_epi64x(QUADRANT_0);
-	__m256i infQuad0 = _mm256_cmpeq_epi64(infQuad, quad0Pack);
-	__m256i supQuad0 = _mm256_cmpeq_epi64(supQuad, quad0Pack);
-	__m256i topSup = _mm256_xor_si256(infQuad0, supQuad0); // One is quad0, but not both
-	topSup = _mm256_or_si256(topSup, spanning); // Spanning intervals also have top sup
+	// Find top sups
+	__m256i topSups = IsQuad(infQuad, QUADRANT_0);
+	topSups = _mm256_or_si256(topSups, IsQuad(infQuad, QUADRANT_3));
+	topSups = _mm256_or_si256(topSups, IsQuad(supQuad, QUADRANT_1));
+	topSups = _mm256_andnot_si256(IsQuad(supQuad, QUADRANT_0), topSups);
+	topSups = _mm256_andnot_si256(sameQuad, topSups);
+	topSups = _mm256_or_si256(topSups, spanning);
 
-	// Blend bottoms into infs and sups
+	// Blend into newInfs and newSups
 	__m256d newInfs = _mm256_min_pd(infSin, supSin);
-	newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-1.0), INT_TO_DBL(bottomInf));
-
 	__m256d newSups = _mm256_max_pd(infSin, supSin);
-	newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(1.0), INT_TO_DBL(topSup));
+
+	newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-1.0), INT_TO_DBL(bottomInf));
+	newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(1.0), INT_TO_DBL(topSups));
 
 	return Reduce4(newInfs, newSups, x.def.data(), x.cont.data(), x.intNum);
 }
