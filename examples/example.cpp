@@ -1,12 +1,4 @@
-#include "hotia.h"
-
-template <typename Arithmetic>
-Arithmetic Func(const Arithmetic& x, const Arithmetic& y)
-{
-	hotia::Interval a = abs(x);
-	hotia::Interval div = a / x;
-	return y - div;
-}
+#include <hotia.h>
 
 int main()
 {
@@ -31,9 +23,7 @@ int main()
 
 	*/
 
-	hotia::Interval x = { -0.1, 0.1 };
-
+	hotia::Interval x = { 0.1, 0.1 };
 	hotia::Interval res = sin(x);
-
 	std::cout << std::format("{}\n", res);
 }

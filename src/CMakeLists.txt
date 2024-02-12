@@ -12,6 +12,11 @@ add_library(hotia "Arithmetic/addsub.cpp" "Utility/extract.cpp" "Interval/Interv
 "../include/hotia.h" "Interval/Interval.h" "IO/io.h" "Utility/macros.h" "Arithmetic/mul.h" "Utility/nudge.h" "Pairwise/pairwise.h" "Pairwise/pairwisemul.h"
 "Random/random.h" "Reduction/reduction.h" "Reduction/simdsort.h" "Trinary/Trinary.h" "Utility/unreachable.h" "IO/Timer.h" "Arithmetic/recip.h" "Arithmetic/recip.cpp" "Arithmetic/div.h" "Arithmetic/div.cpp"   "Random/random.cpp" "Comparison/equal.h" "Comparison/equal.cpp" "Comparison/comparison.h" "Utility/insertextract.h" "Reduction/reduce4.h" "Reduction/reduce4.cpp" "Reduction/PermutePair.h" "Utility/broadcast.h" "Utility/hash.h" "Utility/hash.cpp"  "Interface/singleExtract.cpp" "Comparison/greater.h" "Comparison/greater.cpp" "Special/abs.h" "Special/abs.cpp" "Special/special.h" "Trigonometry/trig.h" "Trigonometry/sin.h" "Trigonometry/sin.cpp" "Utility/constants.h")
 
+# === Link Libraries ===
+find_package(sleef REQUIRED)
+target_link_libraries(hotia PRIVATE sleef::sleef)
+target_include_directories(hotia PRIVATE ${SLEEF_INCLUDE_DIR})
+
 # === Feature Enables ===
 set_property(TARGET hotia PROPERTY CXX_STANDARD 20)
 enable_ipo(hotia)

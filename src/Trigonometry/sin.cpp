@@ -1,8 +1,14 @@
 #include "sin.h"
 
+#define USE_SLEEF 1
+
+#define SLEEF_STATIC_LIBS
+#include <sleef.h>
+
 #include "../Utility/macros.h"
 #include "../Utility/constants.h"
 #include "../Reduction/reduce4.h"
+#include "../Utility/nudge.h"
 
 #define QUADRANT_0 3
 #define QUADRANT_1 1
@@ -32,6 +38,13 @@ __m256i IsQuad(__m256i quads, uint64_t desired)
 
 Interval sin(const Interval& x)
 {
+#if USE_SLEEF
+	// Compute sincos of infs
+	auto [infSin, infCos] = Sleef_sincosd4_u35avx2(x.infs);
+
+	// Compute sincos of sups
+	auto [supSin, supCos] = Sleef_sincosd4_u35avx2(x.sups);
+#else
 	// Compute sincos of infs
 	__m256d infCos;
 	__m256d infSin = _mm256_sincos_pd(&infCos, x.infs);
@@ -39,6 +52,7 @@ Interval sin(const Interval& x)
 	// Compute sincos of sups
 	__m256d supCos;
 	__m256d supSin = _mm256_sincos_pd(&supCos, x.sups);
+#endif
 
 	// Compute quadrant
 	__m256i infQuad = Quadrant(infSin, infCos);
@@ -66,6 +80,11 @@ Interval sin(const Interval& x)
 	topSups = _mm256_andnot_si256(IsQuad(supQuad, QUADRANT_0), topSups);
 	topSups = _mm256_andnot_si256(sameQuad, topSups);
 	topSups = _mm256_or_si256(topSups, spanning);
+
+	// Nudge sins
+	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
+	infSin = MulPrev<nudgeFactor>(infSin);
+	supSin = MulNext<nudgeFactor>(supSin);
 
 	// Blend into newInfs and newSups
 	__m256d newInfs = _mm256_min_pd(infSin, supSin);
