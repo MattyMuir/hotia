@@ -1,3 +1,5 @@
+#include <limits>
+
 #include <hotia.h>
 
 int main()
@@ -23,7 +25,7 @@ int main()
 
 	*/
 
-	hotia::Interval x = { 0.1, 0.1 };
-	hotia::Interval res = sin(x);
+	hotia::Interval x = { 9, 12 };
+	hotia::Interval res = 1 / (sin(x));
 	std::cout << std::format("{}\n", res);
 }
