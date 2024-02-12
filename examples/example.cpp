@@ -25,7 +25,7 @@ int main()
 
 	*/
 
-	hotia::Interval x = { 9, 12 };
-	hotia::Interval res = 1 / (sin(x));
+	hotia::Interval x = { 1, 3 };
+	hotia::Interval res = exp(x);
 	std::cout << std::format("{}\n", res);
 }
