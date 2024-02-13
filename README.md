@@ -1,7 +1,6 @@
 # Hotia
 
 Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval Arithmetic](https://www.dgp.toronto.edu/~mooncake/papers/SIGGRAPH2001_Tupper.pdf) library optimized for the AVX2 instruction set.
-
 ## Development Progress
 
 🟢: Extensively Tested
@@ -11,10 +10,11 @@ Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval A
 
 | Feature | Status | Feature | Status |
 | ---- | ---- | ---- | ---- |
-| $a+b$ | 🔵 | $\vert x \vert$ | 🔵 |
-| $a-b$ | 🔵 | $\min(a,b)$ | 🔴 |
-| $a \times b$ | 🔵 | $\max(a,b)$ | 🔴 |
-| $a / b$ | 🔵 | $\lfloor x \rfloor$ | 🔴 |
+| $a+b$ | 🔵 | $\arctan_2(a,b)$ | 🔴 |
+| $a-b$ | 🔵 | $\vert x \vert$ | 🔵 |
+| $a \times b$ | 🔵 | $\min(a,b)$ | 🔴 |
+| $a / b$ | 🔵 | $\max(a,b)$ | 🔴 |
+| $-a$ | 🔵 | $\lfloor x \rfloor$ | 🔴 |
 | $\sin(x)$ | 🔵 | $\lceil x \rceil$ | 🔴 |
 | $\cos(x)$ | 🔴 | $\text{round}(x)$ | 🔴 |
 | $\tan(x)$ | 🔴 | $\text{mod}(a, b)$ | 🔴 |
@@ -26,5 +26,3 @@ Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval A
 | $\arcsin(x)$ | 🔴 | $\text{arsinh}(x)$ | 🔴 |
 | $\arccos(x)$ | 🔴 | $\text{arcosh}(x)$ | 🔴 |
 | $\arctan(x)$ | 🔴 | $\text{artanh}(x)$ | 🔴 |
-| $\arctan_2(a,b)$ | 🔴 |  |  |
-
