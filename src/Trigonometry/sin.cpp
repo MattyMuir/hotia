@@ -52,6 +52,8 @@ Interval sin(const Interval& x)
 	__m256i sameQuad = _mm256_cmpeq_epi64(infQuad, supQuad);
 	__m256i delAbovePi = DBL_TO_INT(_mm256_cmp_pd(del, _mm256_set1_pd(PI_DOWN), GREATER_EQUAL));
 	spanning = _mm256_or_si256(spanning, _mm256_and_si256(sameQuad, delAbovePi));
+	spanning = _mm256_or_si256(spanning, DBL_TO_INT(IsNotFinite(x.infs)));
+	spanning = _mm256_or_si256(spanning, DBL_TO_INT(IsNotFinite(x.sups)));
 
 	// Find bottom infs
 	__m256i bottomInf = IsQuad(supQuad, QUADRANT_0);

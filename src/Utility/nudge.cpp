@@ -21,6 +21,13 @@ __m256d IsFinite(__m256d x)
     return _mm256_cmp_pd(absP, infPack, NOT_EQUAL);
 }
 
+__m256d IsNotFinite(__m256d x)
+{
+    __m256d absP = Abs(x);
+    __m256d infPack = _mm256_set1_pd(Inf);
+    return _mm256_cmp_pd(absP, infPack, EQUAL_NAN_TRUE);
+}
+
 __m256d Next(__m256d x)
 {
     __m256i one = _mm256_set1_epi64x(1);

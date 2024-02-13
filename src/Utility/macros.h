@@ -16,3 +16,4 @@
 #define LESS_EQUAL 0x12
 #define GREATER 0x1E
 #define GREATER_EQUAL 0x1D
+#define EQUAL_NAN_TRUE 0x8

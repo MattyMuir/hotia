@@ -31,7 +31,7 @@ int main()
 
 	*/
 
-	hotia::Interval x = 1;
-	hotia::Interval y = { -0.1, 0.1 };
-	std::cout << std::format("{}", Func(x, y));
+	static constexpr double Inf = std::numeric_limits<double>::infinity();
+	hotia::Interval x = {1, 2};
+	std::cout << std::format("{}", sin(x));
 }
