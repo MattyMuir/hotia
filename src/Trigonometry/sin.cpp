@@ -7,6 +7,7 @@
 #include "../Utility/constants.h"
 #include "../Reduction/reduce4.h"
 #include "../Utility/nudge.h"
+#include "../Unary/interleave.h"
 
 #define QUADRANT_0 3
 #define QUADRANT_1 1
@@ -34,13 +35,19 @@ __m256i IsQuad(__m256i quads, uint64_t desired)
 	return _mm256_cmpeq_epi64(quads, _mm256_set1_epi64x(desired));
 }
 
+struct SincosSimd
+{
+	auto operator()(__m256d x) const
+	{
+		return Sleef_sincosd4_u35avx2(x);
+	}
+};
+
 Interval sin(const Interval& x)
 {
-	// Compute sincos of infs
-	auto [infSin, infCos] = Sleef_sincosd4_u35avx2(x.infs);
-
-	// Compute sincos of sups
-	auto [supSin, supCos] = Sleef_sincosd4_u35avx2(x.sups);
+	// Compute sincos
+	__m256d infSin, infCos, supSin, supCos;
+	UnaryInterleave2<SincosSimd>(&infSin, &infCos, &supSin, &supCos, x.infs, x.sups, x.intNum);
 
 	// Compute quadrant
 	__m256i infQuad = Quadrant(infSin, infCos);

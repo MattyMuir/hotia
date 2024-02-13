@@ -15,7 +15,7 @@ Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval A
 | $a-b$ | 🔵 | $\min(a,b)$ | 🔴 |
 | $a \times b$ | 🔵 | $\max(a,b)$ | 🔴 |
 | $a / b$ | 🔵 | $\lfloor x \rfloor$ | 🔴 |
-| $\sin(x)$ | 🟡 | $\lceil x \rceil$ | 🔴 |
+| $\sin(x)$ | 🔵 | $\lceil x \rceil$ | 🔴 |
 | $\cos(x)$ | 🔴 | $\text{round}(x)$ | 🔴 |
 | $\tan(x)$ | 🔴 | $\text{mod}(a, b)$ | 🔴 |
 | $\sqrt{x}$ | 🔴 | $\text{sign}(x)$ | 🔴 |

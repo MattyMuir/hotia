@@ -1,12 +1,4 @@
-#include <limits>
-
 #include <hotia.h>
-
-template <typename Arithmetic>
-Arithmetic Func(const Arithmetic& x, const Arithmetic& y)
-{
-	return sin(x * y) - sin(y - x * sin(x * y * exp(sin(y) - sin(x))));
-}
 
 int main()
 {
@@ -30,8 +22,6 @@ int main()
 	STOP_LOG(t);
 
 	*/
-
-	static constexpr double Inf = std::numeric_limits<double>::infinity();
-	hotia::Interval x = {1, 2};
+	hotia::Interval x = { { {1, 2}, {3, 4} } };
 	std::cout << std::format("{}", sin(x));
 }
