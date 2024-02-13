@@ -183,22 +183,24 @@ std::pair<TrinaryFour, TrinaryFour> CalculateProperties(__m256d supsRed, __m256d
 template <size_t Num>
 Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont)
 {
-    // Reduce Values
-    __m256d infsRed, supsRed;
-    size_t newNum = ReduceValues<Num>(&infsRed, &supsRed, infs, sups);
+    if constexpr (Num == 1)
+    {
+        TrinaryFour newDef = *(TrinaryFour*)def;
+        TrinaryFour newCont = *(TrinaryFour*)cont;
+        return Interval{ infs, sups, 1, newDef, newCont };
+    }
+    else
+    {
+        // Reduce Values
+        __m256d infsRed, supsRed;
+        size_t newNum = ReduceValues<Num>(&infsRed, &supsRed, infs, sups);
 
-    // Calculate Properties
-    auto [newDef, newCont] = CalculateProperties<Num>(supsRed, sups, def, cont);
+        // Calculate Properties
+        auto [newDef, newCont] = CalculateProperties<Num>(supsRed, sups, def, cont);
 
-    // Package into return value
-    Interval ret;
-    ret.infs = infsRed;
-    ret.sups = supsRed;
-    ret.intNum = newNum;
-    ret.def = newDef;
-    ret.cont = newCont;
-
-    return ret;
+        // Package into return value
+        return Interval{ infsRed, supsRed, newNum, newDef, newCont };
+    }
 }
 
 Interval Reduce4(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont, size_t num)
