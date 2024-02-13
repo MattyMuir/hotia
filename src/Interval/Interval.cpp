@@ -59,4 +59,7 @@ Interval::Interval(double inf, double sup, Trinary def, Trinary cont)
 Interval::Interval(__m256d infs_, __m256d sups_, size_t intNum_)
 	: infs(infs_), sups(sups_), intNum(intNum_) {}
 
+Interval::Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, std::array<Trinary, 4> cont_)
+	: infs(infs_), sups(sups_), intNum(intNum_), def(def_), cont(cont_) {}
+
 } // End namespace hotia

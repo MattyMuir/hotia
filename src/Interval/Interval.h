@@ -42,6 +42,7 @@ protected:
 	Interval();
 	Interval(double inf, double sup, Trinary def, Trinary cont);
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
+	Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, std::array<Trinary, 4> cont_);
 
 	// === Friends ===
 	// General internal

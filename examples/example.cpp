@@ -2,6 +2,12 @@
 
 #include <hotia.h>
 
+template <typename Arithmetic>
+Arithmetic Func(const Arithmetic& x, const Arithmetic& y)
+{
+	return sin(x * y) - sin(y - x * sin(x * y * exp(sin(y) - sin(x))));
+}
+
 int main()
 {
 	/*
@@ -25,7 +31,7 @@ int main()
 
 	*/
 
-	hotia::Interval x = { 1, 3 };
-	hotia::Interval res = exp(x);
-	std::cout << std::format("{}\n", res);
+	hotia::Interval x = 1;
+	hotia::Interval y = { -0.1, 0.1 };
+	std::cout << std::format("{}", Func(x, y));
 }
