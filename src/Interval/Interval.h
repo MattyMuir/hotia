@@ -58,6 +58,7 @@ protected:
 
 	// Trigonometry
 	friend Interval sin(const Interval& x);
+	friend Interval cos(const Interval& x);
 
 	// Exponential
 	friend Interval exp(const Interval& x);

@@ -23,5 +23,5 @@ int main()
 
 	*/
 	hotia::Interval x = { { {1, 2}, {3, 4} } };
-	std::cout << std::format("{}", -(x));
+	std::cout << std::format("{}", cos(x));
 }
