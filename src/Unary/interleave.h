@@ -49,7 +49,7 @@ void UnaryInterleave(__m256d* infsOut, __m256d* supsOut, __m256d infs, __m256d s
 	case 4:
 		UnaryInterleaveFixed<Functor, 4>(infsOut, supsOut, infs, sups);
 		return;
-	default: std::unreachable();
+	default: unreachable;
 	}
 }
 

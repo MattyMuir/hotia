@@ -1,0 +1,78 @@
+#include "tan.h"
+
+#include <numeric>
+
+#define SLEEF_STATIC_LIBS
+#include <sleef.h>
+
+#include "../Reduction/reduction.h"
+#include "../Utility/extract.h"
+#include "../Utility/macros.h"
+#include "../Utility/constants.h"
+#include "../Utility/nudge.h"
+#include "../Unary/interleave.h"
+
+namespace hotia
+{
+
+struct TanSimd
+{
+	__m256d operator()(__m256d x) const
+	{
+		return Sleef_tand4_u35avx2(x);
+	}
+};
+
+Interval tan(const Interval& x)
+{
+	// Compute tan of infs and sups
+	__m256d infTan, supTan;
+	UnaryInterleave<TanSimd>(&infTan, &supTan, x.infs, x.sups, x.intNum);
+
+	// Find spanning intervals
+	__m256d del = _mm256_sub_pd(x.sups, x.infs);
+	__m256d spanning = _mm256_cmp_pd(del, _mm256_set1_pd(PI_DOWN), GREATER_EQUAL);
+
+	// Find spliting intervals
+	__m256d splitting = _mm256_cmp_pd(supTan, infTan, LESS);
+	splitting = _mm256_andnot_pd(spanning, splitting); // Spanning intervals are not splitting
+	uint32_t splitMask = _mm256_movemask_pd(splitting);
+
+	static constexpr double Inf = std::numeric_limits<double>::infinity();
+	__m256d negInfinityPack = _mm256_set1_pd(-Inf);
+	__m256d infinityPack = _mm256_set1_pd(Inf);
+
+	// Nudging
+	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
+	infTan = MulPrev<nudgeFactor>(infTan);
+	supTan = MulNext<nudgeFactor>(supTan);
+
+	// Compute newInfs and newSups for non-splitting intervals
+	__m256d newInfs[2], newSups[2];
+	newInfs[0] = _mm256_blendv_pd(infTan, negInfinityPack, spanning);
+	newSups[0] = _mm256_blendv_pd(supTan, infinityPack, _mm256_or_pd(spanning, splitting));
+
+	// Copy over properties
+	Trinary def[8], cont[8];
+	memcpy(def, x.def.data(), 4);
+	memcpy(cont, x.cont.data(), 4);
+
+	// Finish second-half of splitting intervals
+	size_t writeIdx = x.intNum;
+	for (size_t i = 0; i < x.intNum; i++)
+	{
+		if (splitMask & 1)
+		{
+			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = -Inf;
+			EXTRACT(newSups[writeIdx / 4], writeIdx % 4) = EXTRACT(supTan, i);
+			def[writeIdx] = x.def[i];
+			cont[writeIdx] = x.cont[i];
+			writeIdx++;
+		}
+		splitMask >>= 1;
+	}
+
+	return Reduce(newInfs, newSups, def, cont, writeIdx);
+}
+
+} // End namespace hotia

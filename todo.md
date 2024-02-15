@@ -6,6 +6,7 @@
 - Remove fully undefined intervals in reduce
 - Properly handle division by zero point interval
 - Debug safety checks (especially in user-visible code)
+- Don't compute trig functions if interval is definitely spanning
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions

@@ -22,6 +22,7 @@ int main()
 	STOP_LOG(t);
 
 	*/
-	hotia::Interval x = { { {1, 2}, {3, 4} } };
-	std::cout << std::format("{}", cos(x));
+	hotia::Interval x = { -1, 1 };
+	hotia::Interval res = tan(x);
+	std::cout << std::format("{}", res);
 }
