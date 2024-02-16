@@ -1,8 +1,5 @@
 #include "addsub.h"
 
-// TODO remove include
-#include <iostream>
-
 #include "../Utility/nudge.h"
 #include "../Reduction/reduction.h"
 #include "../Pairwise/pairwise.h"

@@ -69,7 +69,7 @@ Interval operator*(const Interval& a, double d)
 		newSups = Next(_mm256_mul_pd(a.sups, dPack));
 	}
 
-	return { newInfs, newSups, a.intNum, a.def, a.cont };	
+	return { newInfs, newSups, a.intNum, a.def, a.cont };
 }
 
 Interval operator*(double d, const Interval& a)
