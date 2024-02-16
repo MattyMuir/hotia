@@ -53,4 +53,28 @@ Interval operator*(const Interval& a, const Interval& b)
 	return MulImpl(a, b, false);
 }
 
+Interval operator*(const Interval& a, double d)
+{
+	__m256d dPack = _mm256_set1_pd(d);
+
+	__m256d newInfs, newSups;
+	if (d < 0)
+	{
+		newInfs = Prev(_mm256_mul_pd(a.sups, dPack));
+		newSups = Next(_mm256_mul_pd(a.infs, dPack));
+	}
+	else
+	{
+		newInfs = Prev(_mm256_mul_pd(a.infs, dPack));
+		newSups = Next(_mm256_mul_pd(a.sups, dPack));
+	}
+
+	return { newInfs, newSups, a.intNum, a.def, a.cont };	
+}
+
+Interval operator*(double d, const Interval& a)
+{
+	return a * d;
+}
+
 } // End namespace hotia

@@ -53,8 +53,16 @@ protected:
 	friend Interval operator+(const Interval& a, const Interval& b);
 	friend Interval operator-(const Interval& a, const Interval& b);
 	friend Interval operator-(const Interval& x);
-	friend Interval MulImpl(const Interval& a, const Interval& b, bool nudge);
+	friend Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge);
 	friend Interval Reciprocal(const Interval& x, bool nudge);
+
+	// Scalar Arithmetic
+	friend Interval operator+(const Interval& a, double d);
+	friend Interval operator-(const Interval& a, double d);
+	friend Interval operator-(double d, const Interval& a);
+	friend Interval operator*(const Interval& a, double d);
+	friend Interval operator/(const Interval& a, double d);
+	friend Interval operator/(double d, const Interval& a);
 
 	// Trigonometry
 	friend Interval sin(const Interval& x);

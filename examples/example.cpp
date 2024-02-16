@@ -22,7 +22,7 @@ int main()
 	STOP_LOG(t);
 
 	*/
-	hotia::Interval x = { -1, 1 };
-	hotia::Interval res = tan(x);
+	hotia::Interval a = { -1, 1 };
+	hotia::Interval res = -7 * a;
 	std::cout << std::format("{}", res);
 }

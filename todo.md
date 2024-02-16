@@ -1,11 +1,10 @@
-# Hotia todo list
+# Hotia TODO list
 ## In Progress
 - Small interval set optimizations
 - Scalar overloads for arithmetic operations
-- In-place overloads for arithmetic operations
 - Remove fully undefined intervals in reduce
 - Properly handle division by zero point interval
-- Debug safety checks (especially in user-visible code)
+- Debug safety checks and NaN checks (especially in user-visible code)
 - Don't compute trig functions if interval is definitely spanning
 
 ## Completed
