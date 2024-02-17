@@ -23,6 +23,6 @@ int main()
 
 	*/
 	hotia::Interval a = { -1, 1 };
-	hotia::Interval res = a / 7;
+	hotia::Interval res = asinh(a);
 	std::cout << std::format("{}", res);
 }
