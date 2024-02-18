@@ -19,6 +19,8 @@ struct ASinhSimd
 
 Interval asinh(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	__m256d newInfs, newSups;
 	UnaryInterleave<ASinhSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 

@@ -17,3 +17,7 @@
 #define GREATER 0x1E
 #define GREATER_EQUAL 0x1D
 #define EQUAL_NAN_TRUE 0x8
+
+// Function utilities
+#define HANDLE_EMPTY(var) if (var.Num() == 0) return Interval::Empty();
+#define HANDLE_EMPTY2(var1, var2) if (var1.Num() == 0 || var2.Num() == 0) return Interval::Empty();

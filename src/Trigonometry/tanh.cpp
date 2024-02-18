@@ -19,6 +19,8 @@ struct TanhSimd
 
 Interval tanh(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	__m256d newInfs, newSups;
 	UnaryInterleave<TanhSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 

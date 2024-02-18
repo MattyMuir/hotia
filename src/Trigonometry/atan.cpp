@@ -19,6 +19,8 @@ struct AtanSimd
 
 Interval atan(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	__m256d newInfs, newSups;
 	UnaryInterleave<AtanSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 

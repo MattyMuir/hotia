@@ -24,7 +24,10 @@ public:
 	Interval(double inf, double sup);
 	Interval(const std::vector<std::pair<double, double>>& intervals);
 
-	// === Getters ===
+	// Constants
+	static Interval Empty();
+
+	// Getters
 	size_t Num() const;
 	Trinary Continuous() const;
 

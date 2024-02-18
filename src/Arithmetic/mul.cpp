@@ -50,11 +50,13 @@ Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 }
 Interval operator*(const Interval& a, const Interval& b)
 {
+	HANDLE_EMPTY2(a, b);
 	return MulImpl(a, b, false);
 }
 
 Interval operator*(const Interval& a, double d)
 {
+	HANDLE_EMPTY(a);
 	__m256d dPack = _mm256_set1_pd(d);
 
 	__m256d newInfs, newSups;

@@ -25,6 +25,8 @@ struct TanSimd
 
 Interval tan(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	// Compute tan of infs and sups
 	__m256d infTan, supTan;
 	UnaryInterleave<TanSimd>(&infTan, &supTan, x.infs, x.sups, x.intNum);

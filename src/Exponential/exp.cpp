@@ -19,6 +19,8 @@ struct ExpSimd
 
 Interval exp(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	__m256d newInfs, newSups;
 	UnaryInterleave<ExpSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 

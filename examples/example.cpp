@@ -2,6 +2,7 @@
 
 int main()
 {
+#if 0
 	static constexpr size_t DataNum = 1'000;
 	static constexpr size_t Iter = 20'000;
 
@@ -19,4 +20,7 @@ int main()
 			hotia::Interval c = data[i] / data[i + 1];
 	}
 	STOP_LOG(t);
+#endif
+
+	std::cout << std::format("{}", sin(hotia::Interval::Empty()));
 }

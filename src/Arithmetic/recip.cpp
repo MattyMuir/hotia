@@ -20,6 +20,8 @@ static inline __m256d IsSplitting(__m256d infs, __m256d sups, __m256d infNonzero
 
 Interval Reciprocal(const Interval& x, bool nudge)
 {
+	HANDLE_EMPTY(x);
+
 	// Pre-compute reciprocals of infs and sups
 	__m256d recipInfs = _mm256_div_pd(_mm256_set1_pd(1.0), x.infs);
 	__m256d recipSups = _mm256_div_pd(_mm256_set1_pd(1.0), x.sups);

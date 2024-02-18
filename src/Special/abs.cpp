@@ -13,6 +13,8 @@ __m256d GetTwoSidedMask(__m256d infs, __m256d sups)
 
 Interval abs(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	__m256d twoSided = GetTwoSidedMask(x.infs, x.sups);
 
 	__m256d absInfs = Abs(x.infs);

@@ -26,6 +26,8 @@ struct SimdSub
 
 Interval operator+(const Interval& a, const Interval& b)
 {
+	HANDLE_EMPTY2(a, b);
+
 	// Addition
 	PackArray<4> infs, sups;
 	PairwiseCombine<SimdAdd>(infs.data(), a.infs, b.infs, a.intNum, b.intNum);
@@ -58,6 +60,8 @@ Interval operator+(const Interval& a, const Interval& b)
 
 Interval operator-(const Interval& a, const Interval& b)
 {
+	HANDLE_EMPTY2(a, b);
+
 	// Subtraction
 	PackArray<4> infs, sups;
 	PairwiseCombine<SimdSub>(infs.data(), a.infs, b.sups, a.intNum, b.intNum);
@@ -90,6 +94,8 @@ Interval operator-(const Interval& a, const Interval& b)
 
 Interval operator+(const Interval& a, double d)
 {
+	HANDLE_EMPTY(a);
+
 	__m256d dPack = _mm256_set1_pd(d);
 	__m256d newInfs = Prev(_mm256_add_pd(a.infs, dPack));
 	__m256d newSups = Next(_mm256_add_pd(a.sups, dPack));
@@ -104,6 +110,8 @@ Interval operator+(double d, const Interval& a)
 
 Interval operator-(const Interval& a, double d)
 {
+	HANDLE_EMPTY(a);
+
 	__m256d dPack = _mm256_set1_pd(d);
 	__m256d newInfs = Prev(_mm256_sub_pd(a.infs, dPack));
 	__m256d newSups = Next(_mm256_sub_pd(a.sups, dPack));

@@ -8,6 +8,10 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 {
 	auto format(const hotia::Interval& i, auto& ctx) const
 	{
+		auto it = ctx.out();
+		if (i.intNum == 0)
+			return std::format_to(it, "{{}}");
+
 		// Load packs into memory
 		double infMem[4];
 		_mm256_storeu_pd(infMem, i.infs);
@@ -15,7 +19,6 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 		double supMem[4];
 		_mm256_storeu_pd(supMem, i.sups);
 
-		auto it = ctx.out();
 		for (uint32_t intIdx = 0; intIdx < i.intNum; intIdx++)
 		{
 			if (intIdx) *(it++) = '\n';

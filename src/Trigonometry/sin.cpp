@@ -28,6 +28,8 @@ struct SincosSimd
 
 Interval sin(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	// Compute sincos
 	__m256d infSin, infCos, supSin, supCos;
 	UnaryInterleave2<SincosSimd>(&infSin, &infCos, &supSin, &supCos, x.infs, x.sups, x.intNum);
