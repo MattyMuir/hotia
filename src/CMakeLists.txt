@@ -40,8 +40,12 @@ install(TARGETS ${PROJECT_NAME}
     PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME} # include/SomeLibrary
 )
 
-# Export include header
+# Export includes
 install(FILES "../include/hotia.h" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY "../src"
+        DESTINATION ${CMAKE_INSTALL_PREFIX}
+        FILES_MATCHING
+        PATTERN "*.h")
 
 # CMake config name, namespace and path
 install(
