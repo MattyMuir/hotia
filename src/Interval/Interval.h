@@ -68,6 +68,7 @@ protected:
 	friend Interval sin(const Interval& x);
 	friend Interval cos(const Interval& x);
 	friend Interval tan(const Interval& x);
+	friend Interval atan(const Interval& x);
 	friend Interval sinh(const Interval& x);
 	friend Interval tanh(const Interval& x);
 	friend Interval asinh(const Interval& x);

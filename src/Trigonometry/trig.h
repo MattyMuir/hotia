@@ -2,6 +2,7 @@
 #include "sin.h"
 #include "cos.h"
 #include "tan.h"
+#include "atan.h"
 
 #include "sinh.h"
 #include "tanh.h"
