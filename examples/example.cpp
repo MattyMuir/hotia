@@ -2,9 +2,9 @@
 
 int main()
 {
-#if 0
+#if 1
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 20'000;
+	static constexpr size_t Iter = 200'000;
 
 	// Prepare data
 	std::uniform_real_distribution<double> dist{ -1, 1 };
@@ -17,10 +17,8 @@ int main()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			hotia::Interval c = data[i] / data[i + 1];
+			hotia::Interval c = sign(data[i]);
 	}
 	STOP_LOG(t);
 #endif
-
-	std::cout << std::format("{}", sin(hotia::Interval::Empty()));
 }

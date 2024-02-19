@@ -5,7 +5,7 @@
 static constexpr uint8_t INFMASK = 0b01;
 static constexpr uint8_t SUPMASK = 0b10;
 
-enum TrinaryImpl : uint8_t { F = 0b00, TF = 0b10, T = 0b11 };
+enum TrinaryImpl : uint8_t { F = 0b00, TF = 0b10, T = 0b11, AndOrInvariant = 0b01 };
 
 class Trinary
 {

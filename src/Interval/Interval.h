@@ -82,6 +82,7 @@ protected:
 
 	// Special
 	friend Interval abs(const Interval& x);
+	friend Interval sign(const Interval& x);
 
 	// Comparison
 	friend Trinary operator==(const Interval& a, double d);
