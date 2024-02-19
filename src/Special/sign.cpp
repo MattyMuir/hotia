@@ -1,82 +1,100 @@
 #include "sign.h"
 
+#include <limits>
+
 #include "../Utility/macros.h"
+#include "../Utility/extract.h"
 
 namespace hotia
 {
 
+uint8_t ReduceAnd(__m256i p)
+{
+	__m256i shuf = _mm256_permute4x64_epi64(p, 0b00'00'11'10);
+	__m256i and1 = _mm256_and_si256(p, shuf);
+	shuf = _mm256_permute4x64_epi64(and1, 0b00'00'00'01);
+	and1 = _mm256_and_si256(and1, shuf);
+	return (uint8_t)EXTRACT(and1, 0);
+}
+
+uint8_t ReduceOr(__m256i p)
+{
+	__m256i shuf = _mm256_permute4x64_epi64(p, 0b00'00'11'10);
+	__m256i or1 = _mm256_or_si256(p, shuf);
+	shuf = _mm256_permute4x64_epi64(or1, 0b00'00'00'01);
+	or1 = _mm256_or_si256(or1, shuf);
+	return (uint8_t)EXTRACT(or1, 0);
+}
+
+Trinary MergeActive(__m256d mask, std::array<Trinary, 4> def)
+{
+	// Expand packed trinaries into __m256i
+	__m128i defReg = _mm_set1_epi32(std::bit_cast<int32_t>(def));
+	__m256i defPack = _mm256_cvtepu8_epi64(defReg);
+
+	// Substitute AndOrInvariant for non-active intervals
+	defPack = _mm256_blendv_epi8(_mm256_set1_epi64x(AndOrInvariant), defPack, DBL_TO_INT(mask));
+
+	// Horizontally reduce with AndOr
+	uint8_t anded = ReduceAnd(defPack);
+	uint8_t ored = ReduceOr(defPack);
+	return std::bit_cast<Trinary>((uint8_t)((anded & INFMASK) | (ored & SUPMASK)));
+}
+
+static constexpr uint64_t allOne = std::numeric_limits<uint64_t>::max();
+static uint64_t containerSrc[8] = { allOne, allOne, allOne, allOne, 0, 0, 0, 0 };
+
 Interval sign(const Interval& x)
 {
-	/*
+	// Identify intervals
 	__m256d zero = _mm256_setzero_pd();
 	__m256d hasNeg = _mm256_cmp_pd(x.infs, zero, LESS);
 	__m256d hasPos = _mm256_cmp_pd(x.sups, zero, GREATER);
 
+	// Find intervals containing zero
 	__m256d hasZero = _mm256_cmp_pd(x.infs, zero, EQUAL);
 	hasZero = _mm256_or_pd(hasZero, _mm256_cmp_pd(x.sups, zero, EQUAL));
-	__m256d spanning = _mm256_and_pd(hasNeg, hasPos);
-	hasZero = _mm256_or_pd(hasZero, spanning);
+	hasZero = _mm256_or_pd(hasZero, _mm256_and_pd(hasNeg, hasPos));
 
-	uint32_t containerMask = (1 << x.intNum) - 1;
-	bool hasAnyNeg = _mm256_movemask_pd(hasNeg) & containerMask;
-	bool hasAnyPos = _mm256_movemask_pd(hasPos) & containerMask;
-	bool hasAnyZero = _mm256_movemask_pd(hasZero) & containerMask;
-	*/
+	// Trim to container size
+	__m256d containerMask = _mm256_loadu_pd((double*)containerSrc + 4 - x.intNum);
+	hasNeg = _mm256_and_pd(hasNeg, containerMask);
+	hasPos = _mm256_and_pd(hasPos, containerMask);
+	hasZero = _mm256_and_pd(hasZero, containerMask);
 
-	double infsMem[4], supsMem[4];
-	_mm256_storeu_pd(infsMem, x.infs);
-	_mm256_storeu_pd(supsMem, x.sups);
+	// Merge def properties
+	Trinary negDef = MergeActive(hasNeg, x.def);
+	Trinary posDef = MergeActive(hasPos, x.def);
+	Trinary zeroDef = MergeActive(hasZero, x.def);
 
-	bool hasAnyNeg = false;
-	bool hasAnyPos = false;
-	bool hasAnyZero = false;
-	Trinary negDef = AndOrInvariant;
-	Trinary posDef = AndOrInvariant;
-	Trinary zeroDef = AndOrInvariant;
-	for (size_t i = 0; i < x.intNum; i++)
-	{
-		// Categorize interval
-		bool hasNeg = (infsMem[i] < 0);
-		bool hasPos = (supsMem[i] > 0);
-		bool hasZero = (infsMem[i] == 0.0 || supsMem[i] == 0) || (hasNeg && hasPos);
-
-		// Blend def properties into output
-		if (hasNeg) negDef = Trinary::AndOr(negDef, x.def[i]);
-		if (hasPos) posDef = Trinary::AndOr(posDef, x.def[i]);
-		if (hasZero) zeroDef = Trinary::AndOr(zeroDef, x.def[i]);
-
-		hasAnyNeg |= hasNeg;
-		hasAnyPos |= hasPos;
-		hasAnyZero |= hasZero;
-	}
-
+	// Combine into final result
+	__m256d newInfs, newSups;
 	std::array<Trinary, 4> newDef;
 	std::array<Trinary, 4> newCont{ T, T, T, T };
-
 	size_t writeIdx = 0;
-	if (hasAnyNeg)
+	if (_mm256_movemask_pd(hasNeg))
 	{
-		infsMem[writeIdx] = -1;
-		supsMem[writeIdx] = -1;
+		EXTRACT(newInfs, writeIdx) = -1.0;
+		EXTRACT(newSups, writeIdx) = -1.0;
 		newDef[writeIdx] = negDef;
 		writeIdx++;
 	}
-	if (hasAnyZero)
+	if (_mm256_movemask_pd(hasZero))
 	{
-		infsMem[writeIdx] = 0.0;
-		supsMem[writeIdx] = 0.0;
+		EXTRACT(newInfs, writeIdx) = 0.0;
+		EXTRACT(newSups, writeIdx) = 0.0;
 		newDef[writeIdx] = zeroDef;
 		writeIdx++;
 	}
-	if (hasAnyPos)
+	if (_mm256_movemask_pd(hasPos))
 	{
-		infsMem[writeIdx] = 1.0;
-		supsMem[writeIdx] = 1.0;
+		EXTRACT(newInfs, writeIdx) = 1.0;
+		EXTRACT(newSups, writeIdx) = 1.0;
 		newDef[writeIdx] = posDef;
 		writeIdx++;
 	}
 
-	return Interval{ _mm256_loadu_pd(infsMem), _mm256_loadu_pd(supsMem), writeIdx, newDef, newCont };
+	return { newInfs, newSups, writeIdx, newDef, newCont };
 }
 
 } // End namespace hotia
