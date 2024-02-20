@@ -46,6 +46,8 @@ static uint64_t containerSrc[8] = { allOne, allOne, allOne, allOne, 0, 0, 0, 0 }
 
 Interval sign(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+
 	// Identify intervals
 	__m256d zero = _mm256_setzero_pd();
 	__m256d hasNeg = _mm256_cmp_pd(x.infs, zero, LESS);

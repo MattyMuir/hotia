@@ -22,19 +22,6 @@ int main()
 	STOP_LOG(t);
 #endif
 
-#if 1
-	for (;;)
-	{
-		std::uniform_real_distribution<double> dist{ -1, 1 };
-		hotia::Interval x = hotia::Random(rand() % 4 + 1, dist);
-
-		hotia::Interval sign1 = slow_sign(x);
-		hotia::Interval sign2 = sign(x);
-
-		if (!hotia::EqualRepresentation(sign1, sign2))
-		{
-			std::cout << "Error!\n";
-		}
-	}
-#endif
+	hotia::Interval x = { { { -10, -5 }, { -1, 30 } } };
+	std::cout << std::format("{}\n", sign(x));
 }
