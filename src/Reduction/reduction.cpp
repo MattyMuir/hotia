@@ -2,6 +2,7 @@
 
 #include <bit>
 
+#include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
 #include "../Utility/macros.h"
 #include "simdsort.h"
@@ -114,12 +115,115 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 	return { newDefArr, newContArr };
 }
 
+bool HasUndefined(const Trinary* def, size_t num)
+{
+	__m128i defPack = _mm_loadu_si128((const __m128i*)def);
+	__m128i zero = _mm_setzero_si128();
+	__m128i hasZero = _mm_cmpeq_epi8(defPack, zero);
+	int32_t hasZeroMask = _mm_movemask_epi8(hasZero);
+	int32_t containerMask = (1 << num) - 1;
+	return hasZeroMask & containerMask;
+}
+
+template <size_t PackNum>
+bool HasInfinityFixed(const __m256d* arr, size_t remainder)
+{
+	// Prepare infinity pack
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	__m256d infinityPack = _mm256_set1_pd(Infinity);
+
+	// Check full packs
+	__m256d hasInfinity = _mm256_setzero_pd();
+	for (size_t fullPack = 0; fullPack < PackNum - 1; fullPack++)
+	{
+		__m256d eqPack = _mm256_cmp_pd(arr[fullPack], infinityPack, EQUAL);
+		hasInfinity = _mm256_or_pd(hasInfinity, eqPack);
+	}
+
+	// Final pack
+	__m256d eqPack = _mm256_cmp_pd(arr[PackNum - 1], infinityPack, EQUAL);
+	int32_t eqMask = _mm256_movemask_pd(eqPack);
+	eqMask &= (1 << remainder) - 1;
+
+	return _mm256_movemask_pd(hasInfinity) | eqMask;
+}
+
+bool HasInfinity(const __m256d* arr, size_t num)
+{
+	size_t remainder = num % 4;
+
+	switch (num)
+	{
+	case 1:
+	case 2:
+	case 3:
+	case 4:
+		return HasInfinityFixed<1>(arr, remainder);
+	case 5:
+	case 6:
+	case 7:
+	case 8:
+		return HasInfinityFixed<2>(arr, remainder);
+	case 9:
+	case 10:
+	case 11:
+	case 12:
+		return HasInfinityFixed<3>(arr, remainder);
+	case 13:
+	case 14:
+	case 15:
+	case 16:
+		return HasInfinityFixed<4>(arr, remainder);
+	default: unreachable;
+	}
+}
+
+void InsertInfinity(__m256d* arr, uint8_t* def, size_t num)
+{
+	__m128i defPack = _mm_loadu_si128((__m128i*)def);
+	__m128i defZero = _mm_cmpeq_epi8(defPack, _mm_setzero_si128());
+	__m256i isZeroExt = _mm256_cvtepi8_epi64(defZero);
+
+	// Prepare infinity pack
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	__m256d infinityPack = _mm256_set1_pd(Infinity);
+
+	// Blending [0]
+	arr[0] = _mm256_blendv_pd(arr[0], infinityPack, _mm256_castsi256_pd(isZeroExt));
+	if (num <= 4) return;
+
+	// Blending [1]
+	defZero = _mm_castps_si128(_mm_permute_ps(_mm_castsi128_ps(defZero), 0b00'11'10'01));
+	isZeroExt = _mm256_cvtepi8_epi64(defZero);
+	arr[1] = _mm256_blendv_pd(arr[1], infinityPack, _mm256_castsi256_pd(isZeroExt));
+	if (num <= 8) return;
+
+	// Blending [2]
+	defZero = _mm_castps_si128(_mm_permute_ps(_mm_castsi128_ps(defZero), 0b00'11'10'01));
+	isZeroExt = _mm256_cvtepi8_epi64(defZero);
+	arr[2] = _mm256_blendv_pd(arr[2], infinityPack, _mm256_castsi256_pd(isZeroExt));
+	if (num <= 12) return;
+
+	// Blending [3]
+	defZero = _mm_castps_si128(_mm_permute_ps(_mm_castsi128_ps(defZero), 0b00'11'10'01));
+	isZeroExt = _mm256_cvtepi8_epi64(defZero);
+	arr[3] = _mm256_blendv_pd(arr[3], infinityPack, _mm256_castsi256_pd(isZeroExt));
+}
+
 Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
 {
 	// === Small Intervals ===
 	if (num <= 4)
 	{
 		return Reduce4(infs[0], sups[0], def, cont, num);
+	}
+
+	// === Undefined Handling ===
+	bool hasUndefined = HasUndefined(def, num);
+	bool hasInfinity = false;
+	if (hasUndefined)
+	{
+		hasInfinity = HasInfinity(infs, num);
 	}
 
 	// == Sorting ==
