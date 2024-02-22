@@ -1,6 +1,7 @@
 #include "reduction.h"
 
 #include <bit>
+#include <iostream>
 
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
@@ -79,6 +80,8 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 
 	for (size_t sourceIdx = 0; sourceIdx < num; sourceIdx++)
 	{
+		if (def[sourceIdx] == F) continue;
+
 		// Find containing interval
 		double sup = ExtractFromArray(sups, sourceIdx);
 		size_t destIdx = FindContainer(sup, _mm256_loadu_pd(newSups));
@@ -106,11 +109,8 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 	uint32_t newDef = (newDefInfs & 0x01'01'01'01) | (newDefSups & 0x02'02'02'02);
 
 	// Move to arrays
-	std::array<Trinary, 4> newDefArr;
-	*(uint32_t*)newDefArr.data() = newDef;
-
-	std::array<Trinary, 4> newContArr;
-	*(uint32_t*)newContArr.data() = newCont;
+	std::array<Trinary, 4> newDefArr = std::bit_cast<std::array<Trinary, 4>>(newDef);
+	std::array<Trinary, 4> newContArr = std::bit_cast<std::array<Trinary, 4>>(newCont);
 
 	return { newDefArr, newContArr };
 }
@@ -178,7 +178,7 @@ bool HasInfinity(const __m256d* arr, size_t num)
 	}
 }
 
-void InsertInfinity(__m256d* arr, uint8_t* def, size_t num)
+void InsertInfinity(__m256d* arr, const uint8_t* def, size_t num)
 {
 	__m128i defPack = _mm_loadu_si128((__m128i*)def);
 	__m128i defZero = _mm_cmpeq_epi8(defPack, _mm_setzero_si128());
@@ -210,7 +210,7 @@ void InsertInfinity(__m256d* arr, uint8_t* def, size_t num)
 	arr[3] = _mm256_blendv_pd(arr[3], infinityPack, _mm256_castsi256_pd(isZeroExt));
 }
 
-Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
+Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
 {
 	// === Small Intervals ===
 	if (num <= 4)
@@ -220,10 +220,12 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 
 	// === Undefined Handling ===
 	bool hasUndefined = HasUndefined(def, num);
-	bool hasInfinity = false;
+	bool hasInfinity = true;
 	if (hasUndefined)
 	{
-		hasInfinity = HasInfinity(infs, num);
+		hasInfinity = HasInfinity(sups, num);
+		InsertInfinity(infs, (const uint8_t*)def, num);
+		InsertInfinity(sups, (const uint8_t*)def, num);
 	}
 
 	// == Sorting ==
@@ -241,17 +243,13 @@ Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, co
 
 	// == Property Tracking ==
 	auto [newDef, newCont] = CalculateProperties(sups, newSups, def, cont, num);
-
 	if (lossyReduction) newCont[3] = F;
 
+	// == Undefined Handling Continued ==
+	if (!hasInfinity) newNum--;
+
 	// Return
-	Interval ret;
-	ret.intNum = newNum;
-	ret.infs = _mm256_loadu_pd(newInfs);
-	ret.sups = _mm256_loadu_pd(newSups);
-	ret.def = newDef;
-	ret.cont = newCont;
-	return ret;
+	return { _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), newNum, newDef, newCont };
 }
 
 } // End namespace hotia

@@ -9,6 +9,8 @@ namespace hotia
 {
 Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 {
+	HANDLE_EMPTY(b);
+
 	// Multiplication
 	PackArray<4> infs, sups;
 	PairwiseMultiply(infs.data(), sups.data(), a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);

@@ -5,7 +5,7 @@
 namespace hotia
 {
 
-Interval Reduce(const __m256d* infs, const __m256d* sups,
+Interval Reduce(__m256d* infs, __m256d* sups,
 	const Trinary* def, const Trinary* cont, size_t num);
 
 } // End namespace hotia

@@ -44,7 +44,7 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	newSups[0] = recipInfs;
 
 	// Copy over properties
-	Trinary def[8], cont[8];
+	Trinary def[16], cont[16];
 	memcpy(def, x.def.data(), 4);
 	memcpy(cont, x.cont.data(), 4);
 

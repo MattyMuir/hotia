@@ -49,7 +49,7 @@ protected:
 
 	// === Friends ===
 	// General internal
-	friend Interval Reduce(const __m256d* infs, const __m256d* sups, const Trinary* def, const Trinary* cont, size_t num);
+	friend Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary* cont, size_t num);
 	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont);
 
 	// Arithmetic

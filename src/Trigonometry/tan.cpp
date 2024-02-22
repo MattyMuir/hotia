@@ -55,7 +55,7 @@ Interval tan(const Interval& x)
 	newSups[0] = _mm256_blendv_pd(supTan, infinityPack, _mm256_or_pd(spanning, splitting));
 
 	// Copy over properties
-	Trinary def[8], cont[8];
+	Trinary def[16], cont[16];
 	memcpy(def, x.def.data(), 4);
 	memcpy(cont, x.cont.data(), 4);
 
