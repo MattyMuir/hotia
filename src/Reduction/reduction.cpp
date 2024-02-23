@@ -50,9 +50,6 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 				newSups[currentIdx] = supHead;
 				currentIdx++;
 
-				// Reset currentInterval
-				newInfs[currentIdx] = infHead;
-
 				// Final slot has been filled, yet more infimums remain => lossy reduction
 				if (currentIdx == 4)
 				{
@@ -60,6 +57,9 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 					lossyReduction = true;
 					break;
 				}
+
+				// Reset currentInterval
+				newInfs[currentIdx] = infHead;
 			}
 		}
 	}
