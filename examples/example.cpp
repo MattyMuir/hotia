@@ -1,6 +1,8 @@
 #include <hotia.h>
 
 #include "../src/Reduction/reduction.h"
+#include "../src/Testing/ReductionSet.h"
+#include "../src/Testing/naivereduce.h"
 
 int main()
 {
@@ -24,11 +26,31 @@ int main()
 	STOP_LOG(t);
 #endif
 
-	__m256d infs = _mm256_setr_pd(1, 3, 5, 7);
-	__m256d sups = _mm256_setr_pd(2, 6, 6, 8);
-	Trinary def[4] = { F, T, T, T };
-	Trinary cont[4] = { T, T, T, T };
+	std::cout << "Checking...!\n";
+	//for (;;)
+	{
+		//hotia::ReductionSet set = hotia::RandomSet();
+		hotia::ReductionSet set;
+		set.infs[0] = _mm256_setr_pd(-0.595, 0.635, 0.778, -0.683);
+		set.infs[1] = _mm256_setr_pd(-0.859, 0, 0, 0);
+		set.sups[0] = _mm256_setr_pd(-0.147, 0.755, 0.925, 0.266);
+		set.sups[1] = _mm256_setr_pd(-0.786, 0, 0, 0);
+		set.intNum = 5;
+		set.def = { T, TF, TF, F, TF };
+		set.cont = { T, T, T, T, T };
 
-	hotia::Interval res = hotia::Reduce(&infs, &sups, def, cont, 4);
-	std::cout << std::format("{}\n", res);
+		// === Naive Reduce ===
+		auto setVec = hotia::SetToVector(set);
+		hotia::Interval naive = hotia::NaiveReduce(setVec);
+
+		// === Fast Reduce ===
+		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.cont.data(), set.intNum);
+
+		if (!hotia::EqualRepresentation(naive, fast) && set.intNum <= 5)
+		{
+			std::cout << "Error!\n";
+			hotia::Interval naive2 = hotia::NaiveReduce(setVec);
+		}
+			
+	}
 }

@@ -87,6 +87,9 @@ protected:
 	// Comparison
 	friend Trinary operator==(const Interval& a, double d);
 	friend Trinary operator>(const Interval& a, double d);
+
+	// Testing
+	friend Interval NaiveReduce(const std::vector<SingleInterval>& intervals);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
