@@ -31,6 +31,8 @@ static inline size_t FindContainer(double sup, __m256d sups)
 
 static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newSups, const double* sortedInfs, const double* sortedSups, size_t num)
 {
+	if (num == 0) return { 0, false };
+
 	bool lossyReduction = false;
 	newInfs[0] = sortedInfs[0];
 	size_t currentIdx = 0, infIdx = 1, supIdx = 0;
@@ -115,14 +117,14 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 	return { newDefArr, newContArr };
 }
 
-bool HasUndefined(const Trinary* def, size_t num)
+uint32_t UndefinedNum(const Trinary* def, size_t num)
 {
 	__m128i defPack = _mm_loadu_si128((const __m128i*)def);
 	__m128i zero = _mm_setzero_si128();
 	__m128i hasZero = _mm_cmpeq_epi8(defPack, zero);
-	int32_t hasZeroMask = _mm_movemask_epi8(hasZero);
-	int32_t containerMask = (1 << num) - 1;
-	return hasZeroMask & containerMask;
+	uint32_t hasZeroMask = _mm_movemask_epi8(hasZero);
+	uint32_t containerMask = (1 << num) - 1;
+	return std::popcount(hasZeroMask & containerMask);
 }
 
 template <size_t PackNum>
@@ -219,9 +221,10 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary*
 	}
 
 	// === Undefined Handling ===
-	bool hasUndefined = HasUndefined(def, num);
+	uint32_t undefinedNum = UndefinedNum(def, num);
+	size_t definedNum = num - undefinedNum;
 	bool hasInfinity = true;
-	if (hasUndefined)
+	if (undefinedNum)
 	{
 		hasInfinity = HasInfinity(sups, num);
 		InsertInfinity(infs, (const uint8_t*)def, num);
@@ -239,14 +242,14 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary*
 	// == Reduction ==
 	double newInfs[4];
 	double newSups[4];
-	auto [newNum, lossyReduction] = ReduceValues(newInfs, newSups, sortedInfs.data(), sortedSups.data(), num);
+	auto [newNum, lossyReduction] = ReduceValues(newInfs, newSups, sortedInfs.data(), sortedSups.data(), definedNum);
 
 	// == Property Tracking ==
 	auto [newDef, newCont] = CalculateProperties(sups, newSups, def, cont, num);
 	if (lossyReduction) newCont[3] = F;
 
 	// == Undefined Handling Continued ==
-	if (!hasInfinity) newNum--;
+	//if (!hasInfinity) newNum--;
 
 	// Return
 	return { _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), newNum, newDef, newCont };

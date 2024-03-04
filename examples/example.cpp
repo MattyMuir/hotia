@@ -27,9 +27,11 @@ int main()
 #endif
 
 	std::cout << "Checking...!\n";
-	//for (;;)
+	for (;;)
 	{
-		//hotia::ReductionSet set = hotia::RandomSet();
+		hotia::ReductionSet set = hotia::RandomSet();
+
+		/*
 		hotia::ReductionSet set;
 		set.infs[0] = _mm256_setr_pd(-0.595, 0.635, 0.778, -0.683);
 		set.infs[1] = _mm256_setr_pd(-0.859, 0, 0, 0);
@@ -38,6 +40,7 @@ int main()
 		set.intNum = 5;
 		set.def = { T, TF, TF, F, TF };
 		set.cont = { T, T, T, T, T };
+		*/
 
 		// === Naive Reduce ===
 		auto setVec = hotia::SetToVector(set);
@@ -46,11 +49,10 @@ int main()
 		// === Fast Reduce ===
 		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.cont.data(), set.intNum);
 
-		if (!hotia::EqualRepresentation(naive, fast) && set.intNum <= 5)
+		if (!hotia::EqualRepresentation(naive, fast))
 		{
-			std::cout << "Error!\n";
+			std::cout << "Error :( " << set.intNum << '\n';
 			hotia::Interval naive2 = hotia::NaiveReduce(setVec);
 		}
-			
 	}
 }
