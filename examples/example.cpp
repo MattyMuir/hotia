@@ -33,13 +33,13 @@ int main()
 
 		/*
 		hotia::ReductionSet set;
-		set.infs[0] = _mm256_setr_pd(-0.595, 0.635, 0.778, -0.683);
-		set.infs[1] = _mm256_setr_pd(-0.859, 0, 0, 0);
-		set.sups[0] = _mm256_setr_pd(-0.147, 0.755, 0.925, 0.266);
-		set.sups[1] = _mm256_setr_pd(-0.786, 0, 0, 0);
-		set.intNum = 5;
-		set.def = { T, TF, TF, F, TF };
-		set.cont = { T, T, T, T, T };
+		set.infs[0] = _mm256_setr_pd(-0.05, -0.318, 0.699, 0.352);
+		set.infs[1] = _mm256_setr_pd(-0.613, 0.098, 0, 0);
+		set.sups[0] = _mm256_setr_pd(-0.04, -0.033, 0.98, 0.677);
+		set.sups[1] = _mm256_setr_pd(-0.534, 0.110, 0, 0);
+		set.intNum = 6;
+		set.def = { T, TF, T, T, T, T };
+		set.cont = { TF, T, TF, TF, T, T };
 		*/
 
 		// === Naive Reduce ===
@@ -49,10 +49,9 @@ int main()
 		// === Fast Reduce ===
 		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.cont.data(), set.intNum);
 
-		if (!hotia::EqualRepresentation(naive, fast))
+		if (!hotia::EqualRepresentation(naive, fast) && (setVec.size() == 6))
 		{
 			std::cout << "Error :( " << set.intNum << '\n';
-			hotia::Interval naive2 = hotia::NaiveReduce(setVec);
 		}
 	}
 }

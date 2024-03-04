@@ -74,6 +74,7 @@ Interval NaiveReduce(const std::vector<SingleInterval>& intervals)
 
         // Merge all past 3
         SingleInterval merged = MergeMany(reduced.begin() + 3, reduced.end());
+        merged.cont = F;
         reduced[3] = merged;
 
         // Erase remaining
