@@ -127,59 +127,6 @@ uint32_t UndefinedNum(const Trinary* def, size_t num)
 	return std::popcount(hasZeroMask & containerMask);
 }
 
-template <size_t PackNum>
-bool HasInfinityFixed(const __m256d* arr, size_t remainder)
-{
-	// Prepare infinity pack
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	__m256d infinityPack = _mm256_set1_pd(Infinity);
-
-	// Check full packs
-	__m256d hasInfinity = _mm256_setzero_pd();
-	for (size_t fullPack = 0; fullPack < PackNum - 1; fullPack++)
-	{
-		__m256d eqPack = _mm256_cmp_pd(arr[fullPack], infinityPack, EQUAL);
-		hasInfinity = _mm256_or_pd(hasInfinity, eqPack);
-	}
-
-	// Final pack
-	__m256d eqPack = _mm256_cmp_pd(arr[PackNum - 1], infinityPack, EQUAL);
-	int32_t eqMask = _mm256_movemask_pd(eqPack);
-	eqMask &= (1 << remainder) - 1;
-
-	return _mm256_movemask_pd(hasInfinity) | eqMask;
-}
-
-bool HasInfinity(const __m256d* arr, size_t num)
-{
-	size_t remainder = num % 4;
-
-	switch (num)
-	{
-	case 1:
-	case 2:
-	case 3:
-	case 4:
-		return HasInfinityFixed<1>(arr, remainder);
-	case 5:
-	case 6:
-	case 7:
-	case 8:
-		return HasInfinityFixed<2>(arr, remainder);
-	case 9:
-	case 10:
-	case 11:
-	case 12:
-		return HasInfinityFixed<3>(arr, remainder);
-	case 13:
-	case 14:
-	case 15:
-	case 16:
-		return HasInfinityFixed<4>(arr, remainder);
-	default: unreachable;
-	}
-}
-
 void InsertInfinity(__m256d* arr, const uint8_t* def, size_t num)
 {
 	__m128i defPack = _mm_loadu_si128((__m128i*)def);
@@ -223,10 +170,8 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary*
 	// === Undefined Handling ===
 	uint32_t undefinedNum = UndefinedNum(def, num);
 	size_t definedNum = num - undefinedNum;
-	bool hasInfinity = true;
 	if (undefinedNum)
 	{
-		hasInfinity = HasInfinity(sups, num);
 		InsertInfinity(infs, (const uint8_t*)def, num);
 		InsertInfinity(sups, (const uint8_t*)def, num);
 	}
@@ -247,9 +192,6 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary*
 	// == Property Tracking ==
 	auto [newDef, newCont] = CalculateProperties(sups, newSups, def, cont, num);
 	if (lossyReduction) newCont[3] = F;
-
-	// == Undefined Handling Continued ==
-	//if (!hasInfinity) newNum--;
 
 	// Return
 	return { _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), newNum, newDef, newCont };

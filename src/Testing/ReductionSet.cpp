@@ -1,5 +1,7 @@
 #include "ReductionSet.h"
 
+#include <limits>
+
 #include "../Utility/extract.h"
 #include "../Random/random.h"
 
@@ -10,8 +12,28 @@ double RandomDouble()
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 	static std::uniform_real_distribution<double> dist{ -1, 1 };
+	
 
 	return dist(gen);
+}
+
+std::pair<double, double> RandomPair()
+{
+	static std::mt19937_64 gen{ std::random_device{}() };
+	static std::uniform_real_distribution<float> fDist{ 0.0f, 1.0f };
+
+	// Generate endpoints
+	double a = RandomDouble();
+	double b = RandomDouble();
+	double inf = std::min(a, b);
+	double sup = std::max(a, b);
+
+	// Randomly blend in infinities
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	if (fDist(gen) < 0.3f) inf = -Infinity;
+	if (fDist(gen) < 0.3f) sup = Infinity;
+
+	return { inf, sup };
 }
 
 ReductionSet RandomSet()
@@ -28,10 +50,7 @@ ReductionSet RandomSet()
 	ret.intNum = intNum;
 	for (size_t i = 0; i < intNum; i++)
 	{
-		double a = RandomDouble();
-		double b = RandomDouble();
-		double inf = std::min(a, b);
-		double sup = std::max(a, b);
+		auto [inf, sup] = RandomPair();
 
 		EXTRACT(ret.infs[i / 4], i % 4) = inf;
 		EXTRACT(ret.sups[i / 4], i % 4) = sup;
