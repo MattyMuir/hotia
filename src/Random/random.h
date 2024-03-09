@@ -29,11 +29,12 @@ Interval Random(size_t num, DistType dist)
 	ret.infs = _mm256_min_pd(a, b);
 	ret.sups = _mm256_max_pd(a, b);
 	ret.intNum = num;
+	ret.allDef = gen() & 1;
+	ret.allCont = gen() & 1;
 
 	for (size_t i = 0; i < num; i++)
 	{
 		ret.def[i] = RandomTrinary();
-		ret.cont[i] = RandomTrinary();
 	}
 
 	return ret;

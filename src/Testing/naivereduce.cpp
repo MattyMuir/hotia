@@ -15,9 +15,8 @@ inline SingleInterval Merge(const SingleInterval& first, const SingleInterval& s
     double newInf = std::min(first.inf, second.inf);
     double newSup = std::max(first.sup, second.sup);
     Trinary newDef = Trinary::AndOr(first.def, second.def);
-    Trinary newCont{ false, first.cont.Sup() && second.cont.Sup() };
 
-    return { newInf, newSup, newDef, newCont };
+    return { newInf, newSup, newDef };
 }
 
 inline bool DoOneReduction(std::vector<SingleInterval>& intervals)
@@ -51,13 +50,15 @@ SingleInterval MergeMany(auto begin, auto end)
     return merged;
 }
 
-Interval NaiveReduce(const std::vector<SingleInterval>& intervals)
+Interval NaiveReduce(const std::vector<SingleInterval>& intervals, bool allDef, bool allCont)
 {
     // Copy argument into return
     auto reduced = intervals;
 
     // Remove undefined intervals
     auto isUndefined = [](const SingleInterval& interval) { return interval.def == F; };
+    bool anyUndefined = std::ranges::any_of(reduced, isUndefined);
+    allDef &= !anyUndefined;
     std::erase_if(reduced, isUndefined);
 
     // Reduction
@@ -66,6 +67,8 @@ Interval NaiveReduce(const std::vector<SingleInterval>& intervals)
     // Trim to size 4
     if (reduced.size() > 4)
     {
+        allCont = false;
+
         // Sort remaining intervals
         auto intervalOrder = [](const SingleInterval& a, const SingleInterval& b) {
             return a.inf < b.inf;
@@ -74,7 +77,6 @@ Interval NaiveReduce(const std::vector<SingleInterval>& intervals)
 
         // Merge all past 3
         SingleInterval merged = MergeMany(reduced.begin() + 3, reduced.end());
-        merged.cont = F;
         reduced[3] = merged;
 
         // Erase remaining
@@ -83,16 +85,15 @@ Interval NaiveReduce(const std::vector<SingleInterval>& intervals)
 
     // Package into interval
     double newInfs[4], newSups[4];
-    std::array<Trinary, 4> newDef, newCont;
+    std::array<Trinary, 4> newDef;
     for (size_t i = 0; i < reduced.size(); i++)
     {
         newInfs[i] = reduced[i].inf;
         newSups[i] = reduced[i].sup;
         newDef[i] = reduced[i].def;
-        newCont[i] = reduced[i].cont;
     }
 
-    return Interval{ _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), reduced.size(), newDef, newCont };
+    return Interval{ _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), reduced.size(), newDef, allDef, allCont };
 }
 
 } // End namespace hotia

@@ -72,13 +72,11 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 	return { currentIdx + 1, lossyReduction };
 }
 
-static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> CalculateProperties(const __m256d* sups,
-	const double* newSups, const Trinary* def, const Trinary* cont, size_t num)
+static inline std::array<Trinary, 4> CalculateProperties(const __m256d* sups,
+	const double* newSups, const Trinary* def, size_t num)
 {
 	uint32_t newDefInfs		= 0x01'01'01'01;
 	uint32_t newDefSups		= 0x00'00'00'00;
-	uint32_t newCont		= 0x03'03'03'03;
-	uint32_t seenMask = 0x00'00'00'00;
 
 	for (size_t sourceIdx = 0; sourceIdx < num; sourceIdx++)
 	{
@@ -87,34 +85,22 @@ static inline std::pair<std::array<Trinary, 4>, std::array<Trinary, 4>> Calculat
 		// Find containing interval
 		double sup = ExtractFromArray(sups, sourceIdx);
 		size_t destIdx = FindContainer(sup, _mm256_loadu_pd(newSups));
-
 		uint32_t destMask = 0xff << destIdx * 8;
 
-		// Load def and cont from memory
+		// Load def from memory
 		uint32_t defState = def[sourceIdx].State();
-		uint32_t contState = cont[sourceIdx].State();
 		defState <<= destIdx * 8;
-		contState <<= destIdx * 8;
-		contState |= ~destMask;
 
 		newDefInfs &= (defState | ~destMask);
 		newDefSups |= defState;
-		newCont &= contState;
-
-		// Zero cont infs for repeated intervals
-		const uint32_t fullInfZero = 0xfe'fe'fe'fe;
-		uint32_t infZero = fullInfZero | ~seenMask | ~destMask;
-		newCont &= infZero;
-		seenMask |= destMask;
 	}
 
 	uint32_t newDef = (newDefInfs & 0x01'01'01'01) | (newDefSups & 0x02'02'02'02);
 
 	// Move to arrays
 	std::array<Trinary, 4> newDefArr = std::bit_cast<std::array<Trinary, 4>>(newDef);
-	std::array<Trinary, 4> newContArr = std::bit_cast<std::array<Trinary, 4>>(newCont);
 
-	return { newDefArr, newContArr };
+	return newDefArr;
 }
 
 uint32_t UndefinedNum(const Trinary* def, size_t num)
@@ -159,12 +145,12 @@ void InsertInfinity(__m256d* arr, const uint8_t* def, size_t num)
 	arr[3] = _mm256_blendv_pd(arr[3], infinityPack, _mm256_castsi256_pd(isZeroExt));
 }
 
-Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary* cont, size_t num)
+Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, bool allDef, bool allCont, size_t num)
 {
 	// === Small Intervals ===
 	if (num <= 4)
 	{
-		return Reduce4(infs[0], sups[0], def, cont, num);
+		return Reduce4(infs[0], sups[0], def, allDef, allCont, num);
 	}
 
 	// === Undefined Handling ===
@@ -172,6 +158,7 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary*
 	size_t definedNum = num - undefinedNum;
 	if (undefinedNum)
 	{
+		allDef = false;
 		InsertInfinity(infs, (const uint8_t*)def, num);
 		InsertInfinity(sups, (const uint8_t*)def, num);
 	}
@@ -190,11 +177,11 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary*
 	auto [newNum, lossyReduction] = ReduceValues(newInfs, newSups, sortedInfs.data(), sortedSups.data(), definedNum);
 
 	// == Property Tracking ==
-	auto [newDef, newCont] = CalculateProperties(sups, newSups, def, cont, num);
-	if (lossyReduction) newCont[3] = F;
+	auto newDef = CalculateProperties(sups, newSups, def, num);
+	if (lossyReduction) allCont = false;
 
 	// Return
-	return { _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), newNum, newDef, newCont };
+	return Interval{ _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), newNum, newDef, allDef, allCont };
 }
 
 } // End namespace hotia

@@ -28,7 +28,7 @@ Interval abs(const Interval& x)
 	newInfs = _mm256_blendv_pd(newInfs, zero, twoSided);
 
 	// Reduce and return
-	return Reduce4(newInfs, newSups, x.def.data(), x.cont.data(), x.intNum);
+	return Reduce4(newInfs, newSups, x.def.data(), x.allDef, x.allCont, x.intNum);
 }
 
 } // End namespace hotia

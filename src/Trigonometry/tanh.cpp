@@ -27,7 +27,7 @@ Interval tanh(const Interval& x)
 	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
 	newInfs = MulPrev<nudgeFactor>(newInfs);
 	newSups = MulNext<nudgeFactor>(newSups);
-	return { newInfs, newSups, x.intNum, x.def, x.cont };
+	return { newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
 }
 
 } // End namespace hotia

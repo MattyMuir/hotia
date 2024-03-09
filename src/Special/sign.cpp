@@ -72,7 +72,6 @@ Interval sign(const Interval& x)
 	// Combine into final result
 	__m256d newInfs, newSups;
 	std::array<Trinary, 4> newDef;
-	std::array<Trinary, 4> newCont{ T, T, T, T };
 	size_t writeIdx = 0;
 	if (_mm256_movemask_pd(hasNeg))
 	{
@@ -96,7 +95,9 @@ Interval sign(const Interval& x)
 		writeIdx++;
 	}
 
-	return { newInfs, newSups, writeIdx, newDef, newCont };
+	bool allCont = x.allCont && (writeIdx <= 1);
+
+	return Interval{ newInfs, newSups, writeIdx, newDef, x.allDef, allCont };
 }
 
 } // End namespace hotia

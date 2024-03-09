@@ -33,7 +33,7 @@ Interval cosh(const Interval& x)
 	// Check if interval is two-sided
 	__m256d twoSided = GetTwoSidedMask(x.infs, x.sups);
 
-	// Calculate mins and maxs
+	// Calculate mins and maxes
 	__m256d newInfs = _mm256_min_pd(infCosh, supCosh);
 	__m256d newSups = _mm256_max_pd(infCosh, supCosh);
 
@@ -46,7 +46,7 @@ Interval cosh(const Interval& x)
 	__m256d one = _mm256_set1_pd(1.0);
 	newInfs = _mm256_blendv_pd(newInfs, one, twoSided);
 
-	return Reduce4(newInfs, newSups, x.def.data(), x.cont.data(), x.intNum);
+	return Reduce4(newInfs, newSups, x.def.data(), x.allDef, x.allCont, x.intNum);
 }
 
 } // End namespace hotia

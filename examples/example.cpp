@@ -27,7 +27,7 @@ int main()
 #endif
 
 	std::cout << "Checking...!\n";
-	for (;;)
+	while (false)
 	{
 		hotia::ReductionSet set = hotia::RandomSet();
 
@@ -44,14 +44,29 @@ int main()
 
 		// === Naive Reduce ===
 		auto setVec = hotia::SetToVector(set);
-		hotia::Interval naive = hotia::NaiveReduce(setVec);
+		hotia::Interval naive = hotia::NaiveReduce(setVec, set.allDef, set.allCont);
 
 		// === Fast Reduce ===
-		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.cont.data(), set.intNum);
+		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.allDef, set.allCont, set.intNum);
 
 		if (!hotia::EqualRepresentation(naive, fast) && (setVec.size() == 6))
 		{
 			std::cout << "Error :( " << set.intNum << '\n';
 		}
 	}
+
+	hotia::Interval x{ 0.5, 0.6 };
+	hotia::Interval y{ 1.2, 1.3 };
+
+	hotia::Interval t1 = cos(x * y);
+	hotia::Interval t2 = exp(cos(y) - sin(x));
+	hotia::Interval t3 = x * y * t2;
+	hotia::Interval t4 = tan(t3);
+	hotia::Interval t5 = y - x * t4;
+	hotia::Interval t6 = sin(t5);
+	hotia::Interval res1 = t1 - t6;
+
+	hotia::Interval res2 = cos(x * y) - sin(y - x * tan(x * y * exp(cos(y) - sin(x))));
+	std::cout << std::format("{}\n", res1);
+	std::cout << std::format("{}", res2);
 }

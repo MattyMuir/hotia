@@ -26,7 +26,7 @@ Interval asinh(const Interval& x)
 
 	newInfs = Prev(newInfs);
 	newSups = Next(newSups);
-	return { newInfs, newSups, x.intNum, x.def, x.cont };
+	return { newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
 }
 
 } // End namespace hotia

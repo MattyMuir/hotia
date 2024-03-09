@@ -30,7 +30,7 @@ Interval operator/(const Interval& a, double d)
 		newSups = Next(_mm256_div_pd(a.sups, dPack));
 	}
 
-	return { newInfs, newSups, a.intNum, a.def, a.cont };
+	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
 Interval operator/(double d, const Interval& a)

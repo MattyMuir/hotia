@@ -125,7 +125,7 @@ static inline size_t FindContainer(__m256d supPack, __m256d sups)
 }
 
 template <size_t Idx>
-static inline void AddPropertiesOnce(uint32_t& seenMask, uint32_t& newDefInfs, uint32_t& newDefSups, uint32_t& newCont, __m256d supsRed, __m256d sups, Trinary def, Trinary cont)
+static inline void AddPropertiesOnce(uint32_t& newDefInfs, uint32_t& newDefSups, __m256d supsRed, __m256d sups, Trinary def)
 {
     if (def == F) return;
     size_t destIdx = FindContainer(PackBroadcast<Idx>(sups), supsRed);
@@ -134,51 +134,35 @@ static inline void AddPropertiesOnce(uint32_t& seenMask, uint32_t& newDefInfs, u
 
     // Convert def and cont to state
     uint32_t defState = def.State();
-    uint32_t contState = cont.State();
 
     // Shift and prepare state
     defState <<= destIdx * 8;
-    contState <<= destIdx * 8;
-    contState |= ~destMask;
 
     // Merge with existing properties
     newDefInfs &= (defState | ~destMask);
     newDefSups |= defState;
-    newCont &= contState;
-
-    // Zero cont infs for repeated intervals
-    const uint32_t fullInfZero = 0xfe'fe'fe'fe;
-    uint32_t infZero = fullInfZero | ~seenMask | ~destMask;
-    newCont &= infZero;
-    seenMask |= destMask;
 }
 
 using TrinaryFour = std::array<Trinary, 4>;
 template <size_t Num>
-std::pair<TrinaryFour, TrinaryFour> CalculateProperties(__m256d supsRed, __m256d sups, const Trinary* def, const Trinary* cont)
+TrinaryFour CalculateProperties(__m256d supsRed, __m256d sups, const Trinary* def)
 {
     uint32_t newDefInfs = 0x01'01'01'01;
     uint32_t newDefSups = 0x00'00'00'00;
-    uint32_t newCont = 0x03'03'03'03;
-    uint32_t seenMask = 0x00'00'00'00;
 
     if constexpr (Num > 0)
-        AddPropertiesOnce<0>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[0], cont[0]);
+        AddPropertiesOnce<0>(newDefInfs, newDefSups, supsRed, sups, def[0]);
     if constexpr (Num > 1)
-        AddPropertiesOnce<1>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[1], cont[1]);
+        AddPropertiesOnce<1>(newDefInfs, newDefSups, supsRed, sups, def[1]);
     if constexpr (Num > 2)
-        AddPropertiesOnce<2>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[2], cont[2]);
+        AddPropertiesOnce<2>(newDefInfs, newDefSups, supsRed, sups, def[2]);
     if constexpr (Num > 3)
-        AddPropertiesOnce<3>(seenMask, newDefInfs, newDefSups, newCont, supsRed, sups, def[3], cont[3]);
+        AddPropertiesOnce<3>(newDefInfs, newDefSups, supsRed, sups, def[3]);
 
     uint32_t newDef = (newDefInfs & 0x01'01'01'01) | (newDefSups & 0x02'02'02'02);
 
-    // Move to arrays
-    std::pair<TrinaryFour, TrinaryFour> ret;
-    ret.first = std::bit_cast<TrinaryFour>(newDef);
-    ret.second = std::bit_cast<TrinaryFour>(newCont);
-
-    return ret;
+    // Move to array
+    return std::bit_cast<TrinaryFour>(newDef);;
 }
 
 template <size_t Num>
@@ -216,14 +200,13 @@ void InsertInfinity(__m256d& pack, const Trinary* def)
 }
 
 template <size_t Num>
-Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont)
+Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont)
 {
     if constexpr (Num == 1)
     {
         if (def[0] == F) return Interval::Empty();
         TrinaryFour newDef = *(TrinaryFour*)def;
-        TrinaryFour newCont = *(TrinaryFour*)cont;
-        return Interval{ infs, sups, 1, newDef, newCont };
+        return Interval{ infs, sups, 1, newDef, allDef, allCont };
     }
     else
     {
@@ -232,6 +215,7 @@ Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trin
         bool hasInfinity = true;
         if (hasUndefined)
         {
+            allDef = false;
             hasInfinity = HasInfinity<Num>(sups);
             InsertInfinity(infs, def);
             InsertInfinity(sups, def);
@@ -242,24 +226,24 @@ Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trin
         size_t newNum = ReduceValues<Num>(&infsRed, &supsRed, infs, sups);
 
         // Calculate Properties
-        auto [newDef, newCont] = CalculateProperties<Num>(supsRed, sups, def, cont);
+        auto newDef = CalculateProperties<Num>(supsRed, sups, def);
 
         // Undefined handling continued
         if (!hasInfinity) newNum--;
 
         // Package into return value
-        return Interval{ infsRed, supsRed, newNum, newDef, newCont };
+        return Interval{ infsRed, supsRed, newNum, newDef, allDef, allCont };
     }
 }
 
-Interval Reduce4(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont, size_t num)
+Interval Reduce4(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont, size_t num)
 {
     switch (num)
     {
-    case 1: return Reduce4Fixed<1>(infs, sups, def, cont);
-    case 2: return Reduce4Fixed<2>(infs, sups, def, cont);
-    case 3: return Reduce4Fixed<3>(infs, sups, def, cont);
-    case 4: return Reduce4Fixed<4>(infs, sups, def, cont);
+    case 1: return Reduce4Fixed<1>(infs, sups, def, allDef, allCont);
+    case 2: return Reduce4Fixed<2>(infs, sups, def, allDef, allCont);
+    case 3: return Reduce4Fixed<3>(infs, sups, def, allDef, allCont);
+    case 4: return Reduce4Fixed<4>(infs, sups, def, allDef, allCont);
     default: unreachable;
     }
 }

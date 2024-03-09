@@ -56,8 +56,11 @@ ReductionSet RandomSet()
 		EXTRACT(ret.sups[i / 4], i % 4) = sup;
 
 		ret.def[i] = RandomTrinary();
-		ret.cont[i] = RandomTrinary();
 	}
+
+	// Set properties
+	ret.allDef = gen() & 1;
+	ret.allCont = gen() & 1;
 
 	return ret;
 }
@@ -69,7 +72,7 @@ std::vector<SingleInterval> SetToVector(const ReductionSet& set)
 	{
 		double inf = EXTRACT(set.infs[i / 4], i % 4);
 		double sup = EXTRACT(set.sups[i / 4], i % 4);
-		ret.push_back({ inf, sup, set.def[i], set.cont[i] });
+		ret.push_back({ inf, sup, set.def[i] });
 	}
 
 	return ret;

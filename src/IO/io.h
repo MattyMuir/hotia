@@ -9,8 +9,13 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 	auto format(const hotia::Interval& i, auto& ctx) const
 	{
 		auto it = ctx.out();
+
+		// Print "{}" for empty interval
 		if (i.intNum == 0)
 			return std::format_to(it, "{{}}");
+
+		// Print set properties
+		it = std::format_to(it, "d: {} c: {}\n", i.allDef, i.allCont);
 
 		// Load packs into memory
 		double infMem[4];
@@ -22,7 +27,7 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 		for (uint32_t intIdx = 0; intIdx < i.intNum; intIdx++)
 		{
 			if (intIdx) *(it++) = '\n';
-			it = std::format_to(it, "[{}, {}] d:{} c:{}", infMem[intIdx], supMem[intIdx], i.def[intIdx], i.cont[intIdx]);
+			it = std::format_to(it, "[{}, {}] d:{}", infMem[intIdx], supMem[intIdx], i.def[intIdx]);
 		}
 		return it;
 	}

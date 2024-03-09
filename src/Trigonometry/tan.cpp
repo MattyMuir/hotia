@@ -40,6 +40,11 @@ Interval tan(const Interval& x)
 	splitting = _mm256_andnot_pd(spanning, splitting); // Spanning intervals are not splitting
 	uint32_t splitMask = _mm256_movemask_pd(splitting);
 
+	// Check if set is continuous
+	uint32_t discontMask = splitMask | _mm256_movemask_pd(spanning);
+	discontMask &= (1 << x.intNum) - 1;
+	bool allCont = x.allCont && (discontMask == 0);
+
 	static constexpr double Inf = std::numeric_limits<double>::infinity();
 	__m256d negInfinityPack = _mm256_set1_pd(-Inf);
 	__m256d infinityPack = _mm256_set1_pd(Inf);
@@ -54,10 +59,9 @@ Interval tan(const Interval& x)
 	newInfs[0] = _mm256_blendv_pd(infTan, negInfinityPack, spanning);
 	newSups[0] = _mm256_blendv_pd(supTan, infinityPack, _mm256_or_pd(spanning, splitting));
 
-	// Copy over properties
-	Trinary def[16], cont[16];
+	// Copy over first four properties
+	Trinary def[16];
 	memcpy(def, x.def.data(), 4);
-	memcpy(cont, x.cont.data(), 4);
 
 	// Finish second-half of splitting intervals
 	size_t writeIdx = x.intNum;
@@ -68,13 +72,12 @@ Interval tan(const Interval& x)
 			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = -Inf;
 			EXTRACT(newSups[writeIdx / 4], writeIdx % 4) = EXTRACT(supTan, i);
 			def[writeIdx] = x.def[i];
-			cont[writeIdx] = x.cont[i];
 			writeIdx++;
 		}
 		splitMask >>= 1;
 	}
 
-	return Reduce(newInfs, newSups, def, cont, writeIdx);
+	return Reduce(newInfs, newSups, def, x.allDef, allCont, writeIdx);
 }
 
 } // End namespace hotia

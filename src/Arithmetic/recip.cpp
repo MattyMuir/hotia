@@ -37,16 +37,17 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	// Calculate splitting mask
 	__m256d splitMask = IsSplitting(x.infs, x.sups, infNonzero, supNonzero);
 	uint32_t splitBitMask = _mm256_movemask_pd(splitMask);
+	uint32_t discontMask = splitBitMask & ((1 << x.intNum) - 1);
+	bool allCont = x.allCont && (discontMask == 0);
 
 	// Insert -Inf into infs for splitting intervals
 	__m256d newInfs[2], newSups[2];
 	newInfs[0] = _mm256_blendv_pd(recipSups, _mm256_set1_pd(-Inf), splitMask);
 	newSups[0] = recipInfs;
 
-	// Copy over properties
-	Trinary def[16], cont[16];
+	// Copy over first four properties
+	Trinary def[16];
 	memcpy(def, x.def.data(), 4);
-	memcpy(cont, x.cont.data(), 4);
 
 	// Finish second-half of splitting intervals
 	size_t writeIdx = x.intNum;
@@ -57,7 +58,6 @@ Interval Reciprocal(const Interval& x, bool nudge)
 			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = EXTRACT(recipSups, i);
 			EXTRACT(newSups[writeIdx / 4], writeIdx % 4) = Inf;
 			def[writeIdx] = x.def[i];
-			cont[writeIdx] = x.cont[i];
 			writeIdx++;
 		}
 		splitBitMask >>= 1;
@@ -73,7 +73,7 @@ Interval Reciprocal(const Interval& x, bool nudge)
 		}
 	}
 
-	return Reduce(newInfs, newSups, def, cont, writeIdx);
+	return Reduce(newInfs, newSups, def, x.allDef, allCont, writeIdx);
 }
 
 } // End namespace hotia

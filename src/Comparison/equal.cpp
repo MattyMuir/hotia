@@ -26,12 +26,14 @@ Trinary operator==(const Interval& a, double d)
 
 bool operator==(const SingleInterval& a, const SingleInterval& b)
 {
-	return (a.inf == b.inf) && (a.sup == b.sup) && (a.def == b.def) && (a.cont == b.cont);
+	return (a.inf == b.inf) && (a.sup == b.sup) && (a.def == b.def);
 }
 
 bool EqualRepresentation(const Interval& a, const Interval& b)
 {
 	if (a.Num() != b.Num()) return false;
+	if (a.allDef != b.allDef) return false;
+	if (a.allCont != b.allCont) return false;
 
 	// Add all intervals to a set
 	std::unordered_set<SingleInterval, SingleIntervalHasher> aIntervals, bIntervals;

@@ -40,22 +40,23 @@ Interval operator+(const Interval& a, const Interval& b)
 		sups[pi] = Next(sups[pi]);
 	}
 
-	std::array<Trinary, 16> def, cont;
-
 	// Property tracking
+	std::array<Trinary, 16> newDef;
+	bool allDef = a.allDef && b.allDef;
+	bool allCont = a.allCont && b.allCont;
+
 	size_t idx = 0;
 	for (size_t aIdx = 0; aIdx < a.intNum; aIdx++)
 	{
 		for (size_t bIdx = 0; bIdx < b.intNum; bIdx++)
 		{
-			def[idx] = a.def[aIdx] && b.def[bIdx];
-			cont[idx] = Trinary{ a.cont[aIdx].Inf() && b.cont[bIdx].Inf(), true};
+			newDef[idx] = a.def[aIdx] && b.def[bIdx];
 			idx++;
 		}
 	}
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), def.data(), cont.data(), a.intNum * b.intNum);
+	return Reduce(infs.data(), sups.data(), newDef.data(), allDef, allCont, a.intNum * b.intNum);
 }
 
 Interval operator-(const Interval& a, const Interval& b)
@@ -74,22 +75,23 @@ Interval operator-(const Interval& a, const Interval& b)
 		sups[pi] = Next(sups[pi]);
 	}
 
-	std::array<Trinary, 16> def, cont;
-
 	// Property tracking
+	std::array<Trinary, 16> newDef;
+	bool allDef = a.allDef && b.allDef;
+	bool allCont = a.allCont && b.allCont;
+
 	size_t idx = 0;
 	for (size_t aIdx = 0; aIdx < a.intNum; aIdx++)
 	{
 		for (size_t bIdx = 0; bIdx < b.intNum; bIdx++)
 		{
-			def[idx] = a.def[aIdx] && b.def[bIdx];
-			cont[idx] = Trinary{ a.cont[aIdx].Inf() && b.cont[bIdx].Inf(), true };
+			newDef[idx] = a.def[aIdx] && b.def[bIdx];
 			idx++;
 		}
 	}
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), def.data(), cont.data(), a.intNum * b.intNum);
+	return Reduce(infs.data(), sups.data(), newDef.data(), allDef, allCont, a.intNum * b.intNum);
 }
 
 Interval operator+(const Interval& a, double d)
@@ -100,7 +102,7 @@ Interval operator+(const Interval& a, double d)
 	__m256d newInfs = Prev(_mm256_add_pd(a.infs, dPack));
 	__m256d newSups = Next(_mm256_add_pd(a.sups, dPack));
 
-	return Interval{ newInfs, newSups, a.intNum, a.def, a.cont };
+	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
 Interval operator+(double d, const Interval& a)
@@ -116,7 +118,7 @@ Interval operator-(const Interval& a, double d)
 	__m256d newInfs = Prev(_mm256_sub_pd(a.infs, dPack));
 	__m256d newSups = Next(_mm256_sub_pd(a.sups, dPack));
 
-	return Interval{ newInfs, newSups, a.intNum, a.def, a.cont };
+	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
 Interval operator-(double d, const Interval& a)
@@ -125,7 +127,7 @@ Interval operator-(double d, const Interval& a)
 	__m256d newInfs = Prev(_mm256_sub_pd(dPack, a.infs));
 	__m256d newSups = Next(_mm256_sub_pd(dPack, a.sups));
 
-	return Interval{ newInfs, newSups, a.intNum, a.def, a.cont };
+	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
 } // End namespace hotia

@@ -23,7 +23,6 @@ size_t SingleIntervalHasher::operator()(const SingleInterval& interval) const
 	HashCombine(hash, interval.inf);
 	HashCombine(hash, interval.sup);
 	HashCombine<Trinary, TrinaryHasher>(hash, interval.def);
-	HashCombine<Trinary, TrinaryHasher>(hash, interval.cont);
 	return hash;
 }
 

@@ -80,7 +80,7 @@ Interval cos(const Interval& x)
 	newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-1.0), INT_TO_DBL(bottomInf));
 	newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(1.0), INT_TO_DBL(topSups));
 
-	return Reduce4(newInfs, newSups, x.def.data(), x.cont.data(), x.intNum);
+	return Reduce4(newInfs, newSups, x.def.data(), x.allDef, x.allCont, x.intNum);
 }
 
 } // End namespace hotia

@@ -13,7 +13,7 @@ namespace hotia
 struct SingleInterval
 {
 	double inf, sup;
-	Trinary def, cont;
+	Trinary def;
 };
 
 class Interval
@@ -29,7 +29,7 @@ public:
 
 	// Getters
 	size_t Num() const;
-	Trinary Continuous() const;
+	bool Continuous() const;
 
 	// Extraction Interface
 	SingleInterval operator[](size_t idx) const;
@@ -38,19 +38,19 @@ protected:
 	__m256d infs, sups;
 	size_t intNum;
 	std::array<Trinary, 4> def;
-	std::array<Trinary, 4> cont;
+	bool allDef, allCont;
 
 protected:
 	// === Internal Constructors ===
 	Interval();
-	Interval(double inf, double sup, Trinary def, Trinary cont);
+	Interval(double inf, double sup, Trinary def);
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
-	Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, std::array<Trinary, 4> cont_);
+	Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, bool allDef_, bool allCont_);
 
 	// === Friends ===
 	// General internal
-	friend Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, const Trinary* cont, size_t num);
-	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, const Trinary* cont);
+	friend Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, bool allDef, bool allCont, size_t num);
+	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont);
 
 	// Arithmetic
 	friend Interval operator+(const Interval& a, const Interval& b);
@@ -85,11 +85,12 @@ protected:
 	friend Interval sign(const Interval& x);
 
 	// Comparison
+	friend bool EqualRepresentation(const Interval& a, const Interval& b);
 	friend Trinary operator==(const Interval& a, double d);
 	friend Trinary operator>(const Interval& a, double d);
 
 	// Testing
-	friend Interval NaiveReduce(const std::vector<SingleInterval>& intervals);
+	friend Interval NaiveReduce(const std::vector<SingleInterval>& intervals, bool allDef, bool allCont);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
