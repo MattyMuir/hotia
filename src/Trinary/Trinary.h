@@ -15,9 +15,13 @@ public:
 	Trinary(bool inf, bool sup);
 	Trinary(TrinaryImpl val);
 
+	// Getters
 	bool Inf() const;
 	bool Sup() const;
 	uint8_t State() const;
+
+	// Setters
+	void ClearInf();
 
 	bool operator==(Trinary other) const;
 	Trinary operator||(Trinary other) const;

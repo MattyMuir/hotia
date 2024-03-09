@@ -3,6 +3,7 @@
 #include <cassert>
 
 #include "../Utility/macros.h"
+#include "../Utility/extract.h"
 
 namespace hotia
 {
@@ -35,6 +36,10 @@ Interval::Interval(const std::vector<std::pair<double, double>>& intervals)
 	sups = _mm256_loadu_pd(supsMem);
 }
 
+Interval::Interval(double inf, double sup, Trinary def, bool allCont_)
+	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1),
+	def{ def, T, T, T }, allDef(def == T), allCont(allCont_) {}
+
 Interval Interval::Empty()
 {
 	return { _mm256_setzero_pd(), _mm256_setzero_pd(), 0, { F, F, F, F }, false, false };
@@ -45,17 +50,82 @@ size_t Interval::Num() const
 	return intNum;
 }
 
+bool Interval::IsEmpty() const
+{
+	return intNum == 0;
+}
+
 bool Interval::Continuous() const
 {
 	return allCont;
 }
 
+static inline double HMin(__m256d p)
+{
+	__m256d shuf = _mm256_permute4x64_pd(p, 0b00'00'11'10);
+	__m256d mins = _mm256_min_pd(p, shuf);
+	shuf = _mm256_permute_pd(mins, 1);
+	mins = _mm256_min_pd(mins, shuf);
+	return EXTRACT(mins, 0);
+}
+
+static inline double HMax(__m256d p)
+{
+	__m256d shuf = _mm256_permute4x64_pd(p, 0b00'00'11'10);
+	__m256d maxes = _mm256_max_pd(p, shuf);
+	shuf = _mm256_permute_pd(maxes, 1);
+	maxes = _mm256_max_pd(maxes, shuf);
+	return EXTRACT(maxes, 0);
+}
+
+double Interval::Inf() const
+{
+	if (intNum == 0) return 0.0;
+
+	// Get container mask
+	static constexpr uint64_t u64max = std::numeric_limits<uint64_t>::max();
+	static constexpr uint64_t maskArr[8] = {u64max, u64max, u64max, u64max, 0, 0, 0, 0};
+	__m256d containerMask = _mm256_loadu_pd((const double*)maskArr + 4 - intNum);
+
+	// Blend with inf
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	__m256d infsCopy = _mm256_blendv_pd(_mm256_set1_pd(Infinity), infs, containerMask);
+
+	// Calculate hmin
+	return HMin(infsCopy);
+}
+
+double Interval::Sup() const
+{
+	if (intNum == 0) return 0.0;
+
+	// Get container mask
+	static constexpr uint64_t u64max = std::numeric_limits<uint64_t>::max();
+	static constexpr uint64_t maskArr[8] = { u64max, u64max, u64max, u64max, 0, 0, 0, 0 };
+	__m256d containerMask = _mm256_loadu_pd((const double*)maskArr + 4 - intNum);
+
+	// Blend with -inf
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	__m256d supsCopy = _mm256_blendv_pd(_mm256_set1_pd(-Infinity), sups, containerMask);
+
+	// Calculate hmax
+	return HMax(supsCopy);
+}
+
+Trinary Interval::Def() const
+{
+	Trinary fullDef = def[0];
+
+	for (size_t i = 1; i < intNum; i++)
+		fullDef = Trinary::AndOr(fullDef, def[i]);
+
+	if (!allDef) fullDef.ClearInf();
+
+	return fullDef;
+}
+
 Interval::Interval()
 	: intNum(0) {}
-
-Interval::Interval(double inf, double sup, Trinary def)
-	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1),
-	def{ def, T, T, T }, allDef(true), allCont(true) {}
 
 Interval::Interval(__m256d infs_, __m256d sups_, size_t intNum_)
 	: infs(infs_), sups(sups_), intNum(intNum_) {}

@@ -23,13 +23,18 @@ public:
 	Interval(double x);
 	Interval(double inf, double sup);
 	Interval(const std::vector<std::pair<double, double>>& intervals);
+	Interval(double inf, double sup, Trinary def, bool allCont_);
 
 	// Constants
 	static Interval Empty();
 
 	// Getters
 	size_t Num() const;
+	bool IsEmpty() const;
 	bool Continuous() const;
+	double Inf() const;
+	double Sup() const;
+	Trinary Def() const;
 
 	// Extraction Interface
 	SingleInterval operator[](size_t idx) const;
@@ -43,7 +48,6 @@ protected:
 protected:
 	// === Internal Constructors ===
 	Interval();
-	Interval(double inf, double sup, Trinary def);
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, bool allDef_, bool allCont_);
 

@@ -59,11 +59,7 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -7.500, -7.1875 };
-	hotia::Interval y{ -9.375, -9.0625 };
-
-	hotia::Interval arg = exp(cos(x) - y / (x * sin(y * cos(x))));
-	std::cout << std::format("{}\n", arg);
-	hotia::Interval res = tan(arg);
-	std::cout << std::format("{}\n", res);
+	hotia::Interval a{ { { 10, 20 }, { 30, 40 } } };
+	std::cout << a.Inf() << '\n';
+	std::cout << a.Sup() << '\n';
 }

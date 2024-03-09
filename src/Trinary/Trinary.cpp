@@ -26,6 +26,11 @@ uint8_t Trinary::State() const
 	return (uint8_t)state;
 }
 
+void Trinary::ClearInf()
+{
+	state = (TrinaryImpl)(state & ~INFMASK);
+}
+
 bool Trinary::operator==(Trinary other) const
 {
 	return state == other.state;
