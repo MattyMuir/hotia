@@ -61,6 +61,9 @@ int main()
 {
 	hotia::Interval x{ -7.500, -7.1875 };
 	hotia::Interval y{ -9.375, -9.0625 };
-	hotia::Interval res = tan(exp(cos(x) - y / (x * sin(y * cos(x))))) * exp(y) - cos(x) - x;
+
+	hotia::Interval arg = exp(cos(x) - y / (x * sin(y * cos(x))));
+	std::cout << std::format("{}\n", arg);
+	hotia::Interval res = tan(arg);
 	std::cout << std::format("{}\n", res);
 }

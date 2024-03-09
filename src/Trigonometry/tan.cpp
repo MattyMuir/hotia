@@ -34,6 +34,7 @@ Interval tan(const Interval& x)
 	// Find spanning intervals
 	__m256d del = _mm256_sub_pd(x.sups, x.infs);
 	__m256d spanning = _mm256_cmp_pd(del, _mm256_set1_pd(PI_DOWN), GREATER_EQUAL);
+	spanning = _mm256_or_pd(spanning, IsNotFinite(x.infs)); // Infinity point interval is still spanning
 
 	// Find spliting intervals
 	__m256d splitting = _mm256_cmp_pd(supTan, infTan, LESS);
