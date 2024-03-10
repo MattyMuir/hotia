@@ -50,7 +50,7 @@ void ReductionTest()
 		// === Fast Reduce ===
 		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.allDef, set.allCont, set.intNum);
 
-		if (!hotia::EqualRepresentation(naive, fast) && (setVec.size() == 6))
+		if (!hotia::EqualRepresentation(naive, fast))
 		{
 			std::cout << "Error :( " << set.intNum << '\n';
 		}
@@ -59,7 +59,5 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval a{ { { 10, 20 }, { 30, 40 } } };
-	std::cout << a.Inf() << '\n';
-	std::cout << a.Sup() << '\n';
+	ReductionTest();
 }
