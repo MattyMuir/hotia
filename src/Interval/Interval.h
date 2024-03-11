@@ -82,6 +82,7 @@ protected:
 	friend Interval asinh(const Interval& x);
 
 	// Exponential
+	friend Interval sqrt(const Interval& x);
 	friend Interval exp(const Interval& x);
 
 	// Special

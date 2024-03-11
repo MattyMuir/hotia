@@ -60,9 +60,8 @@ void ReductionTest()
 
 int main()
 {
-	ReductionTest();
-	hotia::Interval x{ -1, 1 };
-	Trinary res = (x == 0.0);
+	hotia::Interval x{ 9, 16 };
+	hotia::Interval res = sqrt(x);
 
-	std::cout << std::format("{}\n", res);
+	std::cout << std::format("{}", res);
 }

@@ -61,7 +61,7 @@ Interval NaiveReduce(const std::vector<SingleInterval>& intervals, bool allDef, 
     allDef &= !anyUndefined;
     std::erase_if(reduced, isUndefined);
 
-    if (reduced.size() == 0) return Interval::Empty();
+    if (reduced.empty()) return Interval::Empty();
 
     // Reduction
     while (DoOneReduction(reduced)) {}
