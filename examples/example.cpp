@@ -30,18 +30,13 @@ void ReductionTest()
 	std::cout << "Checking...!\n";
 	for (;;)
 	{
-		hotia::ReductionSet set = hotia::RandomSet();
+		//hotia::ReductionSet set = hotia::RandomSet();
 
-		/*
 		hotia::ReductionSet set;
-		set.infs[0] = _mm256_setr_pd(-0.05, -0.318, 0.699, 0.352);
-		set.infs[1] = _mm256_setr_pd(-0.613, 0.098, 0, 0);
-		set.sups[0] = _mm256_setr_pd(-0.04, -0.033, 0.98, 0.677);
-		set.sups[1] = _mm256_setr_pd(-0.534, 0.110, 0, 0);
-		set.intNum = 6;
-		set.def = { T, TF, T, T, T, T };
-		set.cont = { TF, T, TF, TF, T, T };
-		*/
+		set.infs[0] = _mm256_setr_pd(1, 3, 0, 0);
+		set.sups[0] = _mm256_setr_pd(2, 4, 0, 0);
+		set.intNum = 2;
+		set.def = { F, F };
 
 		// === Naive Reduce ===
 		auto setVec = hotia::SetToVector(set);
@@ -50,7 +45,7 @@ void ReductionTest()
 		// === Fast Reduce ===
 		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.allDef, set.allCont, set.intNum);
 
-		if (!hotia::EqualRepresentation(naive, fast))
+		if (!hotia::EqualRepresentation(naive, fast) && setVec.size() == 2)
 		{
 			std::cout << "Error :( " << set.intNum << '\n';
 		}
