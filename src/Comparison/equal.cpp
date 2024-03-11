@@ -21,7 +21,10 @@ Trinary operator==(const Interval& a, double d)
 
 	uint32_t mask = aboveInfMask & belowSupMask & containerMask;
 
-	return mask ? TF : F;
+	Trinary areEqual = mask ? TF : F;
+	Trinary def = a.Def();
+
+	return areEqual && def;
 }
 
 bool operator==(const SingleInterval& a, const SingleInterval& b)
@@ -32,6 +35,7 @@ bool operator==(const SingleInterval& a, const SingleInterval& b)
 bool EqualRepresentation(const Interval& a, const Interval& b)
 {
 	if (a.Num() != b.Num()) return false;
+	if (a.Num() == 0) return true;
 	if (a.allDef != b.allDef) return false;
 	if (a.allCont != b.allCont) return false;
 

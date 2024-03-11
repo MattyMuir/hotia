@@ -38,12 +38,12 @@ bool Trinary::operator==(Trinary other) const
 
 Trinary Trinary::operator||(Trinary other) const
 {
-	return state | other.state;
+	return (TrinaryImpl)(state | other.state);
 }
 
 Trinary Trinary::operator&&(Trinary other) const
 {
-	return state & other.state;
+	return (TrinaryImpl)(state & other.state);
 }
 
 Trinary Trinary::AndOr(Trinary a, Trinary b)

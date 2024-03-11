@@ -27,16 +27,22 @@ void SpeedTest()
 
 void ReductionTest()
 {
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+
 	std::cout << "Checking...!\n";
 	for (;;)
 	{
-		//hotia::ReductionSet set = hotia::RandomSet();
+		hotia::ReductionSet set = hotia::RandomSet();
 
+		/*
 		hotia::ReductionSet set;
-		set.infs[0] = _mm256_setr_pd(1, 3, 0, 0);
-		set.sups[0] = _mm256_setr_pd(2, 4, 0, 0);
-		set.intNum = 2;
+		set.infs[0] = _mm256_setr_pd(-Infinity, -0.65, 0, 0);
+		set.sups[0] = _mm256_setr_pd(Infinity, 0.23, 0, 0);
 		set.def = { F, F };
+		set.allDef = false;
+		set.allCont = true;
+		set.intNum = 2;
+		*/
 
 		// === Naive Reduce ===
 		auto setVec = hotia::SetToVector(set);
@@ -45,7 +51,7 @@ void ReductionTest()
 		// === Fast Reduce ===
 		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.allDef, set.allCont, set.intNum);
 
-		if (!hotia::EqualRepresentation(naive, fast) && setVec.size() == 2)
+		if (!hotia::EqualRepresentation(naive, fast))
 		{
 			std::cout << "Error :( " << set.intNum << '\n';
 		}
@@ -55,4 +61,8 @@ void ReductionTest()
 int main()
 {
 	ReductionTest();
+	hotia::Interval x{ -1, 1 };
+	Trinary res = (x == 0.0);
+
+	std::cout << std::format("{}\n", res);
 }

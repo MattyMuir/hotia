@@ -130,6 +130,7 @@ static inline uint8_t HOr(uint32_t x)
 
 Trinary Interval::Def() const
 {
+	if (intNum == 0) return F;
 	uint32_t pack = std::bit_cast<uint32_t>(def);
 
 	uint32_t containerMask = (1ULL << (intNum * 8)) - 1;

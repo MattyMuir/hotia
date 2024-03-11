@@ -166,24 +166,24 @@ TrinaryFour CalculateProperties(__m256d supsRed, __m256d sups, const Trinary* de
 }
 
 template <size_t Num>
-bool HasUndefined(const Trinary* def)
+uint32_t UndefinedMask(const Trinary* def)
 {
     uint32_t toInt = *(const uint32_t*)def;
     __m128i pack = _mm_set1_epi32(toInt);
     __m128i zero = _mm_setzero_si128();
     __m128i isZero = _mm_cmpeq_epi8(pack, zero);
-    uint32_t zeroMask = _mm_movemask_epi8(isZero);
-    return zeroMask & ((1 << Num) - 1);
+    uint32_t undefMask = _mm_movemask_epi8(isZero);
+    return undefMask & ((1 << Num) - 1);
 }
 
 template <size_t Num>
-bool HasInfinity(__m256d pack)
+bool HasInfinity(__m256d pack, uint32_t undefinedMask)
 {
     static constexpr double Infinity = std::numeric_limits<double>::infinity();
     __m256d infinityPack = _mm256_set1_pd(Infinity);
     __m256d isInf = _mm256_cmp_pd(pack, infinityPack, EQUAL);
     uint32_t eqMask = _mm256_movemask_pd(isInf);
-    return eqMask & ((1 << Num) - 1);
+    return eqMask & ((1 << Num) - 1) & ~undefinedMask;
 }
 
 void InsertInfinity(__m256d& pack, const Trinary* def)
@@ -211,12 +211,12 @@ Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDe
     else
     {
         // Undefined handling
-        bool hasUndefined = HasUndefined<Num>(def);
+        uint32_t undefinedMask = UndefinedMask<Num>(def);
         bool hasInfinity = true;
-        if (hasUndefined)
+        if (undefinedMask)
         {
             allDef = false;
-            hasInfinity = HasInfinity<Num>(sups);
+            hasInfinity = HasInfinity<Num>(sups, undefinedMask);
             InsertInfinity(infs, def);
             InsertInfinity(sups, def);
         }
