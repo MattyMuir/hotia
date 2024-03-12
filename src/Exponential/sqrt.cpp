@@ -1,6 +1,7 @@
 #include "sqrt.h"
 
 #include <array>
+#include <bit>
 
 #include "../Utility/extract.h"
 #include "../Utility/macros.h"
@@ -19,6 +20,23 @@ struct SqrtSimd
 	}
 };
 
+static inline std::array<Trinary, 4> ToDef(__m256d infs, __m256d sups)
+{
+	__m256d zero = _mm256_setzero_pd();
+
+	__m256d infPos = _mm256_cmp_pd(infs, zero, GREATER_EQUAL);
+	__m256d supPos = _mm256_cmp_pd(sups, zero, GREATER_EQUAL);
+
+	uint32_t ipm = _mm256_movemask_pd(infPos);
+	uint32_t spm = _mm256_movemask_pd(supPos);
+
+	uint32_t defInfs = ipm + (ipm << 7) + (ipm << 14) + (ipm << 21);
+	uint32_t defSups = (spm << 1) + (spm << 8) + (spm << 15) + (spm << 22);
+
+	uint32_t newDef = (defInfs & 0x01'01'01'01) | (defSups & 0x02'02'02'02);
+	return std::bit_cast<std::array<Trinary, 4>>(newDef);
+}
+
 Interval sqrt(const Interval& x)
 {
 	HANDLE_EMPTY(x);
@@ -30,12 +48,7 @@ Interval sqrt(const Interval& x)
 	newSups = Next(newSups);
 
 	// Determine properties
-	std::array<uint8_t, 4> def{ 0b11, 0b11, 0b11, 0b11 };
-	for (size_t i = 0; i < x.intNum; i++)
-	{
-		if (EXTRACT(x.infs, i) < 0.0) def[i] &= 0b10;
-		if (EXTRACT(x.sups, i) < 0.0) def[i] &= 0b01;
-	}
+	std::array<Trinary, 4> def = ToDef(x.infs, x.sups);
 
 	// Blend in zero
 	__m256d zero = _mm256_setzero_pd();

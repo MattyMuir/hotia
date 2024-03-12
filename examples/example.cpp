@@ -60,7 +60,7 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ 9, 16 };
+	hotia::Interval x{ { { -9, -4 }, { -2, 3 }, { 4, 9 } } };
 	hotia::Interval res = sqrt(x);
 
 	std::cout << std::format("{}", res);
