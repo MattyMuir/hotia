@@ -230,6 +230,7 @@ Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDe
 
         // Undefined handling continued
         if (!hasInfinity) newNum--;
+        if (newNum > 1) allCont = false;
 
         // Package into return value
         return Interval{ infsRed, supsRed, newNum, newDef, allDef, allCont };

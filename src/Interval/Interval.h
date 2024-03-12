@@ -84,6 +84,7 @@ protected:
 	// Exponential
 	friend Interval sqrt(const Interval& x);
 	friend Interval exp(const Interval& x);
+	friend Interval log(const Interval& x);
 
 	// Special
 	friend Interval abs(const Interval& x);

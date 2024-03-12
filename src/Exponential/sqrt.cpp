@@ -57,7 +57,7 @@ Interval sqrt(const Interval& x)
 
 	bool allDef = _mm256_movemask_pd(infNeg) ? false : x.allDef;
 
-	return Reduce4(newInfs, newSups, (Trinary*)def.data(), allDef, x.allCont, x.intNum);
+	return Reduce4(newInfs, newSups, def.data(), allDef, x.allCont, x.intNum);
 }
 
 } // End namespace hotia
