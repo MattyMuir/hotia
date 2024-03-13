@@ -1,10 +1,17 @@
 #pragma once
+// Regular
 #include "sin.h"
 #include "cos.h"
 #include "tan.h"
+
+// Inverse
+#include "asin.h"
 #include "atan.h"
 
+// Hyperbolic
 #include "sinh.h"
 #include "cosh.h"
 #include "tanh.h"
+
+// Inverse Hyperbolic
 #include "asinh.h"

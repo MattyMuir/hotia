@@ -9,6 +9,9 @@
 
 #define STORE(var) double var##Mem[4]; _mm256_storeu_pd(var##Mem, var)
 
+#define NONE(p) _mm256_testz_pd(p, p)
+#define ALL(p) _mm256_testc_pd(p, _mm256_cmp_pd(p, p, EQUAL))
+
 // Comparison
 #define EQUAL 0x0
 #define NOT_EQUAL 0xC
