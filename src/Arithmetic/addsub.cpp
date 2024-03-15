@@ -124,8 +124,8 @@ Interval operator-(const Interval& a, double d)
 Interval operator-(double d, const Interval& a)
 {
 	__m256d dPack = _mm256_set1_pd(d);
-	__m256d newInfs = Prev(_mm256_sub_pd(dPack, a.infs));
-	__m256d newSups = Next(_mm256_sub_pd(dPack, a.sups));
+	__m256d newInfs = Prev(_mm256_sub_pd(dPack, a.sups));
+	__m256d newSups = Next(_mm256_sub_pd(dPack, a.infs));
 
 	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
