@@ -23,6 +23,8 @@ public:
 	// Setters
 	void ClearInf();
 
+	void VerifyState() const;
+
 	bool operator==(Trinary other) const;
 	Trinary operator||(Trinary other) const;
 	Trinary operator&&(Trinary other) const;

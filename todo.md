@@ -3,7 +3,6 @@
 - Small interval set optimizations
 - Fix comparison to consider undefined and empty intervals
 - Properly handle division by zero point interval
-- Debug safety checks and NaN checks (especially in user-visible code)
 - Don't compute trig functions if interval is definitely spanning
 
 ## Completed
@@ -11,3 +10,4 @@
 - Scalar overloads for arithmetic operations
 - Support empty intervals
 - Remove fully undefined intervals in reduce
+- Debug safety checks and NaN checks (especially in user-visible code)

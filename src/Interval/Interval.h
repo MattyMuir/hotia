@@ -36,6 +36,8 @@ public:
 	double Sup() const;
 	Trinary Def() const;
 
+	void VerifyState() const;
+
 	// Extraction Interface
 	SingleInterval operator[](size_t idx) const;
 

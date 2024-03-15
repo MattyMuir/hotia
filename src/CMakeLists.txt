@@ -25,6 +25,9 @@ target_link_libraries(hotia PRIVATE sleef::sleef)
 target_include_directories(hotia PRIVATE ${SLEEF_INCLUDE_DIR})
 
 # === Feature Enables ===
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    target_compile_definitions(hotia PRIVATE HOTIA_DEBUG)
+endif()
 set_property(TARGET hotia PROPERTY CXX_STANDARD 20)
 enable_ipo(hotia)
 set_arch(hotia)

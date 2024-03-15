@@ -60,7 +60,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ { { -1.5, 1.1 } } };
+	static constexpr double NaN = std::numeric_limits<double>::quiet_NaN();
+	hotia::Interval x{  NaN, NaN };
 
 	hotia::Interval res = acos(x);
 	std::cout << std::format("{}", res);

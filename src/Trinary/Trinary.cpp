@@ -1,5 +1,7 @@
 #include "../Trinary/Trinary.h"
 
+#include <cassert>
+
 Trinary::Trinary() {}
 
 Trinary::Trinary(bool val)
@@ -29,6 +31,11 @@ uint8_t Trinary::State() const
 void Trinary::ClearInf()
 {
 	state = (TrinaryImpl)(state & ~INFMASK);
+}
+
+void Trinary::VerifyState() const
+{
+	assert(state == F || state == TF || state == T);
 }
 
 bool Trinary::operator==(Trinary other) const

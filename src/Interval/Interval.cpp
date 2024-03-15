@@ -9,12 +9,19 @@ namespace hotia
 {
 
 Interval::Interval(double x)
-	: infs(PACK(x, 0, 0, 0)), sups(PACK(x, 0, 0, 0)), intNum(1), def({ T, T, T, T }), allDef(true), allCont(true) {}
+	: infs(PACK(x, 0, 0, 0)), sups(PACK(x, 0, 0, 0)), intNum(1), def({ T, T, T, T }), allDef(true), allCont(true)
+{
+#ifdef HOTIA_DEBUG
+	VerifyState();
+#endif
+}
 
 Interval::Interval(double inf, double sup)
 	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1), def({ T, T, T, T }), allDef(true), allCont(true)
 {
-	assert(inf <= sup);
+#ifdef HOTIA_DEBUG
+	VerifyState();
+#endif
 }
 
 Interval::Interval(const std::vector<std::pair<double, double>>& intervals)
@@ -38,7 +45,12 @@ Interval::Interval(const std::vector<std::pair<double, double>>& intervals)
 
 Interval::Interval(double inf, double sup, Trinary def, bool allCont_)
 	: infs(PACK(inf, 0, 0, 0)), sups(PACK(sup, 0, 0, 0)), intNum(1),
-	def{ def, T, T, T }, allDef(def == T), allCont(allCont_) {}
+	def{ def, T, T, T }, allDef(def == T), allCont(allCont_)
+{
+#ifdef HOTIA_DEBUG
+	VerifyState();
+#endif
+}
 
 Interval Interval::Empty()
 {
@@ -151,13 +163,43 @@ Trinary Interval::Def() const
 	return (TrinaryImpl)newState;
 }
 
+void Interval::VerifyState() const
+{
+	uint32_t containerMask = (1 << intNum) - 1;
+
+	// intNum is valid
+	assert(intNum <= 4);
+
+	// No NaNs
+	__m256d notNan = _mm256_cmp_pd(infs, infs, EQUAL);
+	notNan = _mm256_and_pd(notNan, _mm256_cmp_pd(sups, sups, EQUAL));
+	assert((_mm256_movemask_pd(notNan) & containerMask) == containerMask);
+
+	// infs <= sups
+	__m256d ordered = _mm256_cmp_pd(infs, sups, LESS_EQUAL);
+	assert((_mm256_movemask_pd(ordered) & containerMask) == containerMask);
+
+	for (size_t i = 0; i < intNum; i++)
+		def[i].VerifyState();
+}
+
 Interval::Interval()
 	: intNum(0) {}
 
 Interval::Interval(__m256d infs_, __m256d sups_, size_t intNum_)
-	: infs(infs_), sups(sups_), intNum(intNum_) {}
+	: infs(infs_), sups(sups_), intNum(intNum_)
+{
+#ifdef HOTIA_DEBUG
+	VerifyState();
+#endif
+}
 
 Interval::Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, bool allDef_, bool allCont_)
-	: infs(infs_), sups(sups_), intNum(intNum_), def(def_), allDef(allDef_), allCont(allCont_) {}
+	: infs(infs_), sups(sups_), intNum(intNum_), def(def_), allDef(allDef_), allCont(allCont_)
+{
+#ifdef HOTIA_DEBUG
+	VerifyState();
+#endif
+}
 
 } // End namespace hotia
