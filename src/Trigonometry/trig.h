@@ -6,6 +6,7 @@
 
 // Inverse
 #include "asin.h"
+#include "acos.h"
 #include "atan.h"
 
 // Hyperbolic

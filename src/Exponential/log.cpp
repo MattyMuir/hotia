@@ -10,7 +10,7 @@
 #include "../Utility/extract.h"
 #include "../Utility/macros.h"
 #include "../Utility/nudge.h"
-#include "../Utility/convert.h"
+#include "../Utility/domain.h"
 #include "../Unary/interleave.h"
 #include "../Reduction/reduce4.h"
 

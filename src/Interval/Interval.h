@@ -76,6 +76,7 @@ protected:
 	friend Interval cos(const Interval& x);
 	friend Interval tan(const Interval& x);
 	friend Interval asin(const Interval& x);
+	friend Interval acos(const Interval& x);
 	friend Interval atan(const Interval& x);
 	friend Interval sinh(const Interval& x);
 	friend Interval cosh(const Interval& x);

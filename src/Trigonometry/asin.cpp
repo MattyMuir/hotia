@@ -5,7 +5,7 @@
 
 #include "../Utility/macros.h"
 #include "../Utility/nudge.h"
-#include "../Utility/convert.h"
+#include "../Utility/domain.h"
 #include "../Utility/constants.h"
 #include "../Unary/interleave.h"
 #include "../Reduction/reduce4.h"
@@ -35,18 +35,10 @@ Interval asin(const Interval& x)
 	newSups = MulNext<nudgeFactor>(newSups);
 
 	// Determine properties
-	__m256d negOne = _mm256_set1_pd(-1.0);
-	__m256d posOne = _mm256_set1_pd(1.0);
-
-	__m256d infOverNegOne = _mm256_cmp_pd(x.infs, negOne, GREATER_EQUAL);
-	__m256d infSubOne = _mm256_cmp_pd(x.infs, posOne, LESS_EQUAL);
-	__m256d supOverNegOne = _mm256_cmp_pd(x.sups, negOne, GREATER_EQUAL);
-	__m256d supSubOne = _mm256_cmp_pd(x.sups, posOne, LESS_EQUAL);
-
-	__m256d defSups = _mm256_and_pd(infSubOne, supOverNegOne);
-	__m256d defInfs = _mm256_and_pd(infOverNegOne, supSubOne);
-
-	std::array<Trinary, 4> def = PackToTrinaries(defInfs, defSups);
+	static constexpr uint64_t negOne = std::bit_cast<uint64_t>(-1.0);
+	static constexpr uint64_t posOne = std::bit_cast<uint64_t>(1.0);
+	__m256d infOverNegOne, supSubOne;
+	std::array<Trinary, 4> def = WithinDomain<negOne, posOne>(x.infs, x.sups, &infOverNegOne, &supSubOne);
 
 	// Blend in -pi/2 and pi/2
 	__m256d negPiHalf = _mm256_set1_pd(-PI_HALF_UP);
@@ -56,7 +48,7 @@ Interval asin(const Interval& x)
 
 	// Update allDef
 	uint32_t containerMask = (1 << x.intNum) - 1;
-	bool allDef = (~_mm256_movemask_pd(defInfs) & containerMask) ? false : x.allDef;
+	bool allDef = (~_mm256_movemask_pd(_mm256_and_pd(infOverNegOne, supSubOne)) & containerMask) ? false : x.allDef;
 
 	return Reduce4(newInfs, newSups, def.data(), allDef, x.allCont, x.intNum);
 }
