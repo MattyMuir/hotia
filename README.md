@@ -25,4 +25,4 @@ Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval A
 | $\log_a(b)$  | 🔴     | $\tanh(x)$          | 🔵     |
 | $\arcsin(x)$ | 🔵     | $\text{arsinh}(x)$  | 🔵     |
 | $\arccos(x)$ | 🔵     | $\text{arcosh}(x)$  | 🔵     |
-| $\arctan(x)$ | 🔵     | $\text{artanh}(x)$  | 🔴     |
+| $\arctan(x)$ | 🔵     | $\text{artanh}(x)$  | 🔵     |

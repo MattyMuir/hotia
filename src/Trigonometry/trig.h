@@ -17,3 +17,4 @@
 // Inverse Hyperbolic
 #include "asinh.h"
 #include "acosh.h"
+#include "atanh.h"

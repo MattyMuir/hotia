@@ -60,8 +60,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ { { 3, 10 }, { -1, 1.5 }, { -10, -2 } } };
+	hotia::Interval x{ { { -0.5, 0.7 }, { -2, -0.7 }, { -3, -1.0000000001 } } };
 
-	hotia::Interval res = acosh(x);
+	hotia::Interval res = atanh(x);
 	std::cout << std::format("{}", res);
 }
