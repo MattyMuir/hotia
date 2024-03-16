@@ -8,6 +8,7 @@
 #define INT_TO_DBL(x) _mm256_castsi256_pd(x)
 
 #define STORE(var) double var##Mem[4]; _mm256_storeu_pd(var##Mem, var)
+#define STOREN(var, name) double name##Mem[4]; _mm256_storeu_pd(name##Mem, var)
 
 #define NONE(p) _mm256_testz_pd(p, p)
 #define ALL(p) _mm256_testc_pd(p, _mm256_cmp_pd(p, p, EQUAL))

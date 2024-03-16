@@ -20,7 +20,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			hotia::Interval c = data[i] / data[i + 1];
+			hotia::Interval c = floor(data[i]);
 	}
 	STOP_LOG(t);
 }
@@ -60,8 +60,5 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ { { -0.5, 0.7 }, { -2, -0.7 }, { -3, -1.0000000001 } } };
-
-	hotia::Interval res = atanh(x);
-	std::cout << std::format("{}", res);
+	SpeedTest();
 }
