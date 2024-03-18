@@ -60,5 +60,9 @@ void ReductionTest()
 
 int main()
 {
-	SpeedTest();
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	
+	hotia::Interval x{ { { -Infinity, -10}, { 10, 15 }, { Infinity, Infinity } } };
+	hotia::Interval res = floor(x);
+	std::cout << std::format("{}", res);
 }
