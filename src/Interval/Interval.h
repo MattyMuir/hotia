@@ -96,6 +96,8 @@ protected:
 	friend Interval abs(const Interval& x);
 	friend Interval sign(const Interval& x);
 	friend Interval floor(const Interval& x);
+	friend Interval floor2(const Interval& x); // TODO remove
+	friend Interval floor3(const Interval& x); // TODO remove
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);

@@ -12,9 +12,12 @@
 
 #define NONE(p) _mm256_testz_pd(p, p)
 #define ALL(p) _mm256_testc_pd(p, _mm256_cmp_pd(p, p, EQUAL))
+#define SIZED_NONE(p, num) ((_mm256_movemask_pd(p) & ((1 << num) - 1)) == 0)
+#define SIZED_ANY(p, num) (_mm256_movemask_pd(p) & ((1 << num) - 1))
 
 // Comparison
 #define EQUAL 0x0
+#define UNORDERED 0x3
 #define NOT_EQUAL 0xC
 #define LESS 0x11
 #define LESS_EQUAL 0x12

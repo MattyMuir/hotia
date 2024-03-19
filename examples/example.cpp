@@ -20,7 +20,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			hotia::Interval c = floor(data[i]);
+			hotia::Interval c = floor3(data[i]);
 	}
 	STOP_LOG(t);
 }
@@ -60,9 +60,13 @@ void ReductionTest()
 
 int main()
 {
+#if 0
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 	
-	hotia::Interval x{ { { -Infinity, -10}, { 10, 15 }, { Infinity, Infinity } } };
-	hotia::Interval res = floor(x);
+	hotia::Interval x{ { {-Infinity, Infinity} } };
+	hotia::Interval res = floor3(x);
 	std::cout << std::format("{}", res);
+#endif
+
+	SpeedTest();
 }

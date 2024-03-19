@@ -28,6 +28,17 @@ __m256d IsNotFinite(__m256d x)
     return _mm256_cmp_pd(absP, infPack, EQUAL_NAN_TRUE);
 }
 
+__m256d IsInfinity(__m256d x)
+{
+    static constexpr double Infinity = std::numeric_limits<double>::infinity();
+    return _mm256_cmp_pd(x, _mm256_set1_pd(Infinity), EQUAL);
+}
+
+__m256d IsNaN(__m256d x)
+{
+    return _mm256_cmp_pd(x, x, UNORDERED);
+}
+
 __m256d Next(__m256d x)
 {
     __m256i one = _mm256_set1_epi64x(1);
