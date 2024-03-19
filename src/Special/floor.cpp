@@ -185,6 +185,7 @@ finished:
 __m256d GetShiftedRange2(double infFloor, size_t writeIdx)
 {
 	const __m256d iota = _mm256_setr_pd(0.0, 1.0, 2.0, 3.0);
+
 	__m256d range = _mm256_add_pd(iota, _mm256_set1_pd(infFloor));
 
 	// Shift range by writeIdx
@@ -201,6 +202,23 @@ Interval floor3(const Interval& x)
 	Interval reduced = Reduce4(_mm256_floor_pd(x.infs), _mm256_floor_pd(x.sups), x.def.data(), x.allDef, x.allCont, x.intNum);
 	HANDLE_EMPTY(reduced);
 	STOREN(reduced.infs, infFloors);
+	STOREN(reduced.sups, supFloors);
+
+	// Deal with [-inf, x] and [-inf, inf]
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	bool negInfinity = false;
+	if (infFloorsMem[0] == -Infinity)
+	{
+		negInfinity = true;
+		if (std::isfinite(supFloorsMem[0]))
+		{
+			infFloorsMem[0] = supFloorsMem[0] - 3;
+		}
+		else if (supFloorsMem[0] == Infinity)
+		{
+			infFloorsMem[0] = -1;
+		}
+	}
 
 	// Compute dels
 	__m256d one = _mm256_set1_pd(1.0);
@@ -250,11 +268,67 @@ Interval floor3(const Interval& x)
 		}
 	}
 
+	// Deal with -infinity
+	if (negInfinity)
+		EXTRACT(newInfs, 0) = -Infinity;
+
 	// Check continuity
 	__m256d didSplit = _mm256_cmp_pd(dels, one, GREATER);
 	bool allCont = reduced.allCont && SIZED_NONE(didSplit, reduced.intNum);
 
 	return Interval{ newInfs, newSups, writeIdx, std::bit_cast<std::array<Trinary, 4>>(newDef), reduced.allDef, allCont};
+}
+
+static inline __m256d ContainerMask(size_t num)
+{
+	uint32_t mask = 0xff'ff'ff'ff >> (num * 8);
+
+	// Convert to pack
+	__m128i bytes = _mm_cvtsi32_si128(mask);
+	__m256i bytesExt = _mm256_cvtepi8_epi64(bytes);
+	return INT_TO_DBL(bytesExt);
+}
+
+static inline double HSum(__m256d x)
+{
+	__m256d shuf, sum;
+	shuf = _mm256_permute_pd(x, 0b0101);
+	sum = _mm256_add_pd(x, shuf);
+	shuf = _mm256_permute4x64_pd(sum, 0b00'00'00'10);
+	sum = _mm256_add_pd(sum, shuf);
+	return EXTRACT(sum, 0);
+}
+
+double HSum(__m256d x, size_t num)
+{
+	__m256d zero = _mm256_setzero_pd();
+
+	x = _mm256_blendv_pd(zero, x, ContainerMask(num));
+	return HSum(x);
+}
+
+Interval floor4(const Interval& x)
+{
+	HANDLE_EMPTY(x);
+
+	// Floor the infs and sups then reduce
+	Interval reduced = Reduce4(_mm256_floor_pd(x.infs), _mm256_floor_pd(x.sups), x.def.data(), x.allDef, x.allCont, x.intNum);
+	HANDLE_EMPTY(reduced);
+
+	// Compute dels
+	__m256d one = _mm256_set1_pd(1.0);
+	__m256d dels = _mm256_sub_pd(reduced.sups, reduced.infs);
+	dels = _mm256_add_pd(dels, one);
+
+	double totalSplitNum = HSum(dels, reduced.intNum);
+	if (totalSplitNum <= 4)
+	{
+		// Perfect floor is possible
+	}
+	else
+	{
+		// Imperfect floor must be performed
+	}
 }
 
 } // End namespace hotia
