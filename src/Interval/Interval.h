@@ -96,9 +96,7 @@ protected:
 	friend Interval abs(const Interval& x);
 	friend Interval sign(const Interval& x);
 	friend Interval floor(const Interval& x);
-	friend Interval floor2(const Interval& x); // TODO remove
-	friend Interval floor3(const Interval& x); // TODO remove
-	friend Interval floor4(const Interval& x); // TODO remove
+	friend Interval PerfectFloor(__m256d infs, __m256d sups, size_t num, __m256d dels, uint32_t def, bool allDef, bool allCont);
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);
