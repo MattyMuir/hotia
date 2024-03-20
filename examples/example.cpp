@@ -60,26 +60,13 @@ void ReductionTest()
 
 int main()
 {
-#if 0
+#if 1
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	hotia::Interval x{ { { 1.2, 3.5 }, { 4.4, 4.7} } };
+	hotia::Interval x{ { { 1.2, 3.5 } } };
 
-	hotia::Interval res = floor(x);
+	hotia::Interval res = round(x);
 	std::cout << std::format("{}", res);
 #endif
-
-	SpeedTest();
-
-	/*
-	hotia::Interval x{ -3.1, -3.0 };
-	hotia::Interval y{ 0.5, 0.6 };
-
-	hotia::Interval flrTerm = tan(x * sin(y) - y * sin(x));
-	std::cout << std::format("{}\n", flrTerm);
-
-	hotia::Interval res = tan(x * y - 1.0 / cos(x)) - floor3(flrTerm);
-	std::cout << std::format("-------\n{}\n", res);
-	*/
 
 	//SpeedTest();
 }

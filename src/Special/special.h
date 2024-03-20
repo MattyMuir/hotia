@@ -2,3 +2,5 @@
 #include "abs.h"
 #include "sign.h"
 #include "floor.h"
+#include "ceil.h"
+#include "round.h"

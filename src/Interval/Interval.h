@@ -95,8 +95,8 @@ protected:
 	// Special
 	friend Interval abs(const Interval& x);
 	friend Interval sign(const Interval& x);
-	friend Interval floor(const Interval& x);
-	friend Interval PerfectFloor(__m256d infs, __m256d sups, size_t num, __m256d dels, uint32_t def, bool allDef, bool allCont);
+	friend Interval PerfectRound(__m256d infs, size_t num, __m256d dels, uint32_t def, bool allDef, bool allCont);
+	template <typename RoundOp> friend Interval DoRound(const Interval& x);
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);
