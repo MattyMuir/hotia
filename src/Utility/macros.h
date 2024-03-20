@@ -14,6 +14,7 @@
 #define ALL(p) _mm256_testc_pd(p, _mm256_cmp_pd(p, p, EQUAL))
 #define SIZED_NONE(p, num) ((_mm256_movemask_pd(p) & ((1 << num) - 1)) == 0)
 #define SIZED_ANY(p, num) (_mm256_movemask_pd(p) & ((1 << num) - 1))
+#define SIZED_ALL(p, num) (_mm256_movemask_pd(p) & ((1 << num) - 1) == ((1 << num) - 1))
 
 // Comparison
 #define EQUAL 0x0

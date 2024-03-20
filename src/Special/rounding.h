@@ -137,14 +137,14 @@ Interval DoRound(const Interval& x)
 	bool newAllCont = reduced.allCont && (totalSplitNum <= 1);
 	if (totalSplitNum <= 4)
 	{
-		// Perfect floor is possible
+		// Perfect round is possible
 		return PerfectRound(reduced.infs, reduced.intNum, dels, std::bit_cast<uint32_t>(reduced.def), reduced.allDef, newAllCont);
 	}
 	else
 	{
-		// Imperfect floor must be performed
-		reduced.allCont = newAllCont;
-		return reduced;
-	}
+		// Imperfect round must be performed
+        reduced.allCont = newAllCont;
+        return reduced;
+    }
 }
 } // End namespace hotia
