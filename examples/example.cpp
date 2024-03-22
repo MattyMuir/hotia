@@ -60,8 +60,12 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -4.014692382812499, -4.004912109374999 };
-	hotia::Interval y{ 6.342617187500002, 6.352397460937502 };
+	hotia::Interval x{ -0.4, -0.3 };
+	hotia::Interval y{ -0.6, -0.5 };
 
-	hotia::Interval res = cos(x) * sinh(y - (cos(x)) / (tan(floor(x - y * exp(abs(x)))))) - floor(tan(exp(y) / x));
+	hotia::Interval denom = tan(floor(x - y * exp(abs(x))));
+	hotia::Interval lhs = cos(x) * sinh(y - (cos(x)) / (denom));
+	hotia::Interval rhs = floor(tan(exp(y) / x));
+	std::cout << std::format("{}\n\n", lhs);
+	std::cout << std::format("{}", rhs);
 }

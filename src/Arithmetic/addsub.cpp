@@ -1,5 +1,7 @@
 #include "addsub.h"
 
+#include <limits>
+
 #include "../Utility/nudge.h"
 #include "../Reduction/reduction.h"
 #include "../Pairwise/pairwise.h"
@@ -8,19 +10,51 @@
 namespace hotia
 {
 
-struct SimdAdd
+struct SimdAddToNeg
 {
 	inline __m256d operator()(__m256d a, __m256d b) const
 	{
-		return _mm256_add_pd(a, b);
+		__m256d sum = _mm256_add_pd(a, b);
+		__m256d notNan = _mm256_cmp_pd(sum, sum, EQUAL);
+		__m256d infinityPack = _mm256_set1_pd(-std::numeric_limits<double>::infinity());
+		sum = _mm256_blendv_pd(infinityPack, sum, notNan);
+		return sum;
 	}
 };
 
-struct SimdSub
+struct SimdAddToPos
 {
 	inline __m256d operator()(__m256d a, __m256d b) const
 	{
-		return _mm256_sub_pd(a, b);
+		__m256d sum = _mm256_add_pd(a, b);
+		__m256d notNan = _mm256_cmp_pd(sum, sum, EQUAL);
+		__m256d infinityPack = _mm256_set1_pd(std::numeric_limits<double>::infinity());
+		sum = _mm256_blendv_pd(infinityPack, sum, notNan);
+		return sum;
+	}
+};
+
+struct SimdSubToNeg
+{
+	inline __m256d operator()(__m256d a, __m256d b) const
+	{
+		__m256d sub = _mm256_sub_pd(a, b);
+		__m256d notNan = _mm256_cmp_pd(sub, sub, EQUAL);
+		__m256d infinityPack = _mm256_set1_pd(-std::numeric_limits<double>::infinity());
+		sub = _mm256_blendv_pd(infinityPack, sub, notNan);
+		return sub;
+	}
+};
+
+struct SimdSubToPos
+{
+	inline __m256d operator()(__m256d a, __m256d b) const
+	{
+		__m256d sub = _mm256_sub_pd(a, b);
+		__m256d notNan = _mm256_cmp_pd(sub, sub, EQUAL);
+		__m256d infinityPack = _mm256_set1_pd(std::numeric_limits<double>::infinity());
+		sub = _mm256_blendv_pd(infinityPack, sub, notNan);
+		return sub;
 	}
 };
 
@@ -30,8 +64,8 @@ Interval operator+(const Interval& a, const Interval& b)
 
 	// Addition
 	PackArray<4> infs, sups;
-	PairwiseCombine<SimdAdd>(infs.data(), a.infs, b.infs, a.intNum, b.intNum);
-	PairwiseCombine<SimdAdd>(sups.data(), a.sups, b.sups, a.intNum, b.intNum);
+	PairwiseCombine<SimdAddToNeg>(infs.data(), a.infs, b.infs, a.intNum, b.intNum);
+	PairwiseCombine<SimdAddToPos>(sups.data(), a.sups, b.sups, a.intNum, b.intNum);
 
 	// Nudging
 	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
@@ -65,8 +99,8 @@ Interval operator-(const Interval& a, const Interval& b)
 
 	// Subtraction
 	PackArray<4> infs, sups;
-	PairwiseCombine<SimdSub>(infs.data(), a.infs, b.sups, a.intNum, b.intNum);
-	PairwiseCombine<SimdSub>(sups.data(), a.sups, b.infs, a.intNum, b.intNum);
+	PairwiseCombine<SimdSubToNeg>(infs.data(), a.infs, b.sups, a.intNum, b.intNum);
+	PairwiseCombine<SimdSubToPos>(sups.data(), a.sups, b.infs, a.intNum, b.intNum);
 
 	// Nudging
 	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)

@@ -49,6 +49,16 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	Trinary def[16];
 	memcpy(def, x.def.data(), 4);
 
+	// Deal with [0, 0]
+	__m256d zero = _mm256_setzero_pd();
+	__m256d infExactlyZero = _mm256_cmp_pd(x.infs, zero, EQUAL);
+	__m256d supExactlyZero = _mm256_cmp_pd(x.sups, zero, EQUAL);
+	__m256d zeroPoint = _mm256_and_pd(infExactlyZero, supExactlyZero);
+	uint32_t zeroPointMask = _mm256_movemask_pd(zeroPoint);
+	for (size_t i = 0; i < 4; i++)
+		if (zeroPointMask & (1 << i))
+			def[i] = F;
+
 	// Finish second-half of splitting intervals
 	size_t writeIdx = x.intNum;
 	for (size_t i = 0; i < x.intNum; i++)
