@@ -4,3 +4,4 @@
 #include "floor.h"
 #include "ceil.h"
 #include "round.h"
+#include "gamma.h"

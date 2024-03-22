@@ -1,4 +1,13 @@
-double gammaTurnXLow[] = {
+#pragma once
+
+namespace hotia
+{
+
+static constexpr double gammaPosMinXLow     = 1.4616321449683622;
+static constexpr double gammaPosMinXHigh    = 1.4616321449683625;
+static constexpr double gammaPosMinY        = 0.8856031944108886;
+
+static constexpr double gammaTurnXLow[] = {
     -0.5040830082644555,
     -1.5734984731623907,
     -2.6107208684441447,
@@ -181,7 +190,7 @@ double gammaTurnXLow[] = {
     -179.82686729129097
 };
 
-double gammaTurnXHigh[] = {
+static constexpr double gammaTurnXHigh[] = {
     -0.5040830082644554,
     -1.5734984731623904,
     -2.6107208684441443,
@@ -364,7 +373,7 @@ double gammaTurnXHigh[] = {
     -179.82686729129094
 };
 
-double gammaTurnY[] = {
+static constexpr double gammaTurnY[] = {
     -3.544643611155005,
     2.30240725833968,
     -0.8881363584012418,
@@ -546,3 +555,5 @@ double gammaTurnY[] = {
     -0,
     0
 };
+
+} // End namespace hotia
