@@ -96,18 +96,21 @@ Interval gamma(const Interval& x)
 
 			if (infSegment == supSegment)
 			{
-				double turnXLow = GammaTurnXLow[infSegment];
-				double turnXHigh = GammaTurnXHigh[infSegment];
-				double turnY = GammaTurnY[infSegment];
-
 				double newInf = std::min(infGamma, supGamma);
 				double newSup = std::max(infGamma, supGamma);
-				if (inf < turnXHigh && sup > turnXLow)
+				if (infSegment > GammaLargestSegment)
 				{
 					if (infSegment % 2 == 1)
-						newSup = turnY;
+						newSup = 0.0;
 					else
-						newInf = turnY;
+						newInf = 0.0;
+				}
+				else if (inf < GammaTurnXHigh[infSegment] && sup > GammaTurnXLow[infSegment])
+				{
+					if (infSegment % 2 == 1)
+						newSup = GammaTurnY[infSegment];
+					else
+						newInf = GammaTurnY[infSegment];
 				}
 
 				// Write to output
