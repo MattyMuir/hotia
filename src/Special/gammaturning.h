@@ -3,11 +3,12 @@
 namespace hotia
 {
 
-static constexpr double gammaPosMinXLow     = 1.4616321449683622;
-static constexpr double gammaPosMinXHigh    = 1.4616321449683625;
-static constexpr double gammaPosMinY        = 0.8856031944108886;
+static constexpr double GammaPosMinXLow     = 1.4616321449683622;
+static constexpr double GammaPosMinXHigh    = 1.4616321449683625;
+static constexpr double GammaPosMinY        = 0.8856031944108886;
 
-static constexpr double gammaTurnXLow[] = {
+static constexpr double GammaTurnXLow[] = {
+    GammaPosMinXLow,
     -0.5040830082644555,
     -1.5734984731623907,
     -2.6107208684441447,
@@ -185,12 +186,10 @@ static constexpr double gammaTurnXLow[] = {
     -174.82610117945447,
     -175.82625662664478,
     -176.82641094697672,
-    -177.82656415503152,
-    -178.82671626512035,
-    -179.82686729129097
 };
 
-static constexpr double gammaTurnXHigh[] = {
+static constexpr double GammaTurnXHigh[] = {
+    GammaPosMinXHigh,
     -0.5040830082644554,
     -1.5734984731623904,
     -2.6107208684441443,
@@ -368,12 +367,10 @@ static constexpr double gammaTurnXHigh[] = {
     -174.82610117945444,
     -175.82625662664475,
     -176.8264109469767,
-    -177.8265641550315,
-    -178.82671626512033,
-    -179.82686729129094
 };
 
-static constexpr double gammaTurnY[] = {
+static constexpr double GammaTurnY[] = {
+    GammaPosMinY,
     -3.544643611155005,
     2.30240725833968,
     -0.8881363584012418,
@@ -551,9 +548,8 @@ static constexpr double gammaTurnY[] = {
     -1.320766e-317,
     7.5113e-320,
     -4.2e-322,
-    0,
-    -0,
-    0
 };
+
+static constexpr int64_t GammaLargestSegment = sizeof(GammaTurnY) / sizeof(GammaTurnY[0]) - 1;
 
 } // End namespace hotia

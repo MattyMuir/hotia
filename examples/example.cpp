@@ -60,7 +60,7 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ { { -5.9, -3.5 } } };
+	hotia::Interval x{ { { -1000, 10 } } };
 	hotia::Interval res = gamma(x);
 	std::cout << std::format("{}\n", res);
 }

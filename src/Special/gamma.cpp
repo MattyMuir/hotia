@@ -29,8 +29,8 @@ Trinary IntervalDef(double inf, double sup)
 
 bool ContainsTurning(double inf, double sup, int64_t turnIdx)
 {
-	double turnLow = gammaTurnXLow[turnIdx];
-	double turnHigh = gammaTurnXHigh[turnIdx];
+	double turnLow = GammaTurnXLow[turnIdx];
+	double turnHigh = GammaTurnXHigh[turnIdx];
 	return inf < turnHigh && sup > turnLow;
 }
 
@@ -76,8 +76,8 @@ Interval gamma(const Interval& x)
 			if (inf == 0.0) infGamma = Infinity;
 			double newInf = std::min(infGamma, supGamma);
 			double newSup = std::max(infGamma, supGamma);
-			if (inf < gammaPosMinXHigh && sup > gammaPosMinXLow)
-				newInf = gammaPosMinY;
+			if (inf < GammaPosMinXHigh && sup > GammaPosMinXLow)
+				newInf = GammaPosMinY;
 
 			// Write to output
 			newInfs[writeIdx] = newInf;
@@ -87,20 +87,24 @@ Interval gamma(const Interval& x)
 		}
 		else
 		{
-			int64_t infSegment = -std::ceil(std::nextafter(inf, 0));
-			int64_t supSegment = -std::ceil(sup);
+			int64_t infSegment = 1 - std::ceil(std::nextafter(inf, 0));
+			int64_t supSegment = 1 - std::ceil(sup);
+
+			// Clamp to be nonnegative
+			infSegment = std::max(int64_t{ 0 }, infSegment);
+			supSegment = std::max(int64_t{ 0 }, supSegment);
 
 			if (infSegment == supSegment)
 			{
-				double turnXLow = gammaTurnXLow[infSegment];
-				double turnXHigh = gammaTurnXHigh[infSegment];
-				double turnY = gammaTurnY[infSegment];
+				double turnXLow = GammaTurnXLow[infSegment];
+				double turnXHigh = GammaTurnXHigh[infSegment];
+				double turnY = GammaTurnY[infSegment];
 
 				double newInf = std::min(infGamma, supGamma);
 				double newSup = std::max(infGamma, supGamma);
 				if (inf < turnXHigh && sup > turnXLow)
 				{
-					if (infSegment % 2 == 0)
+					if (infSegment % 2 == 1)
 						newSup = turnY;
 					else
 						newInf = turnY;
@@ -121,15 +125,23 @@ Interval gamma(const Interval& x)
 				// gammaTurnY[infSegment - 1]
 				// gammaTurnY[infSegment - 2]
 				double lowest = Infinity;
+
+				if (infSegment > GammaLargestSegment)
+				{
+					lowest = 0.0;
+					goto insert_pos;
+				}
+
 				if (infGamma > 0.0) lowest = infGamma;
 				if (supGamma > 0.0) lowest = std::min(lowest, supGamma);
-				if (infSegment % 2 && inf < gammaTurnXHigh[infSegment]) lowest = gammaTurnY[infSegment];
-				if (infSegment % 2 == 0 && ContainsTurning(inf, sup, infSegment - 1)) lowest = std::min(lowest, gammaTurnY[infSegment - 1]);
-				if (infSegment % 2 && ContainsTurning(inf, sup, infSegment - 2)) lowest = std::min(lowest, gammaTurnY[infSegment - 2]);
+				if (infSegment % 2 == 0 && inf < GammaTurnXHigh[infSegment]) lowest = GammaTurnY[infSegment];
+				if (infSegment % 2 == 1 && ContainsTurning(inf, sup, infSegment - 1)) lowest = std::min(lowest, GammaTurnY[infSegment - 1]);
+				if (infSegment % 2 == 0 && ContainsTurning(inf, sup, infSegment - 2)) lowest = std::min(lowest, GammaTurnY[infSegment - 2]);
 
+insert_pos:
 				newInfs[writeIdx] = lowest;
 				newSups[writeIdx] = Infinity;
-				newDef[writeIdx] = x.def[i];
+				newDef[writeIdx] = x.def[i] && intervalDef;
 				writeIdx++;
 
 				// 5 candidates for the smallest negative value:
@@ -139,15 +151,23 @@ Interval gamma(const Interval& x)
 				// gammaTurnY[infSegment - 1]
 				// gammaTurnY[infSegment - 2]
 				double highest = -Infinity;
+
+				if (infSegment > GammaLargestSegment)
+				{
+					highest = 0.0;
+					goto insert_neg;
+				}
+
 				if (infGamma < 0.0) highest = infGamma;
 				if (supGamma < 0.0) highest = std::max(highest, supGamma);
-				if (infSegment % 2 == 0 && inf < gammaTurnXHigh[infSegment]) highest = gammaTurnY[infSegment];
-				if (infSegment % 2 && ContainsTurning(inf, sup, infSegment - 1)) highest = std::max(highest, gammaTurnY[infSegment - 1]);
-				if (infSegment % 2 == 0 && ContainsTurning(inf, sup, infSegment - 2)) highest = std::max(highest, gammaTurnY[infSegment - 2]);
+				if (infSegment % 2 == 1 && inf < GammaTurnXHigh[infSegment]) highest = GammaTurnY[infSegment];
+				if (infSegment % 2 == 0 && ContainsTurning(inf, sup, infSegment - 1)) highest = std::max(highest, GammaTurnY[infSegment - 1]);
+				if (infSegment % 2 == 1 && ContainsTurning(inf, sup, infSegment - 2) && infSegment >= 2) highest = std::max(highest, GammaTurnY[infSegment - 2]);
 
+insert_neg:
 				newInfs[writeIdx] = -Infinity;
 				newSups[writeIdx] = highest;
-				newDef[writeIdx] = x.def[i];
+				newDef[writeIdx] = x.def[i] && intervalDef;
 				writeIdx++;
 			}
 		}
