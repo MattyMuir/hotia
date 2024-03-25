@@ -61,12 +61,23 @@ void ReductionTest()
 int main()
 {
 #if 0
-	hotia::Interval x{ { { -1000, 10 } } };
-	hotia::Interval res = gamma(x);
-	std::cout << std::format("{}\n", res);
+	std::uniform_real_distribution<double> dist{ -10.0, 10.0 };
+	for (;;)
+	{
+		hotia::Interval x = hotia::Random(1, dist);
+
+		hotia::Interval res1 = gamma(x);
+		hotia::Interval res2 = gamma2(x);
+		if (!hotia::EqualRepresentation(res1, res2))
+			std::cout << std::format("{}\n==========\n", x);
+	}
 #endif
 
-	hotia::Interval x{ 0.0, 2.0 };
-	hotia::Interval res = gamma2(x);
-	std::cout << std::format("{}", res);
+
+	hotia::Interval x{ -7.142808675895595, -2.8680044790186843 };
+	hotia::Interval res1 = gamma(x);
+	hotia::Interval res2 = gamma2(x);
+
+	std::cout << std::format("{}\n============\n", res1);
+	std::cout << std::format("{}\n============\n", res2);
 }
