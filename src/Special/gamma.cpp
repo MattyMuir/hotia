@@ -15,8 +15,17 @@
 
 #include "gammaturning.h"
 
+#define SINGLE_GAMMA SleefSingleGamma
+
 namespace hotia
 {
+
+double SleefSingleGamma(double x)
+{
+	__m256d p = _mm256_set1_pd(x);
+	__m256d res = Sleef_tgammad4_u10avx2(p);
+	return EXTRACT(res, 0);
+}
 
 struct GammaSimd
 {
@@ -78,10 +87,10 @@ Interval gamma(const Interval& x)
 		// Compute gamma of endpoints
 		double infGamma, supGamma;
 		if (IsPole(inf)) infGamma = (int64_t)(-inf) % 2 ? -Infinity : Infinity;
-		else infGamma = std::tgamma(inf);
+		else infGamma = SINGLE_GAMMA(inf);
 
 		if (IsPole(sup)) supGamma = (int64_t)(-sup) % 2 ? Infinity : -Infinity;
-		else supGamma = std::tgamma(sup);
+		else supGamma = SINGLE_GAMMA(sup);
 
 		Trinary intervalDef = IntervalDef(inf, sup);
 		newAllDef &= intervalDef.Inf();
@@ -341,6 +350,7 @@ Interval gamma2(const Interval& x)
 	__m256d defInfs = NOT(_mm256_or_pd(_mm256_or_pd(infPole, supPole), splitting));
 	__m256d defSups = NOT(_mm256_and_pd(infPole, _mm256_cmp_pd(x.infs, x.sups, EQUAL)));
 	auto intervalDef = PackToTrinaries(defInfs, defSups);
+	intervalDef = Trinary::AndArray(intervalDef, x.def);
 	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
 	bool newAllCont = x.allCont && SIZED_NONE(splitting, x.intNum);
 

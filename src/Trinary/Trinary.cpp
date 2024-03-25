@@ -1,6 +1,7 @@
 #include "../Trinary/Trinary.h"
 
 #include <cassert>
+#include <bit>
 
 Trinary::Trinary() {}
 
@@ -57,6 +58,14 @@ Trinary Trinary::AndOr(Trinary a, Trinary b)
 {
 	TrinaryImpl newState = (TrinaryImpl)(((a.state & b.state) & INFMASK) | ((a.state | b.state) & SUPMASK));
 	return newState;
+}
+
+std::array<Trinary, 4> Trinary::AndArray(const std::array<Trinary, 4>& a, const std::array<Trinary, 4>& b)
+{
+	uint32_t aPunn = std::bit_cast<uint32_t>(a);
+	uint32_t bPunn = std::bit_cast<uint32_t>(b);
+	uint32_t anded = aPunn & bPunn;
+	return std::bit_cast<std::array<Trinary, 4>>(anded);
 }
 
 Trinary& Trinary::operator|=(Trinary other)

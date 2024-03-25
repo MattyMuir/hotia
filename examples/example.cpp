@@ -73,8 +73,19 @@ int main()
 	}
 #endif
 
+	/*
+	
+	d: false c: true
+	[-8.657232334281618, -8.172662614756684] d:TF
 
-	hotia::Interval x{ -7.142808675895595, -2.8680044790186843 };
+	*/
+	/*
+	__m256d infs = _mm256_setr_pd(-8.657232334281618, 0, 0, 0);
+	__m256d sups = _mm256_setr_pd(-8.172662614756684, 0, 0, 0);
+	hotia::Interval x{ infs, sups, 1, { TF, F, F, F }, false, true };
+	*/
+	hotia::Interval x{ -1.6119284154581315, 0.829328412391499 };
+
 	hotia::Interval res1 = gamma(x);
 	hotia::Interval res2 = gamma2(x);
 
