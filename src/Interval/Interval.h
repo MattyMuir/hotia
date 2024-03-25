@@ -98,6 +98,7 @@ protected:
 	friend Interval PerfectRound(__m256d infs, size_t num, __m256d dels, uint32_t def, bool allDef, bool allCont);
 	template <typename RoundOp> friend Interval DoRound(const Interval& x);
 	friend Interval gamma(const Interval& x);
+	friend Interval gamma2(const Interval& x); // TODO remove
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);

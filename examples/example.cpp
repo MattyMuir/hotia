@@ -66,7 +66,7 @@ int main()
 	std::cout << std::format("{}\n", res);
 #endif
 
-	hotia::Interval x{ -191.5, -190.5 };
-	hotia::Interval res = gamma(x);
+	hotia::Interval x{ 0.0, 2.0 };
+	hotia::Interval res = gamma2(x);
 	std::cout << std::format("{}", res);
 }

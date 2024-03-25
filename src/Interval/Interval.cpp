@@ -165,7 +165,7 @@ Trinary Interval::Def() const
 
 void Interval::VerifyState() const
 {
-	uint32_t containerMask = (1 << intNum) - 1;
+	[[maybe_unused]] uint32_t containerMask = (1 << intNum) - 1;
 
 	// intNum is valid
 	assert(intNum <= 4);
@@ -176,7 +176,7 @@ void Interval::VerifyState() const
 	assert((_mm256_movemask_pd(notNan) & containerMask) == containerMask);
 
 	// infs <= sups
-	__m256d ordered = _mm256_cmp_pd(infs, sups, LESS_EQUAL);
+	[[maybe_unused]] __m256d ordered = _mm256_cmp_pd(infs, sups, LESS_EQUAL);
 	assert((_mm256_movemask_pd(ordered) & containerMask) == containerMask);
 
 	for (size_t i = 0; i < intNum; i++)
