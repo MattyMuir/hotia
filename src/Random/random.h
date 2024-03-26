@@ -30,7 +30,7 @@ Interval Random(size_t num, DistType dist)
 	ret.sups = _mm256_max_pd(a, b);
 	ret.intNum = num;
 	ret.allDef = gen() & 1;
-	ret.allCont = gen() & 1;
+	ret.allCont = (num < 2) && (gen() & 1);
 
 	for (size_t i = 0; i < num; i++)
 	{

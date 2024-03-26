@@ -318,6 +318,12 @@ __m256d Max5(__m256d x0, __m256d x1, __m256d x2, __m256d x3, __m256d x4)
 	return maxs;
 }
 
+__m256d ClampAboveTwo(__m256d p)
+{
+	__m256d two = _mm256_set1_pd(2.0);
+	return _mm256_max_pd(p, two);
+}
+
 Interval gamma2(const Interval& x)
 {
 	HANDLE_EMPTY(x);
@@ -379,6 +385,9 @@ Interval gamma2(const Interval& x)
 	__m256d splitNegSups, splitPosInfs;
 	if (SIZED_ANY(splitting, x.intNum))
 	{
+		// Clamp segments over two before loading from memory
+		infSegments = ClampAboveTwo(infSegments);
+
 		// Load all turning points
 		__m256d turnX, turnY;
 		__m256d turnXm1, turnYm1;

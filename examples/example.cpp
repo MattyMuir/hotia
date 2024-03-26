@@ -60,11 +60,11 @@ void ReductionTest()
 
 int main()
 {
-#if 0
+#if 1
 	std::uniform_real_distribution<double> dist{ -10.0, 10.0 };
 	for (;;)
 	{
-		hotia::Interval x = hotia::Random(1, dist);
+		hotia::Interval x = hotia::Random(4, dist);
 
 		hotia::Interval res1 = gamma(x);
 		hotia::Interval res2 = gamma2(x);
@@ -75,16 +75,14 @@ int main()
 
 	/*
 	
-	d: false c: true
-	[-8.657232334281618, -8.172662614756684] d:TF
+	d: true c: true
+	[0.7643811376882992, 1.289202187874301] d:TF
+	[-7.176511369042526, -5.435280708168359] d:F
 
 	*/
-	/*
-	__m256d infs = _mm256_setr_pd(-8.657232334281618, 0, 0, 0);
-	__m256d sups = _mm256_setr_pd(-8.172662614756684, 0, 0, 0);
-	hotia::Interval x{ infs, sups, 1, { TF, F, F, F }, false, true };
-	*/
-	hotia::Interval x{ -0.005231428490850565, 1.692773970499728 };
+	__m256d infs = _mm256_setr_pd(0.7643811376882992, -7.176511369042526, 0, 0);
+	__m256d sups = _mm256_setr_pd(1.289202187874301, -5.435280708168359, 0, 0);
+	hotia::Interval x{ infs, sups, 2, { TF, F, F, F }, false, true };
 
 	hotia::Interval res1 = gamma(x);
 	hotia::Interval res2 = gamma2(x);
