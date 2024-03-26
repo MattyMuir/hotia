@@ -7,20 +7,20 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 20'000;
+	static constexpr size_t Iter = 5'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ -1, 1 };
+	std::uniform_real_distribution<double> dist{ -10, 10 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::Random(4, dist));
+		data.push_back(hotia::Random(1, dist));
 
 	// Test
 	TIMER(t);
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			hotia::Interval c = floor(data[i]);
+			hotia::Interval c = gamma2(data[i]);
 	}
 	STOP_LOG(t);
 }
@@ -60,33 +60,5 @@ void ReductionTest()
 
 int main()
 {
-#if 1
-	std::uniform_real_distribution<double> dist{ -10.0, 10.0 };
-	for (;;)
-	{
-		hotia::Interval x = hotia::Random(4, dist);
-
-		hotia::Interval res1 = gamma(x);
-		hotia::Interval res2 = gamma2(x);
-		if (!hotia::EqualRepresentation(res1, res2))
-			std::cout << std::format("{}\n==========\n", x);
-	}
-#endif
-
-	/*
-	
-	d: true c: true
-	[0.7643811376882992, 1.289202187874301] d:TF
-	[-7.176511369042526, -5.435280708168359] d:F
-
-	*/
-	__m256d infs = _mm256_setr_pd(0.7643811376882992, -7.176511369042526, 0, 0);
-	__m256d sups = _mm256_setr_pd(1.289202187874301, -5.435280708168359, 0, 0);
-	hotia::Interval x{ infs, sups, 2, { TF, F, F, F }, false, true };
-
-	hotia::Interval res1 = gamma(x);
-	hotia::Interval res2 = gamma2(x);
-
-	std::cout << std::format("{}\n============\n", res1);
-	std::cout << std::format("{}\n============\n", res2);
+	SpeedTest();
 }

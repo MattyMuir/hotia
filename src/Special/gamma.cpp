@@ -15,7 +15,7 @@
 
 #include "gammaturning.h"
 
-#define SINGLE_GAMMA SleefSingleGamma
+#define SINGLE_GAMMA std::tgamma
 
 namespace hotia
 {
@@ -368,6 +368,10 @@ Interval gamma2(const Interval& x)
 		noSplitInfs = _mm256_min_pd(infGamma, supGamma);
 		noSplitSups = _mm256_max_pd(infGamma, supGamma);
 
+		// Nudging
+		noSplitInfs = Prev(noSplitInfs);
+		noSplitSups = Next(noSplitSups);
+
 		// Load turning points from LUT
 		__m256d turnX, turnY;
 		LoadTurning<0>(turnX, turnY, infSegments, x.intNum);
@@ -402,8 +406,8 @@ Interval gamma2(const Interval& x)
 		__m256d negInfinity = _mm256_set1_pd(-Infinity);
 
 		// Candidate values
-		__m256d candidate1 = KeepIf<false>(infGamma, negInfinity);
-		__m256d candidate2 = KeepIf<false>(supGamma, negInfinity);
+		__m256d candidate1 = Next(KeepIf<false>(infGamma, negInfinity));
+		__m256d candidate2 = Next(KeepIf<false>(supGamma, negInfinity));
 		__m256d candidate3 = KeepValidTurning<false>(turnX, turnY, x.infs, x.sups, negInfinity);
 		__m256d candidate4 = KeepValidTurning<false>(turnXm1, turnYm1, x.infs, x.sups, negInfinity);
 		__m256d candidate5 = KeepValidTurning<false>(turnXm2, turnYm2, x.infs, x.sups, negInfinity);
@@ -414,8 +418,8 @@ Interval gamma2(const Interval& x)
 		__m256d posInfinity = _mm256_set1_pd(Infinity);
 
 		// Candidate values
-		candidate1 = KeepIf<true>(infGamma, posInfinity);
-		candidate2 = KeepIf<true>(supGamma, posInfinity);
+		candidate1 = Prev(KeepIf<true>(infGamma, posInfinity));
+		candidate2 = Prev(KeepIf<true>(supGamma, posInfinity));
 		candidate3 = KeepValidTurning<true>(turnX, turnY, x.infs, x.sups, posInfinity);
 		candidate4 = KeepValidTurning<true>(turnXm1, turnYm1, x.infs, x.sups, posInfinity);
 		candidate5 = KeepValidTurning<true>(turnXm2, turnYm2, x.infs, x.sups, posInfinity);

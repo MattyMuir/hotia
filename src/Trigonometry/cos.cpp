@@ -68,14 +68,14 @@ Interval cos(const Interval& x)
 	topSups = _mm256_andnot_si256(sameQuad, topSups);
 	topSups = _mm256_or_si256(topSups, spanning);
 
-	// Nudge coses
-	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	infCos = MulPrev<nudgeFactor>(infCos);
-	supCos = MulNext<nudgeFactor>(supCos);
-
 	// Blend into newInfs and newSups
 	__m256d newInfs = _mm256_min_pd(infCos, supCos);
 	__m256d newSups = _mm256_max_pd(infCos, supCos);
+
+	// Nudging
+	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
+	newInfs = MulPrev<nudgeFactor>(newInfs);
+	newSups = MulNext<nudgeFactor>(newSups);
 
 	newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-1.0), INT_TO_DBL(bottomInf));
 	newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(1.0), INT_TO_DBL(topSups));
