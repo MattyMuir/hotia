@@ -84,7 +84,7 @@ int main()
 	__m256d sups = _mm256_setr_pd(-8.172662614756684, 0, 0, 0);
 	hotia::Interval x{ infs, sups, 1, { TF, F, F, F }, false, true };
 	*/
-	hotia::Interval x{ -1.6119284154581315, 0.829328412391499 };
+	hotia::Interval x{ -0.005231428490850565, 1.692773970499728 };
 
 	hotia::Interval res1 = gamma(x);
 	hotia::Interval res2 = gamma2(x);

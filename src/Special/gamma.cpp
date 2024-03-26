@@ -162,7 +162,7 @@ Interval gamma(const Interval& x)
 
 				if (infGamma > 0.0) lowest = infGamma;
 				if (supGamma > 0.0) lowest = std::min(lowest, supGamma);
-				if (infSegment % 2 == 0 && inf < GammaTurnXHigh[infSegment]) lowest = GammaTurnY[infSegment];
+				if (infSegment % 2 == 0 && inf < GammaTurnXHigh[infSegment]) lowest = std::min(lowest, GammaTurnY[infSegment]);
 				if (infSegment % 2 == 1 && ContainsTurning(inf, sup, infSegment - 1)) lowest = std::min(lowest, GammaTurnY[infSegment - 1]);
 				if (infSegment % 2 == 0 && ContainsTurning(inf, sup, infSegment - 2)) lowest = std::min(lowest, GammaTurnY[infSegment - 2]);
 
@@ -188,7 +188,7 @@ insert_pos:
 
 				if (infGamma < 0.0) highest = infGamma;
 				if (supGamma < 0.0) highest = std::max(highest, supGamma);
-				if (infSegment % 2 == 1 && inf < GammaTurnXHigh[infSegment]) highest = GammaTurnY[infSegment];
+				if (infSegment % 2 == 1 && inf < GammaTurnXHigh[infSegment]) highest = std::max(highest, GammaTurnY[infSegment]);
 				if (infSegment % 2 == 0 && ContainsTurning(inf, sup, infSegment - 1)) highest = std::max(highest, GammaTurnY[infSegment - 1]);
 				if (infSegment % 2 == 1 && ContainsTurning(inf, sup, infSegment - 2) && infSegment >= 2) highest = std::max(highest, GammaTurnY[infSegment - 2]);
 
