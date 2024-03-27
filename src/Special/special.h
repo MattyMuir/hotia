@@ -5,3 +5,4 @@
 #include "ceil.h"
 #include "round.h"
 #include "gamma.h"
+#include "factorial.h"

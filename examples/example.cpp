@@ -21,7 +21,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			hotia::Interval c = gamma2(data[i]);
+			hotia::Interval c = gamma(data[i]);
 	}
 	STOP_LOG(t);
 }
@@ -59,19 +59,13 @@ void ReductionTest()
 
 int main()
 {
-	/*
 	hotia::Interval x{ -143.9, -143.1 };
 	hotia::Interval y{ 1, 2 };
 
 	hotia::Interval t1 = exp((0.5 - x) * log(1 - x));
 	hotia::Interval t2 = exp(x + 1.0 / (12 * (1 - x)) - 1.0);
-	hotia::Interval t3 = gamma2(x);
+	hotia::Interval t3 = gamma(x);
 
 	hotia::Interval res = y - t3 * t2 * t1;
 	std::cout << std::format("{}", res);
-	*/
-
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	__m256d x = _mm256_setr_pd(-Infinity, 0, 0, 0);
-	__m256d res = hotia::Next(x);
 }

@@ -36,7 +36,8 @@ void Trinary::ClearInf()
 
 void Trinary::VerifyState() const
 {
-	assert(state == F || state == TF || state == T);
+	[[maybe_unused]] bool stateIsValid = (state == F || state == TF || state == T);
+	assert(stateIsValid);
 }
 
 bool Trinary::operator==(Trinary other) const
