@@ -4,6 +4,7 @@
 
 #include "../Utility/macros.h"
 #include "../Utility/extract.h"
+#include "../Utility/nudge.h"
 
 namespace hotia
 {
@@ -165,22 +166,25 @@ Trinary Interval::Def() const
 
 void Interval::VerifyState() const
 {
-	[[maybe_unused]] uint32_t containerMask = (1 << intNum) - 1;
-
 	// intNum is valid
 	assert(intNum <= 4);
 
 	// No NaNs
-	__m256d notNan = _mm256_cmp_pd(infs, infs, EQUAL);
-	notNan = _mm256_and_pd(notNan, _mm256_cmp_pd(sups, sups, EQUAL));
-	assert((_mm256_movemask_pd(notNan) & containerMask) == containerMask);
+	[[maybe_unused]] __m256d isNan = IsNaN(infs);
+	isNan = _mm256_or_pd(isNan, IsNaN(sups));
+	assert(SIZED_NONE(isNan, intNum));
 
 	// infs <= sups
 	[[maybe_unused]] __m256d ordered = _mm256_cmp_pd(infs, sups, LESS_EQUAL);
-	assert((_mm256_movemask_pd(ordered) & containerMask) == containerMask);
+	assert(SIZED_ALL(ordered, intNum));
 
-	for (size_t i = 0; i < intNum; i++)
-		def[i].VerifyState();
+	// No infinity point intervals
+	__m256d isInfinity = IsInfinity(infs);
+	isInfinity = _mm256_or_pd(isInfinity, IsNegInfinity(sups));
+	assert(SIZED_NONE(isInfinity, intNum));
+
+	// Verify state of all trinaries
+	for (size_t i = 0; i < intNum; i++) def[i].VerifyState();
 }
 
 Interval::Interval()

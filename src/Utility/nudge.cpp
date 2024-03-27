@@ -34,6 +34,12 @@ __m256d IsInfinity(__m256d x)
     return _mm256_cmp_pd(x, _mm256_set1_pd(Infinity), EQUAL);
 }
 
+__m256d IsNegInfinity(__m256d x)
+{
+    static constexpr double Infinity = std::numeric_limits<double>::infinity();
+    return _mm256_cmp_pd(x, _mm256_set1_pd(-Infinity), EQUAL);
+}
+
 __m256d IsNaN(__m256d x)
 {
     return _mm256_cmp_pd(x, x, UNORDERED);
@@ -43,9 +49,10 @@ __m256d Next(__m256d x)
 {
     __m256i one = _mm256_set1_epi64x(1);
 
-    __m256d neg = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
-    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(neg));
-    incr = _mm256_and_si256(incr, DBL_TO_INT(IsFinite(x)));
+    // Prepare increment
+    __m256d isNegative = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isNegative));
+    incr = _mm256_andnot_si256(DBL_TO_INT(IsInfinity(x)), incr);
 
     // Sign flip for -0.0
     __m256i negZero = _mm256_set1_epi64x(0x8000'0000'0000'0000);
@@ -53,24 +60,25 @@ __m256d Next(__m256d x)
     __m256i signFlip = _mm256_slli_epi64(isNegZero, 63);
     x = _mm256_xor_pd(x, INT_TO_DBL(signFlip));
 
-    return _mm256_castsi256_pd(_mm256_add_epi64(_mm256_castpd_si256(x), incr));
+    return INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
 }
 
 __m256d Prev(__m256d x)
 {
-    __m256i zero = _mm256_setzero_si256();
     __m256i one = _mm256_set1_epi64x(1);
 
-    __m256d pos = _mm256_cmp_pd(x, INT_TO_DBL(zero), GREATER);
-    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(pos));
-    incr = _mm256_and_si256(incr, DBL_TO_INT(IsFinite(x)));
+    // Prepare increment
+    __m256d isPositive = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isPositive));
+    incr = _mm256_andnot_si256(DBL_TO_INT(IsNegInfinity(x)), incr);
 
     // Sign flip for 0.0
+    __m256i zero = _mm256_setzero_si256();
     __m256i isZero = _mm256_cmpeq_epi64(DBL_TO_INT(x), zero);
     __m256i signFlip = _mm256_slli_epi64(isZero, 63);
     x = _mm256_xor_pd(x, INT_TO_DBL(signFlip));
 
-    return _mm256_castsi256_pd(_mm256_add_epi64(_mm256_castpd_si256(x), incr));
+    return INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
 }
 
 __m256d BigNext(__m256d x)

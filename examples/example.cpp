@@ -3,6 +3,7 @@
 #include "../src/Reduction/reduction.h"
 #include "../src/Testing/ReductionSet.h"
 #include "../src/Testing/naivereduce.h"
+#include "../src/Utility/nudge.h"
 
 void SpeedTest()
 {
@@ -27,8 +28,6 @@ void SpeedTest()
 
 void ReductionTest()
 {
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-
 	std::cout << "Checking...!\n";
 	for (;;)
 	{
@@ -60,20 +59,19 @@ void ReductionTest()
 
 int main()
 {
+	/*
+	hotia::Interval x{ -143.9, -143.1 };
+	hotia::Interval y{ 1, 2 };
+
+	hotia::Interval t1 = exp((0.5 - x) * log(1 - x));
+	hotia::Interval t2 = exp(x + 1.0 / (12 * (1 - x)) - 1.0);
+	hotia::Interval t3 = gamma2(x);
+
+	hotia::Interval res = y - t3 * t2 * t1;
+	std::cout << std::format("{}", res);
+	*/
+
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-
-#if 1
-	std::vector<hotia::Interval> intervals;
-	intervals.emplace_back(-Infinity, -Infinity);
-	intervals.emplace_back(-Infinity, -10.5);
-	intervals.emplace_back(-Infinity, Infinity);
-	intervals.emplace_back(-10.5, Infinity);
-	intervals.emplace_back(Infinity, Infinity);
-
-	for (const hotia::Interval& x : intervals)
-	{
-		std::cout << std::format("{}\n---\n", x);
-		std::cout << std::format("{}\n\n=========================\n\n", gamma2(x));
-	}
-#endif
+	__m256d x = _mm256_setr_pd(-Infinity, 0, 0, 0);
+	__m256d res = hotia::Next(x);
 }
