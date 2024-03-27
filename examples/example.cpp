@@ -60,24 +60,20 @@ void ReductionTest()
 
 int main()
 {
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+
 #if 1
-	std::uniform_real_distribution<double> dist{ -200.0, 10.0 };
-	for (;;)
+	std::vector<hotia::Interval> intervals;
+	intervals.emplace_back(-Infinity, -Infinity);
+	intervals.emplace_back(-Infinity, -10.5);
+	intervals.emplace_back(-Infinity, Infinity);
+	intervals.emplace_back(-10.5, Infinity);
+	intervals.emplace_back(Infinity, Infinity);
+
+	for (const hotia::Interval& x : intervals)
 	{
-		hotia::Interval x = hotia::Random(1, dist);
-
-		hotia::Interval res1 = gamma(x);
-		hotia::Interval res2 = gamma2(x);
-
-		if (!hotia::EqualRepresentation(res1, res2))
-			std::cout << std::format("{}\n=======\n", x);
+		std::cout << std::format("{}\n---\n", x);
+		std::cout << std::format("{}\n\n=========================\n\n", gamma2(x));
 	}
 #endif
-
-	hotia::Interval x{ -177.07003330835474, -102.16054723364279 };
-	hotia::Interval res1 = gamma(x);
-	hotia::Interval res2 = gamma2(x);
-	std::cout << std::format("{}\n", res1);
-	std::cout << "=============\n";
-	std::cout << std::format("{}\n", res2);
 }

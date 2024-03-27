@@ -16,8 +16,8 @@
 #include "gammaturning.h"
 
 #define SINGLE_GAMMA SleefSingleGamma
-#define GAMMA_NEXT
-#define GAMMA_PREV
+#define GAMMA_NEXT Next
+#define GAMMA_PREV Prev
 
 namespace hotia
 {
@@ -248,7 +248,11 @@ void LoadTurning(__m256d& turnX, __m256d& turnY, __m256d infSegments, size_t num
 __m256d IsPole(__m256d x)
 {
 	__m256d rounded = _mm256_ceil_pd(x);
-	__m256d isInteger = _mm256_cmp_pd(x, rounded, EQUAL);
+
+	// I subtract and compare with zero to give false for Infinity
+	__m256d del = _mm256_sub_pd(x, rounded);
+	__m256d isInteger = _mm256_cmp_pd(del, _mm256_setzero_pd(), EQUAL);
+
 	__m256d isNegative = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS_EQUAL);
 	return _mm256_and_pd(isInteger, isNegative);
 }
@@ -364,6 +368,9 @@ Interval gamma2(const Interval& x)
 
 	// Find splitting intervals
 	__m256d splitting = _mm256_cmp_pd(infSegments, supSegments, NOT_EQUAL);
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	__m256d infNegInfinity = _mm256_cmp_pd(infSegments, _mm256_set1_pd(Infinity), EQUAL);
+	splitting = _mm256_or_pd(splitting, infNegInfinity);
 
 	// Determine properties
 	__m256d defInfs = NOT(_mm256_or_pd(_mm256_or_pd(infPole, supPole), splitting));
@@ -447,7 +454,6 @@ Interval gamma2(const Interval& x)
 	double newInfsMem[8], newSupsMem[8];
 
 	// Blend non split intervals with first half of split intervals
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 	__m256d negInfinity = _mm256_set1_pd(-Infinity);
 	__m256d firstNewInfs = _mm256_blendv_pd(noSplitInfs, negInfinity, splitting);
 	__m256d firstNewSups = _mm256_blendv_pd(noSplitSups, splitNegSups, splitting);
