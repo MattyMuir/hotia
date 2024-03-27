@@ -60,5 +60,24 @@ void ReductionTest()
 
 int main()
 {
-	SpeedTest();
+#if 1
+	std::uniform_real_distribution<double> dist{ -200.0, 10.0 };
+	for (;;)
+	{
+		hotia::Interval x = hotia::Random(1, dist);
+
+		hotia::Interval res1 = gamma(x);
+		hotia::Interval res2 = gamma2(x);
+
+		if (!hotia::EqualRepresentation(res1, res2))
+			std::cout << std::format("{}\n=======\n", x);
+	}
+#endif
+
+	hotia::Interval x{ -177.07003330835474, -102.16054723364279 };
+	hotia::Interval res1 = gamma(x);
+	hotia::Interval res2 = gamma2(x);
+	std::cout << std::format("{}\n", res1);
+	std::cout << "=============\n";
+	std::cout << std::format("{}\n", res2);
 }

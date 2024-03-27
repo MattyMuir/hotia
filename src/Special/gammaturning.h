@@ -186,6 +186,7 @@ static constexpr double GammaTurnXLow[] = {
     -174.82610117945447,
     -175.82625662664478,
     -176.82641094697672,
+    0.0
 };
 
 static constexpr double GammaTurnXHigh[] = {
@@ -367,6 +368,7 @@ static constexpr double GammaTurnXHigh[] = {
     -174.82610117945444,
     -175.82625662664475,
     -176.8264109469767,
+    0.0
 };
 
 static constexpr double GammaTurnY[] = {
@@ -548,6 +550,7 @@ static constexpr double GammaTurnY[] = {
     -1.320766e-317,
     7.5113e-320,
     -4.2e-322,
+    0.0
 };
 
 static constexpr int64_t GammaLargestSegment = sizeof(GammaTurnY) / sizeof(GammaTurnY[0]) - 1;

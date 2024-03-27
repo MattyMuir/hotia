@@ -15,7 +15,9 @@
 
 #include "gammaturning.h"
 
-#define SINGLE_GAMMA std::tgamma
+#define SINGLE_GAMMA SleefSingleGamma
+#define GAMMA_NEXT
+#define GAMMA_PREV
 
 namespace hotia
 {
@@ -123,7 +125,7 @@ Interval gamma(const Interval& x)
 			{
 				double newInf = std::min(infGamma, supGamma);
 				double newSup = std::max(infGamma, supGamma);
-				if (infSegment > GammaLargestSegment)
+				if (infSegment >= GammaLargestSegment)
 				{
 					if (infSegment % 2 == 1)
 						newSup = 0.0;
@@ -146,6 +148,8 @@ Interval gamma(const Interval& x)
 			}
 			else // Splitting interval
 			{
+				newAllCont = false;
+
 				// 5 candidates for the smallest positive value:
 				// gamma(inf)
 				// gamma(sup)
@@ -154,7 +158,7 @@ Interval gamma(const Interval& x)
 				// gammaTurnY[infSegment - 2]
 				double lowest = Infinity;
 
-				if (infSegment > GammaLargestSegment)
+				if (infSegment >= GammaLargestSegment)
 				{
 					lowest = 0.0;
 					goto insert_pos;
@@ -180,7 +184,7 @@ insert_pos:
 				// gammaTurnY[infSegment - 2]
 				double highest = -Infinity;
 
-				if (infSegment > GammaLargestSegment)
+				if (infSegment >= GammaLargestSegment)
 				{
 					highest = 0.0;
 					goto insert_neg;
@@ -215,8 +219,6 @@ insert_neg:
 static inline __m256d ClampSegments(__m256d seg)
 {
 	seg = _mm256_max_pd(seg, _mm256_setzero_pd());
-	__m256d largestSeg = _mm256_set1_pd((double)GammaLargestSegment);
-	seg = _mm256_min_pd(seg, largestSeg);
 	return seg;
 }
 
@@ -290,10 +292,17 @@ __m256d KeepIf(__m256d a, __m256d replace)
 	return _mm256_blendv_pd(replace, a, criteria);
 }
 
-template <bool IsPos>
+template <bool IsPos, bool OutOfRangeCheck = false>
 __m256d KeepValidTurning(__m256d turnX, __m256d turnY, __m256d infs, __m256d sups, __m256d replace)
 {
 	__m256d hasTurn = ContainsPoint(infs, sups, turnX);
+	if constexpr (OutOfRangeCheck)
+	{
+		static constexpr double rangeEnd = 1 - ((double)GammaLargestSegment);
+		__m256d rangeEndPack = _mm256_set1_pd(rangeEnd);
+		__m256d outOfRange = _mm256_cmp_pd(infs, rangeEndPack, LESS);
+		hasTurn = _mm256_or_pd(hasTurn, outOfRange);
+	}
 	static constexpr int CompOp = IsPos ? GREATER_EQUAL : LESS_EQUAL;
 	__m256d correctSign = _mm256_cmp_pd(turnY, _mm256_setzero_pd(), CompOp);
 	__m256d keep = _mm256_and_pd(hasTurn, correctSign);
@@ -318,10 +327,14 @@ __m256d Max5(__m256d x0, __m256d x1, __m256d x2, __m256d x3, __m256d x4)
 	return maxs;
 }
 
-__m256d ClampAboveTwo(__m256d p)
+__m256d ClampInsideLUT(__m256d p)
 {
 	__m256d two = _mm256_set1_pd(2.0);
-	return _mm256_max_pd(p, two);
+	__m256d largestSeg = _mm256_set1_pd((double)GammaLargestSegment);
+
+	__m256d clamped = _mm256_max_pd(p, two);
+	clamped = _mm256_min_pd(clamped, largestSeg);
+	return clamped;
 }
 
 Interval gamma2(const Interval& x)
@@ -337,7 +350,7 @@ Interval gamma2(const Interval& x)
 	__m256d infSegments = _mm256_sub_pd(one, _mm256_ceil_pd(Next(x.infs)));
 	__m256d supSegments = _mm256_sub_pd(one, _mm256_ceil_pd(x.sups));
 
-	// Clamp segments into range [0, GammaLargestSegment]
+	// Clamp segments into range [0, Infinity]
 	infSegments = ClampSegments(infSegments);
 	supSegments = ClampSegments(supSegments);
 
@@ -369,8 +382,8 @@ Interval gamma2(const Interval& x)
 		noSplitSups = _mm256_max_pd(infGamma, supGamma);
 
 		// Nudging
-		noSplitInfs = Prev(noSplitInfs);
-		noSplitSups = Next(noSplitSups);
+		noSplitInfs = GAMMA_PREV(noSplitInfs);
+		noSplitSups = GAMMA_NEXT(noSplitSups);
 
 		// Load turning points from LUT
 		__m256d turnX, turnY;
@@ -378,6 +391,10 @@ Interval gamma2(const Interval& x)
 
 		// Blend in turning points
 		__m256d hasTurning = ContainsPoint(x.infs, x.sups, turnX);
+		__m256d rangeEnd = _mm256_set1_pd((double)GammaLargestSegment);
+		__m256d outOfRange = _mm256_cmp_pd(infSegments, rangeEnd, EQUAL);
+		hasTurning = _mm256_or_pd(hasTurning, outOfRange);
+
 		__m256d hasNegTurning = _mm256_and_pd(infParity, hasTurning);
 		__m256d hasPosTurning = _mm256_andnot_pd(infParity, hasTurning);
 
@@ -390,7 +407,7 @@ Interval gamma2(const Interval& x)
 	if (SIZED_ANY(splitting, x.intNum))
 	{
 		// Clamp segments over two before loading from memory
-		infSegments = ClampAboveTwo(infSegments);
+		infSegments = ClampInsideLUT(infSegments);
 
 		// Load all turning points
 		__m256d turnX, turnY;
@@ -406,9 +423,9 @@ Interval gamma2(const Interval& x)
 		__m256d negInfinity = _mm256_set1_pd(-Infinity);
 
 		// Candidate values
-		__m256d candidate1 = Next(KeepIf<false>(infGamma, negInfinity));
-		__m256d candidate2 = Next(KeepIf<false>(supGamma, negInfinity));
-		__m256d candidate3 = KeepValidTurning<false>(turnX, turnY, x.infs, x.sups, negInfinity);
+		__m256d candidate1 = GAMMA_NEXT(KeepIf<false>(infGamma, negInfinity));
+		__m256d candidate2 = GAMMA_NEXT(KeepIf<false>(supGamma, negInfinity));
+		__m256d candidate3 = KeepValidTurning<false, true>(turnX, turnY, x.infs, x.sups, negInfinity);
 		__m256d candidate4 = KeepValidTurning<false>(turnXm1, turnYm1, x.infs, x.sups, negInfinity);
 		__m256d candidate5 = KeepValidTurning<false>(turnXm2, turnYm2, x.infs, x.sups, negInfinity);
 		splitNegSups = Max5(candidate1, candidate2, candidate3, candidate4, candidate5);
@@ -418,9 +435,9 @@ Interval gamma2(const Interval& x)
 		__m256d posInfinity = _mm256_set1_pd(Infinity);
 
 		// Candidate values
-		candidate1 = Prev(KeepIf<true>(infGamma, posInfinity));
-		candidate2 = Prev(KeepIf<true>(supGamma, posInfinity));
-		candidate3 = KeepValidTurning<true>(turnX, turnY, x.infs, x.sups, posInfinity);
+		candidate1 = GAMMA_PREV(KeepIf<true>(infGamma, posInfinity));
+		candidate2 = GAMMA_PREV(KeepIf<true>(supGamma, posInfinity));
+		candidate3 = KeepValidTurning<true, true>(turnX, turnY, x.infs, x.sups, posInfinity);
 		candidate4 = KeepValidTurning<true>(turnXm1, turnYm1, x.infs, x.sups, posInfinity);
 		candidate5 = KeepValidTurning<true>(turnXm2, turnYm2, x.infs, x.sups, posInfinity);
 		splitPosInfs = Min5(candidate1, candidate2, candidate3, candidate4, candidate5);
