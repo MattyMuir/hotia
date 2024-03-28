@@ -123,12 +123,13 @@ __m256d KeepValidTurning(__m256d turnX, __m256d turnY, __m256d infs, __m256d sup
 	return _mm256_blendv_pd(replace, turnY, keep);
 }
 
-__m256d Min5(__m256d x0, __m256d x1, __m256d x2, __m256d x3, __m256d x4)
+__m256d Min6(__m256d x0, __m256d x1, __m256d x2, __m256d x3, __m256d x4, __m256d x5)
 {
 	__m256d mins = _mm256_min_pd(x0, x1);
 	mins = _mm256_min_pd(mins, x2);
 	mins = _mm256_min_pd(mins, x3);
 	mins = _mm256_min_pd(mins, x4);
+	mins = _mm256_min_pd(mins, x5);
 	return mins;
 }
 
@@ -257,7 +258,11 @@ Interval gamma(const Interval& x)
 		candidate3 = KeepValidTurning<true, true>(turnX, turnY, x.infs, x.sups, posInfinity);
 		candidate4 = KeepValidTurning<true>(turnXm1, turnYm1, x.infs, x.sups, posInfinity);
 		candidate5 = KeepValidTurning<true>(turnXm2, turnYm2, x.infs, x.sups, posInfinity);
-		splitPosInfs = Min5(candidate1, candidate2, candidate3, candidate4, candidate5);
+
+		__m256d posTurnX = _mm256_set1_pd(GammaPosMinXLow);
+		__m256d posTurnY = _mm256_set1_pd(GammaPosMinY);
+		__m256d candidate6 = KeepValidTurning<true>(posTurnX, posTurnY, x.infs, x.sups, posInfinity);
+		splitPosInfs = Min6(candidate1, candidate2, candidate3, candidate4, candidate5, candidate6);
 	}
 
 	// Prepare return arrays
