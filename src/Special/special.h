@@ -6,3 +6,5 @@
 #include "round.h"
 #include "gamma.h"
 #include "factorial.h"
+#include "min.h"
+#include "max.h"

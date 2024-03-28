@@ -81,13 +81,8 @@ Interval operator+(const Interval& a, const Interval& b)
 
 	size_t idx = 0;
 	for (size_t aIdx = 0; aIdx < a.intNum; aIdx++)
-	{
 		for (size_t bIdx = 0; bIdx < b.intNum; bIdx++)
-		{
-			newDef[idx] = a.def[aIdx] && b.def[bIdx];
-			idx++;
-		}
-	}
+			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
 	// Reduction
 	return Reduce(infs.data(), sups.data(), newDef.data(), allDef, allCont, a.intNum * b.intNum);
@@ -116,13 +111,8 @@ Interval operator-(const Interval& a, const Interval& b)
 
 	size_t idx = 0;
 	for (size_t aIdx = 0; aIdx < a.intNum; aIdx++)
-	{
 		for (size_t bIdx = 0; bIdx < b.intNum; bIdx++)
-		{
-			newDef[idx] = a.def[aIdx] && b.def[bIdx];
-			idx++;
-		}
-	}
+			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
 	// Reduction
 	return Reduce(infs.data(), sups.data(), newDef.data(), allDef, allCont, a.intNum * b.intNum);
