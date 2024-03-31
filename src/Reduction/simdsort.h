@@ -15,7 +15,12 @@ void Sort6(__m256d* out, const __m256d* arr);
 void Sort7(__m256d* out, const __m256d* arr);
 void Sort8(__m256d* out, const __m256d* arr);
 void Sort9(__m256d* out, const __m256d* arr);
+void Sort10(__m256d* out, const __m256d* arr);
+void Sort11(__m256d* out, const __m256d* arr);
 void Sort12(__m256d* out, const __m256d* arr);
+void Sort13(__m256d* out, const __m256d* arr);
+void Sort14(__m256d* out, const __m256d* arr);
+void Sort15(__m256d* out, const __m256d* arr);
 void Sort16(__m256d* out, const __m256d* arr);
 
 // Sort Sub 4

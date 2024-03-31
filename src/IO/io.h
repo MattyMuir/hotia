@@ -16,7 +16,7 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 
 		// Print set properties
 		// TODO add support for one-line printing
-		//it = std::format_to(it, "d: {} c: {}\n", i.allDef, i.allCont);
+		it = std::format_to(it, "d: {} c: {}\n", i.allDef, i.allCont);
 		//it = std::format_to(it, "d: {} c: {} ", i.allDef, i.allCont);
 
 		// Load packs into memory
@@ -29,8 +29,8 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 		for (uint32_t intIdx = 0; intIdx < i.intNum; intIdx++)
 		{
 			if (intIdx) *(it++) = '\n';
-			//it = std::format_to(it, "[{}, {}] d:{}", infMem[intIdx], supMem[intIdx], i.def[intIdx]);
-			it = std::format_to(it, "[{}, {}]", infMem[intIdx], supMem[intIdx]);
+			it = std::format_to(it, "[{}, {}] d:{}", infMem[intIdx], supMem[intIdx], i.def[intIdx]);
+			//it = std::format_to(it, "[{}, {}]", infMem[intIdx], supMem[intIdx]);
 		}
 		return it;
 	}

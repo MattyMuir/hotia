@@ -11,10 +11,10 @@ void SpeedTest()
 	static constexpr size_t Iter = 5'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ 0, 10 };
+	std::uniform_real_distribution<double> dist{ 0.1, 10 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::Random(1, dist));
+		data.push_back(hotia::Random(4, dist));
 
 	// Test
 	TIMER(t);
@@ -22,6 +22,7 @@ void SpeedTest()
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
 			hotia::Interval c = log(data[i], data[i + 1]);
+			//hotia::Interval c = log(data[i + 1] / log(data[i]));
 	}
 	STOP_LOG(t);
 }
@@ -59,28 +60,5 @@ void ReductionTest()
 
 int main()
 {
-	std::vector<hotia::Interval> xs{ { 0.2, 0.5 }, { 0.8, 1.0 }, { 0.8, 1.2 }, { 1.0, 1.2 }, { 1.5, 2 } };
-	std::vector<hotia::Interval> bs{ { 0.2, 0.5 }, { 0.8, 1.0 }, { 0.8, 1.2 }, { 1.0, 1.2 }, { 1.5, 2 } };
-
-	for (size_t bi = 0; bi < 5; bi++)
-	{
-		for (size_t xi = 0; xi < 5; xi++)
-		{
-			hotia::Interval b = bs[bi];
-			hotia::Interval x = xs[xi];
-			hotia::Interval res = log(b, x);
-
-			std::cout << std::format("==== log({}, {}) ====\n", b, x);
-			std::cout << std::format("{}\n\n", res);
-		}
-	}
-
-	// ==== log([0.8, 1], [1, 1.2]) ====
-
-	/*
-	hotia::Interval b{ 0.8, 1.0 };
-	hotia::Interval x{ 1, 1.2 };
-	hotia::Interval res = log(b, x);
-	std::cout << std::format("{}", res);
-	*/
+	SpeedTest();
 }
