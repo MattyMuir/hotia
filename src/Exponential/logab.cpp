@@ -9,6 +9,11 @@
 namespace hotia
 {
 
+struct PackPair
+{
+	__m256d inf, sup;
+};
+
 std::pair<double, double> GetRange(double bInf, double bSup, double xInf, double xSup,
 	double bInfLog, double bSupLog, double xInfLog, double xSupLog)
 {
@@ -17,13 +22,13 @@ std::pair<double, double> GetRange(double bInf, double bSup, double xInf, double
 
 	// Calculate inf
 	double infNumer = (bSup <= 1.0) ? xSupLog : xInfLog;
-	useBi = (xSup < 1.0) || ((bInf > 1.0) && (xInf < 1.0));
+	useBi = (xSup <= 1.0) || ((bInf > 1.0) && (xInf < 1.0));
 	double infDenom = (useBi) ? bInfLog : bSupLog;
 	double newInf = infNumer / infDenom;
 
 	// Calculate sup
 	double supNumer = (bInf >= 1.0) ? xSupLog : xInfLog;
-	useBi = (xInf > 1.0) || ((bInf > 1.0) && (xSup > 1.0));
+	useBi = (xInf >= 1.0) || ((bInf > 1.0) && (xSup > 1.0));
 	double supDenom = (useBi) ? bInfLog : bSupLog;
 	double newSup = supNumer / supDenom;
 
@@ -42,6 +47,63 @@ std::pair<double, double> GetRange(double bInf, double bSup, double xInf, double
 	if (newSup == 0.0) newSup = 0.0;
 
 	return { newInf, newSup };
+}
+
+PackPair GetRange(__m256d bInf, __m256d bSup, __m256d xInf, __m256d xSup,
+	__m256d bInfLog, __m256d bSupLog, __m256d xInfLog, __m256d xSupLog)
+{
+	// Constants
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	__m256d one = _mm256_set1_pd(1.0);
+
+	// Comparisons
+	__m256d bInfLT = _mm256_cmp_pd(bInf, one, LESS);
+	__m256d bInfEQ = _mm256_cmp_pd(bInf, one, EQUAL);
+	__m256d bInfGT = _mm256_cmp_pd(bInf, one, GREATER);
+
+	__m256d bSupLE = _mm256_cmp_pd(bSup, one, LESS_EQUAL);
+	__m256d bSupEQ = _mm256_cmp_pd(bSup, one, EQUAL);
+	__m256d bSupGT = _mm256_cmp_pd(bSup, one, GREATER);
+
+	__m256d xInfLT = _mm256_cmp_pd(xInf, one, LESS);
+	__m256d xInfGE = _mm256_cmp_pd(xInf, one, GREATER_EQUAL);
+
+	__m256d xSupLE = _mm256_cmp_pd(xSup, one, LESS_EQUAL);
+	__m256d xSupGT = _mm256_cmp_pd(xSup, one, GREATER);
+
+	// Calculate new infs
+	__m256d infNumer = _mm256_blendv_pd(xInfLog, xSupLog, bSupLE);
+	__m256d useBi1 = _mm256_or_pd(_mm256_and_pd(bInfGT, xInfLT), xSupLE);
+	__m256d infDenom = _mm256_blendv_pd(bSupLog, bInfLog, useBi1);
+	__m256d newInfs = _mm256_div_pd(infNumer, infDenom);
+
+	// Calculate new sups
+	__m256d supNumer = _mm256_blendv_pd(xSupLog, xInfLog, bSupLE);
+	__m256d useBi2 = _mm256_or_pd(_mm256_and_pd(bInfGT, xSupGT), xInfGE);
+	__m256d supDenom = _mm256_blendv_pd(bSupLog, bInfLog, useBi2);
+	__m256d newSups = _mm256_div_pd(supNumer, supDenom);
+
+	// Add -Infinity
+	__m256d addNegInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
+	addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bSupEQ, xSupGT));
+	addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bInfEQ, xInfLT));
+	newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-Infinity), addNegInfty);
+
+	// Add +Infinity
+	__m256d addPosInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
+	addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bSupEQ, xInfLT));
+	addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bInfEQ, xSupGT));
+	newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(Infinity), addPosInfty);
+
+	// Turn -0.0 into 0.0
+	__m256d zero = _mm256_setzero_pd();
+	__m256d infZero = _mm256_cmp_pd(newInfs, zero, EQUAL);
+	newInfs = _mm256_blendv_pd(newInfs, zero, infZero);
+
+	__m256d supZero = _mm256_cmp_pd(newSups, zero, EQUAL);
+	newSups = _mm256_blendv_pd(newSups, zero, supZero);
+
+	return { newInfs, newSups };
 }
 
 Interval log(const Interval& b, const Interval& x)
