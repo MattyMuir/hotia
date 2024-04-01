@@ -9,27 +9,43 @@
 namespace hotia
 {
 
-double Min4(double a, double b, double c, double d)
+std::pair<double, double> GetRange(double bInf, double bSup, double xInf, double xSup,
+	double bInfLog, double bSupLog, double xInfLog, double xSupLog)
 {
-	double min = std::min(a, b);
-	min = std::min(min, c);
-	return std::min(min, d);
-}
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	bool useBi;
 
-double Max4(double a, double b, double c, double d)
-{
-	double max = std::max(a, b);
-	max = std::max(max, c);
-	return std::max(max, d);
+	// Calculate inf
+	double infNumer = (bSup <= 1.0) ? xSupLog : xInfLog;
+	useBi = (xSup < 1.0) || ((bInf > 1.0) && (xInf < 1.0));
+	double infDenom = (useBi) ? bInfLog : bSupLog;
+	double newInf = infNumer / infDenom;
+
+	// Calculate sup
+	double supNumer = (bInf >= 1.0) ? xSupLog : xInfLog;
+	useBi = (xInf > 1.0) || ((bInf > 1.0) && (xSup > 1.0));
+	double supDenom = (useBi) ? bInfLog : bSupLog;
+	double newSup = supNumer / supDenom;
+
+	// Add -Infinity
+	if (bInf < 1.0 && bSup > 1.0) newInf = -Infinity;
+	if (bSup == 1.0 && xSup > 1.0) newInf = -Infinity;
+	if (bInf == 1.0 && xInf < 1.0) newInf = -Infinity;
+
+	// Add +Infinity
+	if (bInf < 1.0 && bSup > 1.0) newSup = Infinity;
+	if (bSup == 1.0 && xInf < 1.0) newSup = Infinity;
+	if (bInf == 1.0 && xSup > 1.0) newSup = Infinity;
+
+	// Turn -0.0 into 0.0
+	if (newInf == 0.0) newInf = 0.0;
+	if (newSup == 0.0) newSup = 0.0;
+
+	return { newInf, newSup };
 }
 
 Interval log(const Interval& b, const Interval& x)
 {
-	STOREN(b.infs, bInfs);
-	STOREN(b.sups, bSups);
-	STOREN(x.infs, xInfs);
-	STOREN(x.sups, xSups);
-
 	// Determine resulting domains of b and x
 	__m256d zero = _mm256_setzero_pd();
 	__m256d bDefInfs = _mm256_cmp_pd(b.infs, zero, GREATER);
@@ -61,6 +77,15 @@ Interval log(const Interval& b, const Interval& x)
 	bool newAllDef = x.allDef;
 	bool newAllCont = x.allCont;
 
+	// Clamp infs above zero
+	__m256d clampedbInfs = _mm256_max_pd(b.infs, zero);
+	__m256d clampedxInfs = _mm256_max_pd(x.infs, zero);
+
+	STOREN(clampedbInfs, bInfs);
+	STOREN(b.sups, bSups);
+	STOREN(clampedxInfs, xInfs);
+	STOREN(x.sups, xSups);
+
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
 	// Compute values
@@ -76,6 +101,7 @@ Interval log(const Interval& b, const Interval& x)
 		{
 			Trinary def = bDef[bIdx] && xDef[xIdx];
 			newAllDef &= def.Inf();
+			if (def == F) continue;
 
 			// Compute logs
 			double logbInf = std::log(bInfsMem[bIdx]);
@@ -118,12 +144,12 @@ Interval log(const Interval& b, const Interval& x)
 				newSup /= (useLogbInf) ? logbInf : logbSup;
 
 				// newInf = -Infinity
-				if (bSupsMem[bIdx] == 1.0 && xSupsMem[bIdx] > 1.0) newInf = -Infinity;
-				if (bInfsMem[bIdx] == 1.0 && xInfsMem[bIdx] < 1.0) newInf = -Infinity;
+				if (bSupsMem[bIdx] == 1.0 && xSupsMem[xIdx] > 1.0) newInf = -Infinity;
+				if (bInfsMem[bIdx] == 1.0 && xInfsMem[xIdx] < 1.0) newInf = -Infinity;
 
 				// newSup = Infinity
-				if (bSupsMem[bIdx] == 1.0 && xInfsMem[bIdx] < 1.0) newSup = Infinity;
-				if (bInfsMem[bIdx] == 1.0 && xSupsMem[bIdx] > 1.0) newSup = Infinity;
+				if (bSupsMem[bIdx] == 1.0 && xInfsMem[xIdx] < 1.0) newSup = Infinity;
+				if (bInfsMem[bIdx] == 1.0 && xSupsMem[xIdx] > 1.0) newSup = Infinity;
 
 				// Write to array
 				newInfs[writeIdx] = newInf;
@@ -147,6 +173,8 @@ Interval log(const Interval& b, const Interval& x)
 		newDef[writeIdx] = splitDef;
 		writeIdx++;
 	}
+
+	if (writeIdx == 0) return Interval::Empty();
 
 	// Load to packs
 	__m256d newInfsPacks[4], newSupsPacks[4];
