@@ -3,6 +3,7 @@
 #include "../Utility/macros.h"
 #include "../Pairwise/pairwise.h"
 #include "../Reduction/reduction.h"
+#include "../Reduction/reduce4.h"
 
 namespace hotia
 {
@@ -35,6 +36,22 @@ Interval max(const Interval& a, const Interval& b)
 			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
 	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, a.intNum * b.intNum);
+}
+
+Interval max(const Interval& a, double d)
+{
+	HANDLE_EMPTY(a);
+
+	__m256d dPack = _mm256_set1_pd(d);
+	__m256d newInfs = _mm256_max_pd(a.infs, dPack);
+	__m256d newSups = _mm256_max_pd(a.sups, dPack);
+
+	return Reduce4(newInfs, newSups, a.def.data(), a.allDef, a.allCont, a.intNum);
+}
+
+Interval max(double d, const Interval& a)
+{
+	return max(a, d);
 }
 
 } // End namespace hotia

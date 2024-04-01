@@ -103,7 +103,9 @@ protected:
 	template <typename RoundOp> friend Interval DoRound(const Interval& x);
 	friend Interval gamma(const Interval& x);
 	friend Interval min(const Interval& a, const Interval& b);
+	friend Interval min(const Interval& a, double d);
 	friend Interval max(const Interval& a, const Interval& b);
+	friend Interval max(const Interval& a, double d);
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);
