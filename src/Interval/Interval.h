@@ -95,6 +95,7 @@ protected:
 	friend Interval exp(const Interval& x);
 	friend Interval log(const Interval& x);
 	friend Interval log(const Interval& b, const Interval& x);
+	friend Interval log2(const Interval& b, const Interval& x); // TODO remove
 
 	// Special
 	friend Interval abs(const Interval& x);

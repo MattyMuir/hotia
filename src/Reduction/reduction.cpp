@@ -2,6 +2,7 @@
 
 #include <bit>
 #include <iostream>
+#include <cassert>
 
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
@@ -147,6 +148,10 @@ void InsertInfinity(__m256d* arr, const uint8_t* def, size_t num)
 
 Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, bool allDef, bool allCont, size_t num)
 {
+#ifdef HOTIA_DEBUG
+	assert(num > 0);
+#endif
+
 	// === Small Intervals ===
 	if (num <= 4)
 	{

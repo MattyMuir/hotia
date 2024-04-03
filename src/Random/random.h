@@ -2,42 +2,82 @@
 #include <random>
 
 #include "../Interval/Interval.h"
+#include "../Reduction/simdsort.h"
 
 namespace hotia
 {
 
 Trinary RandomTrinary();
+Trinary RandomTruthyTrinary();
 
 template <typename DistType>
 Interval Random(size_t num, DistType dist)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 
-	double aMem[4];
-	double bMem[4];
-
+	// Generate random values
+	double aMem[4], bMem[4];
 	for (size_t i = 0; i < num; i++)
 	{
 		aMem[i] = dist(gen);
 		bMem[i] = dist(gen);
 	}
 
+	// Calculate newInfs and newSups
 	__m256d a = _mm256_loadu_pd(aMem);
 	__m256d b = _mm256_loadu_pd(bMem);
+	__m256d newInfs = _mm256_min_pd(a, b);
+	__m256d newSups = _mm256_max_pd(a, b);
 
-	Interval ret;
-	ret.infs = _mm256_min_pd(a, b);
-	ret.sups = _mm256_max_pd(a, b);
-	ret.intNum = num;
-	ret.allDef = gen() & 1;
-	ret.allCont = (num < 2) && (gen() & 1);
+	// Generate properties
+	std::array<Trinary, 4> newDef;
+	for (size_t i = 0; i < num; i++) newDef[i] = RandomTrinary();
 
+	bool newAllDef = gen() & 1;
+	bool newAllCont = (num < 2) && (gen() & 1);
+
+	return Interval{ newInfs, newSups, num, newDef, newAllDef, newAllCont };
+}
+
+template <typename DistType>
+Interval RandomClean(size_t num, DistType dist)
+{
+	static std::mt19937_64 gen{ std::random_device{}() };
+
+	// Generate num * 2 random values
+	double vals[8];
+	for (size_t i = 0; i < num * 2; i++)
+		vals[i] = dist(gen);
+
+	// Sort values
+	__m256d valsPacks[2], sorted[2];
+	valsPacks[0] = _mm256_loadu_pd(vals);
+	valsPacks[1] = _mm256_loadu_pd(vals + 4);
+	SimdSort(sorted, valsPacks, num * 2);
+
+	// Split into infs and sups
+	double sortedMem[8];
+	_mm256_storeu_pd(sortedMem, sorted[0]);
+	_mm256_storeu_pd(sortedMem + 4, sorted[1]);
+
+	double newInfsMem[4], newSupsMem[4];
 	for (size_t i = 0; i < num; i++)
 	{
-		ret.def[i] = RandomTrinary();
+		newInfsMem[i] = sortedMem[i * 2];
+		newSupsMem[i] = sortedMem[i * 2 + 1];
 	}
 
-	return ret;
+	__m256d newInfs = _mm256_loadu_pd(newInfsMem);
+	__m256d newSups = _mm256_loadu_pd(newSupsMem);
+
+	// Generate properties
+	std::array<Trinary, 4> newDef;
+	for (size_t i = 0; i < num; i++) newDef[i] = RandomTruthyTrinary();
+
+	bool newAllDef = gen() & 1;
+	bool newAllCont = (num < 2) && (gen() & 1);
+
+	return Interval{ newInfs, newSups, num, newDef, newAllDef, newAllCont };
 }
 
 } // End namespace hotia

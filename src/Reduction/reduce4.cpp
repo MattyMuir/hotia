@@ -1,5 +1,7 @@
 #include "reduce4.h"
 
+#include <cassert>
+
 #include "../Utility/unreachable.h"
 #include "../Utility/broadcast.h"
 #include "../Utility/macros.h"
@@ -239,6 +241,9 @@ Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDe
 
 Interval Reduce4(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont, size_t num)
 {
+#ifdef HOTIA_DEBUG
+    assert(num > 0);
+#endif
     switch (num)
     {
     case 1: return Reduce4Fixed<1>(infs, sups, def, allDef, allCont);

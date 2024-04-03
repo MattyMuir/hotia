@@ -2,9 +2,14 @@
 
 #include <limits>
 
+#define SLEEF_STATIC_LIBS
+#include <sleef.h>
+
 #include "../Utility/macros.h"
 #include "../Utility/domain.h"
 #include "../Reduction/reduction.h"
+#include "../Unary/interleave.h"
+#include "../Pairwise/pairwise4.h"
 
 namespace hotia
 {
@@ -12,6 +17,72 @@ namespace hotia
 struct PackPair
 {
 	__m256d inf, sup;
+};
+
+struct LogSimd
+{
+	__m256d operator()(__m256d x) const
+	{
+		return Sleef_logd4_u35avx2(x);
+	}
+};
+
+struct LogBoundsSimd
+{
+	PackPair operator()(__m256d bInfLog, __m256d bSupLog, __m256d xInfLog, __m256d xSupLog) const
+	{
+		// Constants
+		static constexpr double Infinity = std::numeric_limits<double>::infinity();
+		__m256d zero = _mm256_setzero_pd();
+
+		// Comparisons
+		__m256d bInfLT = _mm256_cmp_pd(bInfLog, zero, LESS);
+		__m256d bInfEQ = _mm256_cmp_pd(bInfLog, zero, EQUAL);
+		__m256d bInfGT = _mm256_cmp_pd(bInfLog, zero, GREATER);
+
+		__m256d bSupLE = _mm256_cmp_pd(bSupLog, zero, LESS_EQUAL);
+		__m256d bSupEQ = _mm256_cmp_pd(bSupLog, zero, EQUAL);
+		__m256d bSupGT = _mm256_cmp_pd(bSupLog, zero, GREATER);
+
+		__m256d xInfLT = _mm256_cmp_pd(xInfLog, zero, LESS);
+		__m256d xInfGE = _mm256_cmp_pd(xInfLog, zero, GREATER_EQUAL);
+
+		__m256d xSupLE = _mm256_cmp_pd(xSupLog, zero, LESS_EQUAL);
+		__m256d xSupGT = _mm256_cmp_pd(xSupLog, zero, GREATER);
+
+		// Calculate new infs
+		__m256d infNumer = _mm256_blendv_pd(xInfLog, xSupLog, bSupLE);
+		__m256d useBi1 = _mm256_or_pd(_mm256_and_pd(bInfGT, xInfLT), xSupLE);
+		__m256d infDenom = _mm256_blendv_pd(bSupLog, bInfLog, useBi1);
+		__m256d newInfs = _mm256_div_pd(infNumer, infDenom);
+
+		// Calculate new sups
+		__m256d supNumer = _mm256_blendv_pd(xSupLog, xInfLog, bSupLE);
+		__m256d useBi2 = _mm256_or_pd(_mm256_and_pd(bInfGT, xSupGT), xInfGE);
+		__m256d supDenom = _mm256_blendv_pd(bSupLog, bInfLog, useBi2);
+		__m256d newSups = _mm256_div_pd(supNumer, supDenom);
+
+		// Add -Infinity
+		__m256d addNegInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
+		addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bSupEQ, xSupGT));
+		addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bInfEQ, xInfLT));
+		newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-Infinity), addNegInfty);
+
+		// Add +Infinity
+		__m256d addPosInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
+		addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bSupEQ, xInfLT));
+		addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bInfEQ, xSupGT));
+		newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(Infinity), addPosInfty);
+
+		// Turn -0.0 into 0.0
+		__m256d infZero = _mm256_cmp_pd(newInfs, zero, EQUAL);
+		newInfs = _mm256_blendv_pd(newInfs, zero, infZero);
+
+		__m256d supZero = _mm256_cmp_pd(newSups, zero, EQUAL);
+		newSups = _mm256_blendv_pd(newSups, zero, supZero);
+
+		return { newInfs, newSups };
+	}
 };
 
 std::pair<double, double> GetRange(double bInf, double bSup, double xInf, double xSup,
@@ -49,63 +120,6 @@ std::pair<double, double> GetRange(double bInf, double bSup, double xInf, double
 	return { newInf, newSup };
 }
 
-PackPair GetRange(__m256d bInf, __m256d bSup, __m256d xInf, __m256d xSup,
-	__m256d bInfLog, __m256d bSupLog, __m256d xInfLog, __m256d xSupLog)
-{
-	// Constants
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	__m256d one = _mm256_set1_pd(1.0);
-
-	// Comparisons
-	__m256d bInfLT = _mm256_cmp_pd(bInf, one, LESS);
-	__m256d bInfEQ = _mm256_cmp_pd(bInf, one, EQUAL);
-	__m256d bInfGT = _mm256_cmp_pd(bInf, one, GREATER);
-
-	__m256d bSupLE = _mm256_cmp_pd(bSup, one, LESS_EQUAL);
-	__m256d bSupEQ = _mm256_cmp_pd(bSup, one, EQUAL);
-	__m256d bSupGT = _mm256_cmp_pd(bSup, one, GREATER);
-
-	__m256d xInfLT = _mm256_cmp_pd(xInf, one, LESS);
-	__m256d xInfGE = _mm256_cmp_pd(xInf, one, GREATER_EQUAL);
-
-	__m256d xSupLE = _mm256_cmp_pd(xSup, one, LESS_EQUAL);
-	__m256d xSupGT = _mm256_cmp_pd(xSup, one, GREATER);
-
-	// Calculate new infs
-	__m256d infNumer = _mm256_blendv_pd(xInfLog, xSupLog, bSupLE);
-	__m256d useBi1 = _mm256_or_pd(_mm256_and_pd(bInfGT, xInfLT), xSupLE);
-	__m256d infDenom = _mm256_blendv_pd(bSupLog, bInfLog, useBi1);
-	__m256d newInfs = _mm256_div_pd(infNumer, infDenom);
-
-	// Calculate new sups
-	__m256d supNumer = _mm256_blendv_pd(xSupLog, xInfLog, bSupLE);
-	__m256d useBi2 = _mm256_or_pd(_mm256_and_pd(bInfGT, xSupGT), xInfGE);
-	__m256d supDenom = _mm256_blendv_pd(bSupLog, bInfLog, useBi2);
-	__m256d newSups = _mm256_div_pd(supNumer, supDenom);
-
-	// Add -Infinity
-	__m256d addNegInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
-	addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bSupEQ, xSupGT));
-	addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bInfEQ, xInfLT));
-	newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-Infinity), addNegInfty);
-
-	// Add +Infinity
-	__m256d addPosInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
-	addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bSupEQ, xInfLT));
-	addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bInfEQ, xSupGT));
-	newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(Infinity), addPosInfty);
-
-	// Turn -0.0 into 0.0
-	__m256d zero = _mm256_setzero_pd();
-	__m256d infZero = _mm256_cmp_pd(newInfs, zero, EQUAL);
-	newInfs = _mm256_blendv_pd(newInfs, zero, infZero);
-
-	__m256d supZero = _mm256_cmp_pd(newSups, zero, EQUAL);
-	newSups = _mm256_blendv_pd(newSups, zero, supZero);
-
-	return { newInfs, newSups };
-}
-
 Interval log(const Interval& b, const Interval& x)
 {
 	// Determine resulting domains of b and x
@@ -119,7 +133,7 @@ Interval log(const Interval& b, const Interval& x)
 	__m256d one = _mm256_set1_pd(1.0);
 	__m256d infBelowOne = _mm256_cmp_pd(b.infs, one, LESS_EQUAL);
 	__m256d supAboveOne = _mm256_cmp_pd(b.sups, one, GREATER_EQUAL);
-	__m256d containsOne = _mm256_or_pd(infBelowOne, supAboveOne);
+	__m256d containsOne = _mm256_and_pd(infBelowOne, supAboveOne);
 	bDefInfs = _mm256_andnot_pd(containsOne, bDefInfs);
 
 	// Make F if b = 1
@@ -247,6 +261,138 @@ Interval log(const Interval& b, const Interval& x)
 	}
 
 	return Reduce(newInfsPacks, newSupsPacks, newDef.data(), newAllDef, newAllCont, writeIdx);
+}
+
+static inline __m256i BytesToPack(uint64_t bytesInt)
+{
+	__m128i bytes = _mm_cvtsi64_si128(bytesInt);
+	__m256i bytesExt = _mm256_cvtepi8_epi32(bytes);
+	return bytesExt;
+}
+
+static inline __m256i GetCompressPerm(uint32_t mask)
+{
+	// Extend each bit in mask to fill two bytes
+	uint64_t extMask = _pdep_u64(mask, 0x00'01'00'01'00'01'00'01) * 65535;
+
+	// Calculate perm
+	const uint64_t identityPerm = 0x07'06'05'04'03'02'01'00;
+	uint64_t permBytes = _pext_u64(identityPerm, extMask);
+
+	// Convert bytes to pack
+	__m256i perm = BytesToPack(permBytes);
+	return perm;
+}
+
+static inline std::array<Trinary, 4> CompressBytes(std::array<Trinary, 4> x, uint32_t mask)
+{
+	// Expand each bit in mask to fill a byte
+	uint32_t extMask = _pdep_u32(mask, 0x01010101) * 255;
+
+	// Cast and compress
+	uint32_t punn = std::bit_cast<uint32_t>(x);
+	uint32_t res = _pext_u32(punn, extMask);
+
+	return std::bit_cast<std::array<Trinary, 4>>(res);
+}
+
+size_t IntervalExtract(__m256d* newInfs, __m256d* newSups, std::array<Trinary, 4>* newDef,
+	__m256d infs, __m256d sups, std::array<Trinary, 4> def, uint32_t mask)
+{
+	// Compress packs
+	__m256i perm = GetCompressPerm(mask);
+	__m256d compressedInfs = FLT_TO_DBL(_mm256_permutevar8x32_ps(DBL_TO_FLT(infs), perm));
+	__m256d compressedSups = FLT_TO_DBL(_mm256_permutevar8x32_ps(DBL_TO_FLT(sups), perm));
+
+	// Compress def
+	auto compressedDef = CompressBytes(def, mask);
+
+	// Return
+	*newInfs = compressedInfs;
+	*newSups = compressedSups;
+	*newDef = compressedDef;
+	return std::popcount(mask);
+}
+
+PackPair IntervalAbove(__m256d infs, __m256d sups, double x)
+{
+	__m256d xPack = _mm256_set1_pd(x);
+	__m256d infGreater = _mm256_cmp_pd(infs, xPack, GREATER);
+	__m256d supGreater = _mm256_cmp_pd(sups, xPack, GREATER);
+	return { infGreater, supGreater };
+}
+
+__m256d IntervalContains(__m256d infs, __m256d sups, double x)
+{
+	__m256d xPack = _mm256_set1_pd(x);
+	__m256d infBelow = _mm256_cmp_pd(infs, xPack, LESS_EQUAL);
+	__m256d supAbove = _mm256_cmp_pd(sups, xPack, GREATER_EQUAL);
+	return _mm256_and_pd(infBelow, supAbove);
+}
+
+__m256d IntervalEquals(__m256d infs, __m256d sups, double x)
+{
+	__m256d xPack = _mm256_set1_pd(x);
+	__m256d infEqual = _mm256_cmp_pd(infs, xPack, EQUAL);
+	__m256d supEqual = _mm256_cmp_pd(sups, xPack, EQUAL);
+	return _mm256_and_pd(infEqual, supEqual);
+}
+
+Interval log2(const Interval& b, const Interval& x)
+{
+	HANDLE_EMPTY2(b, x);
+
+	// Determine splitting intervals
+	__m256d one = _mm256_set1_pd(1.0);
+	__m256d infBelowOne = _mm256_cmp_pd(b.infs, one, LESS);
+	__m256d supAboveOne = _mm256_cmp_pd(b.sups, one, GREATER);
+	__m256d splitMask = _mm256_and_pd(infBelowOne, supAboveOne);
+	uint32_t splitBitMask = _mm256_movemask_pd(splitMask);
+	uint32_t bContainerMask = (1 << b.intNum) - 1;
+	splitBitMask &= bContainerMask;
+
+	// ===== Non-Splitting Intervals =====
+	// Process b to extract non-splitting intervals
+	__m256d nsBInfs, nsBSups;
+	std::array<Trinary, 4> nsBDef;
+	size_t nsNum = IntervalExtract(&nsBInfs, &nsBSups, &nsBDef, b.infs, b.sups, b.def, ~splitBitMask & bContainerMask);
+
+	if (nsNum == 0) return Interval::Empty();
+
+	// Compute logs
+	__m256d bInfLog, bSupLog;
+	UnaryInterleave<LogSimd>(&bInfLog, &bSupLog, nsBInfs, nsBSups, nsNum);
+
+	__m256d xInfLog, xSupLog;
+	UnaryInterleave<LogSimd>(&xInfLog, &xSupLog, x.infs, x.sups, x.intNum);
+
+	// Compute non-splitting intervals
+	__m256d newInfs[4], newSups[4];
+	Pairwise4<LogBoundsSimd>(newInfs, newSups, bInfLog, bSupLog, xInfLog, xSupLog, nsNum, x.intNum);
+
+	// ===== Splitting Intervals =====
+	// Process b to extract splitting intervals
+	__m256d sBInfs, sBSups;
+	std::array<Trinary, 4> sDef;
+	size_t sNum = IntervalExtract(&nsBInfs, &nsBSups, &nsBDef, b.infs, b.sups, b.def, splitBitMask);
+
+	// Property tracking for non-splitting intervals
+	auto [bDefInfs, bDefSups] = IntervalAbove(nsBInfs, nsBSups, 0.0);
+	auto [xDefInfs, xDefSups] = IntervalAbove(nsBInfs, nsBSups, 0.0);
+	bDefInfs = _mm256_andnot_pd(IntervalContains(nsBInfs, nsBSups, 1.0), bDefInfs);
+	bDefSups = _mm256_andnot_pd(IntervalEquals(nsBInfs, nsBSups, 1.0), bDefSups);
+	auto bDef = PackToTrinaries(bDefInfs, bDefSups);
+	auto xDef = PackToTrinaries(xDefInfs, xDefSups);
+
+	bDef = Trinary::AndArray(bDef, nsBDef);
+	xDef = Trinary::AndArray(xDef, x.def);
+
+	bool newAllDef = b.allDef && x.allDef && SIZED_ALL(bDefInfs, nsNum) && SIZED_ALL(xDefInfs, x.intNum);
+	bool newAllCont = b.allCont && x.allCont && (sNum == 0);
+	std::array<Trinary, 16> newDef{};
+	memset(newDef.data(), T, 16);
+
+	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, nsNum * x.intNum);
 }
 
 } // End namespace hotia

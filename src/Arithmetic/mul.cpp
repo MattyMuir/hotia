@@ -2,18 +2,50 @@
 
 #include "../Utility/nudge.h"
 #include "../Reduction/reduction.h"
-#include "../Pairwise/pairwisemul.h"
+#include "../Pairwise/pairwise4.h"
 #include "../PackArray/PackArray.h"
 
 namespace hotia
 {
+
+struct PackPair
+{
+	__m256d first, second;
+};
+
+__m256d Multiply(__m256d a, __m256d b)
+{
+	__m256d mul = _mm256_mul_pd(a, b);
+	__m256d aIsZero = _mm256_cmp_pd(a, _mm256_setzero_pd(), EQUAL);
+	__m256d bIsZero = _mm256_cmp_pd(b, _mm256_setzero_pd(), EQUAL);
+	__m256d hasZero = _mm256_or_pd(aIsZero, bIsZero);
+	mul = _mm256_andnot_pd(hasZero, mul);
+	return mul;
+}
+
+struct MulSimd
+{
+	PackPair operator()(__m256d aInfs, __m256d aSups, __m256d bInfs, __m256d bSups) const
+	{
+		__m256d m1 = Multiply(aInfs, bInfs);
+		__m256d m2 = Multiply(aInfs, bSups);
+		__m256d m3 = Multiply(aSups, bInfs);
+		__m256d m4 = Multiply(aSups, bSups);
+
+		__m256d newInf = _mm256_min_pd(_mm256_min_pd(m1, m2), _mm256_min_pd(m3, m4));
+		__m256d newSup = _mm256_max_pd(_mm256_max_pd(m1, m2), _mm256_max_pd(m3, m4));
+
+		return { newInf, newSup };
+	}
+};
+
 Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 {
 	HANDLE_EMPTY(b);
 
 	// Multiplication
 	PackArray<4> infs, sups;
-	PairwiseMultiply(infs.data(), sups.data(), a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
+	Pairwise4<MulSimd>(infs.data(), sups.data(), a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
 
 	// Nudging
 	if (bigNudge)

@@ -19,4 +19,11 @@ Trinary RandomTrinary()
 	}
 }
 
+Trinary RandomTruthyTrinary()
+{
+	static std::mt19937_64 gen{ std::random_device{}() };
+
+	return (gen() & 1) ? TF : T;
+}
+
 } // End namespace hotia

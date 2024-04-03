@@ -14,14 +14,14 @@ void SpeedTest()
 	std::uniform_real_distribution<double> dist{ 0.1, 10 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::Random(4, dist));
+		data.push_back(hotia::RandomClean(1, dist));
 
 	// Test
 	TIMER(t);
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			hotia::Interval c = log(data[i], data[i + 1]);
+			hotia::Interval c = log2(data[i], data[i + 1]);
 			//hotia::Interval c = log(data[i + 1] / log(data[i]));
 	}
 	STOP_LOG(t);
@@ -60,9 +60,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval b{ 0, 10 };
-	hotia::Interval x{ -10, 0 };
-
-	hotia::Interval res = log(b, x);
+	hotia::Interval b{ 0.1, 0.8 };
+	hotia::Interval x{ 2.5, 6.0 };
+	hotia::Interval res = log2(b, x);
 	std::cout << std::format("{}", res);
 }

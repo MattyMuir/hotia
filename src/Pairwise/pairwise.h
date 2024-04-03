@@ -8,7 +8,7 @@ namespace hotia
 {
 
 template <size_t aNum, size_t bNum>
-consteval std::array<std::pair<int32_t, int32_t>, 4> GetPermControls()
+consteval std::array<std::pair<int32_t, int32_t>, 4> PairwisePermControls()
 {
 	std::array<std::pair<int32_t, int32_t>, 4> ret{ { { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } } };
 
@@ -30,7 +30,7 @@ template <typename Functor, size_t aNum, size_t bNum>
 inline void DoPairwiseCombine(__m256d* out, __m256d a, __m256d b)
 {
 	constexpr size_t numPacks = (aNum * bNum + 3) / 4;
-	constexpr auto controls = GetPermControls<aNum, bNum>();
+	constexpr auto controls = PairwisePermControls<aNum, bNum>();
 
 	if constexpr (numPacks >= 1)
 	{
