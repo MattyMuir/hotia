@@ -10,7 +10,7 @@
 #include "../Utility/macros.h"
 #include "../Utility/constants.h"
 #include "../Utility/nudge.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/interleave.h"
 
 namespace hotia
 {

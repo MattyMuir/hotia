@@ -8,7 +8,7 @@
 #include "../Utility/constants.h"
 #include "../Reduction/reduce4.h"
 #include "../Utility/nudge.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/interleave.h"
 
 #define QUADRANT_0 3
 #define QUADRANT_1 1

@@ -4,7 +4,7 @@
 #include <sleef.h>
 
 #include "../Utility/nudge.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/interleave.h"
 
 namespace hotia
 {

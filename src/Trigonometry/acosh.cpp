@@ -6,7 +6,7 @@
 #include "../Utility/macros.h"
 #include "../Utility/domain.h"
 #include "../Utility/nudge.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/interleave.h"
 #include "../Reduction/reduce4.h"
 
 namespace hotia

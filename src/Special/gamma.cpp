@@ -10,7 +10,7 @@
 #include "../Utility/nudge.h"
 #include "../Reduction/reduce4.h"
 #include "../Reduction/reduction.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/interleave.h"
 #include "../Utility/domain.h"
 
 #include "gammaturning.h"

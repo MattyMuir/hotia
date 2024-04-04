@@ -6,7 +6,7 @@
 #include <sleef.h>
 
 #include "../Utility/macros.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/interleave.h"
 #include "../Utility/domain.h"
 #include "../Utility/nudge.h"
 #include "../Reduction/reduce4.h"

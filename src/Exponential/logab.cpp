@@ -8,7 +8,7 @@
 #include "../Utility/macros.h"
 #include "../Utility/domain.h"
 #include "../Reduction/reduction.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/binaryinterleave.h"
 #include "../Pairwise/pairwise4.h"
 
 namespace hotia
@@ -342,6 +342,17 @@ Interval log2(const Interval& b, const Interval& x)
 {
 	HANDLE_EMPTY2(b, x);
 
+	// Clamp above zero
+	__m256d zero = _mm256_setzero_pd();
+	__m256d bInfClamp = _mm256_max_pd(b.infs, zero);
+	__m256d bSupClamp = _mm256_max_pd(b.sups, zero);
+	__m256d xInfClamp = _mm256_max_pd(x.infs, zero);
+	__m256d xSupClamp = _mm256_max_pd(x.sups, zero);
+
+	// Compute logs
+	__m256d bInfLog, bSupLog, xInfLog, xSupLog;
+	BinaryInterleave<LogSimd>(&bInfLog, &bSupLog, &xInfLog, &xSupLog, bInfClamp, bSupClamp, xInfClamp, xSupClamp, b.intNum, x.intNum);
+
 	// Determine splitting intervals
 	__m256d one = _mm256_set1_pd(1.0);
 	__m256d infBelowOne = _mm256_cmp_pd(b.infs, one, LESS);
@@ -349,50 +360,33 @@ Interval log2(const Interval& b, const Interval& x)
 	__m256d splitMask = _mm256_and_pd(infBelowOne, supAboveOne);
 	uint32_t splitBitMask = _mm256_movemask_pd(splitMask);
 	uint32_t bContainerMask = (1 << b.intNum) - 1;
-	splitBitMask &= bContainerMask;
 
 	// ===== Non-Splitting Intervals =====
-	// Process b to extract non-splitting intervals
-	__m256d nsBInfs, nsBSups;
-	std::array<Trinary, 4> nsBDef;
-	size_t nsNum = IntervalExtract(&nsBInfs, &nsBSups, &nsBDef, b.infs, b.sups, b.def, ~splitBitMask & bContainerMask);
+	// Extract non-splitting intervals from base
+	__m256d noSplitBInfLog, noSplitBSupLog;
+	std::array<Trinary, 4> noSplitBDef;
+	size_t noSplitNum = IntervalExtract(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, b.def, ~splitBitMask & bContainerMask);
 
-	if (nsNum == 0) return Interval::Empty();
+	// TODO - remove
+	if (noSplitNum == 0) return Interval::Empty();
 
-	// Compute logs
-	__m256d bInfLog, bSupLog;
-	UnaryInterleave<LogSimd>(&bInfLog, &bSupLog, nsBInfs, nsBSups, nsNum);
-
-	__m256d xInfLog, xSupLog;
-	UnaryInterleave<LogSimd>(&xInfLog, &xSupLog, x.infs, x.sups, x.intNum);
-
-	// Compute non-splitting intervals
+	// Compute bounds of non-splitting intervals
 	__m256d newInfs[4], newSups[4];
-	Pairwise4<LogBoundsSimd>(newInfs, newSups, bInfLog, bSupLog, xInfLog, xSupLog, nsNum, x.intNum);
+	Pairwise4<LogBoundsSimd>(newInfs, newSups, noSplitBInfLog, noSplitBSupLog, xInfLog, xSupLog, noSplitNum, x.intNum);
 
 	// ===== Splitting Intervals =====
-	// Process b to extract splitting intervals
-	__m256d sBInfs, sBSups;
-	std::array<Trinary, 4> sDef;
-	size_t sNum = IntervalExtract(&nsBInfs, &nsBSups, &nsBDef, b.infs, b.sups, b.def, splitBitMask);
+	// Extract splitting intervals from base
+	__m256d splitBInfLog, splitBSupLog;
+	std::array<Trinary, 4> splitBDef;
+	size_t splitNum = IntervalExtract(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, b.def, splitBitMask & bContainerMask);
 
-	// Property tracking for non-splitting intervals
-	auto [bDefInfs, bDefSups] = IntervalAbove(nsBInfs, nsBSups, 0.0);
-	auto [xDefInfs, xDefSups] = IntervalAbove(nsBInfs, nsBSups, 0.0);
-	bDefInfs = _mm256_andnot_pd(IntervalContains(nsBInfs, nsBSups, 1.0), bDefInfs);
-	bDefSups = _mm256_andnot_pd(IntervalEquals(nsBInfs, nsBSups, 1.0), bDefSups);
-	auto bDef = PackToTrinaries(bDefInfs, bDefSups);
-	auto xDef = PackToTrinaries(xDefInfs, xDefSups);
-
-	bDef = Trinary::AndArray(bDef, nsBDef);
-	xDef = Trinary::AndArray(xDef, x.def);
-
-	bool newAllDef = b.allDef && x.allDef && SIZED_ALL(bDefInfs, nsNum) && SIZED_ALL(xDefInfs, x.intNum);
-	bool newAllCont = b.allCont && x.allCont && (sNum == 0);
+	// TODO - Property tracking
+	bool newAllDef = b.allDef && x.allDef;
+	bool newAllCont = b.allCont && x.allCont;
 	std::array<Trinary, 16> newDef{};
 	memset(newDef.data(), T, 16);
 
-	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, nsNum * x.intNum);
+	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, noSplitNum * x.intNum);
 }
 
 } // End namespace hotia

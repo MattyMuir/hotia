@@ -8,7 +8,7 @@
 #include "../Utility/constants.h"
 #include "../Reduction/reduce4.h"
 #include "../Utility/nudge.h"
-#include "../Unary/interleave.h"
+#include "../Interleave/interleave.h"
 
 #define SIN_QUADRANT_0 3
 #define SIN_QUADRANT_1 1
