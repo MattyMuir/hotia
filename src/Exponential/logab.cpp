@@ -10,6 +10,8 @@
 #include "../Reduction/reduction.h"
 #include "../Interleave/binaryinterleave.h"
 #include "../Pairwise/pairwise4.h"
+#include "../Pairwise/pairwiseminmax.h"
+#include "../Utility/extract.h"
 
 namespace hotia
 {
@@ -36,13 +38,11 @@ struct LogBoundsSimd
 		__m256d zero = _mm256_setzero_pd();
 
 		// Comparisons
-		__m256d bInfLT = _mm256_cmp_pd(bInfLog, zero, LESS);
 		__m256d bInfEQ = _mm256_cmp_pd(bInfLog, zero, EQUAL);
 		__m256d bInfGT = _mm256_cmp_pd(bInfLog, zero, GREATER);
 
 		__m256d bSupLE = _mm256_cmp_pd(bSupLog, zero, LESS_EQUAL);
 		__m256d bSupEQ = _mm256_cmp_pd(bSupLog, zero, EQUAL);
-		__m256d bSupGT = _mm256_cmp_pd(bSupLog, zero, GREATER);
 
 		__m256d xInfLT = _mm256_cmp_pd(xInfLog, zero, LESS);
 		__m256d xInfGE = _mm256_cmp_pd(xInfLog, zero, GREATER_EQUAL);
@@ -63,14 +63,12 @@ struct LogBoundsSimd
 		__m256d newSups = _mm256_div_pd(supNumer, supDenom);
 
 		// Add -Infinity
-		__m256d addNegInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
-		addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bSupEQ, xSupGT));
+		__m256d addNegInfty = _mm256_and_pd(bSupEQ, xSupGT);
 		addNegInfty = _mm256_or_pd(addNegInfty, _mm256_and_pd(bInfEQ, xInfLT));
 		newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-Infinity), addNegInfty);
 
 		// Add +Infinity
-		__m256d addPosInfty = _mm256_and_pd(bInfLT, bSupGT); // Remove
-		addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bSupEQ, xInfLT));
+		__m256d addPosInfty = _mm256_and_pd(bSupEQ, xInfLT);
 		addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bInfEQ, xSupGT));
 		newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(Infinity), addPosInfty);
 
@@ -82,6 +80,36 @@ struct LogBoundsSimd
 		newSups = _mm256_blendv_pd(newSups, zero, supZero);
 
 		return { newInfs, newSups };
+	}
+};
+
+struct SplitBoundsSimd
+{
+	PackPair operator()(__m256d bInfLog, __m256d bSupLog, __m256d xInfLog, __m256d xSupLog) const
+	{
+		// Constants
+		__m256d zero = _mm256_setzero_pd();
+
+		// Comparisons
+		__m256d xInfLE = _mm256_cmp_pd(xInfLog, zero, LESS_EQUAL);
+		__m256d xSupGE = _mm256_cmp_pd(xSupLog, zero, GREATER_EQUAL);
+
+		// Calculate splitSups
+		__m256d supNumer = _mm256_blendv_pd(xInfLog, xSupLog, xInfLE);
+		__m256d supDenom = _mm256_blendv_pd(bInfLog, bSupLog, xInfLE);
+		__m256d splitSups = _mm256_div_pd(supNumer, supDenom);
+
+		// Calculate splitInfs
+		__m256d infNumer = supNumer;
+		__m256d infDenom = _mm256_blendv_pd(bSupLog, bInfLog, xInfLE);
+		__m256d splitInfs = _mm256_div_pd(infNumer, infDenom);
+
+		// Add 0 for non splitting intervals
+		__m256d noSplit = _mm256_and_pd(xInfLE, xSupGE);
+		splitSups = _mm256_blendv_pd(splitSups, zero, noSplit);
+		splitInfs = _mm256_blendv_pd(splitInfs, zero, noSplit);
+
+		return { splitInfs, splitSups };
 	}
 };
 
@@ -296,7 +324,7 @@ static inline std::array<Trinary, 4> CompressBytes(std::array<Trinary, 4> x, uin
 	return std::bit_cast<std::array<Trinary, 4>>(res);
 }
 
-size_t IntervalExtract(__m256d* newInfs, __m256d* newSups, std::array<Trinary, 4>* newDef,
+void IntervalExtract(__m256d* newInfs, __m256d* newSups, std::array<Trinary, 4>* newDef,
 	__m256d infs, __m256d sups, std::array<Trinary, 4> def, uint32_t mask)
 {
 	// Compress packs
@@ -311,7 +339,6 @@ size_t IntervalExtract(__m256d* newInfs, __m256d* newSups, std::array<Trinary, 4
 	*newInfs = compressedInfs;
 	*newSups = compressedSups;
 	*newDef = compressedDef;
-	return std::popcount(mask);
 }
 
 PackPair IntervalAbove(__m256d infs, __m256d sups, double x)
@@ -360,25 +387,50 @@ Interval log2(const Interval& b, const Interval& x)
 	__m256d splitMask = _mm256_and_pd(infBelowOne, supAboveOne);
 	uint32_t splitBitMask = _mm256_movemask_pd(splitMask);
 	uint32_t bContainerMask = (1 << b.intNum) - 1;
+	splitBitMask &= bContainerMask;
 
 	// ===== Non-Splitting Intervals =====
-	// Extract non-splitting intervals from base
-	__m256d noSplitBInfLog, noSplitBSupLog;
-	std::array<Trinary, 4> noSplitBDef;
-	size_t noSplitNum = IntervalExtract(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, b.def, ~splitBitMask & bContainerMask);
-
-	// TODO - remove
-	if (noSplitNum == 0) return Interval::Empty();
-
-	// Compute bounds of non-splitting intervals
 	__m256d newInfs[4], newSups[4];
-	Pairwise4<LogBoundsSimd>(newInfs, newSups, noSplitBInfLog, noSplitBSupLog, xInfLog, xSupLog, noSplitNum, x.intNum);
+	uint32_t noSplitBitMask = ~splitBitMask & bContainerMask;
+	size_t noSplitNum = std::popcount(noSplitBitMask);
+
+	if (noSplitNum)
+	{
+		// Extract non-splitting intervals from base
+		__m256d noSplitBInfLog, noSplitBSupLog;
+		std::array<Trinary, 4> noSplitBDef;
+		IntervalExtract(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, b.def, noSplitBitMask);
+
+		// Compute bounds of non-splitting intervals
+		Pairwise4<LogBoundsSimd>(newInfs, newSups, noSplitBInfLog, noSplitBSupLog, xInfLog, xSupLog, noSplitNum, x.intNum);
+	}
 
 	// ===== Splitting Intervals =====
-	// Extract splitting intervals from base
-	__m256d splitBInfLog, splitBSupLog;
-	std::array<Trinary, 4> splitBDef;
-	size_t splitNum = IntervalExtract(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, b.def, splitBitMask & bContainerMask);
+	double splitSup, splitInf;
+	size_t splitNum = std::popcount(splitBitMask);
+
+	if (splitNum)
+	{
+		// Extract splitting intervals from base
+		__m256d splitBInfLog, splitBSupLog;
+		std::array<Trinary, 4> splitBDef;
+		IntervalExtract(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, b.def, splitBitMask);
+
+		// Compute splitting endpoints
+		std::tie(splitInf, splitSup) = PairwiseMinMax<SplitBoundsSimd>(bInfLog, bSupLog, xInfLog, xSupLog, splitNum, x.intNum);
+
+		// Insert splitting results into newInfs and newSups
+		static constexpr double Infinity = std::numeric_limits<double>::infinity();
+		size_t firstInsertIdx = noSplitNum * x.intNum;
+		size_t secondInsertIdx = firstInsertIdx + 1;
+		EXTRACT(newInfs[firstInsertIdx / 4], firstInsertIdx % 4) = -Infinity;
+		EXTRACT(newSups[firstInsertIdx / 4], firstInsertIdx % 4) = splitSup;
+
+		EXTRACT(newInfs[secondInsertIdx / 4], secondInsertIdx % 4) = splitInf;
+		EXTRACT(newSups[secondInsertIdx / 4], secondInsertIdx % 4) = Infinity;
+	}
+
+	size_t newNum = noSplitNum * x.intNum + ((splitNum) ? 2 : 0);
 
 	// TODO - Property tracking
 	bool newAllDef = b.allDef && x.allDef;
@@ -386,7 +438,7 @@ Interval log2(const Interval& b, const Interval& x)
 	std::array<Trinary, 16> newDef{};
 	memset(newDef.data(), T, 16);
 
-	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, noSplitNum * x.intNum);
+	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, newNum);
 }
 
 } // End namespace hotia

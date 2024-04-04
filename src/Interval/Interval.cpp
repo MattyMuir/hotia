@@ -5,6 +5,7 @@
 #include "../Utility/macros.h"
 #include "../Utility/extract.h"
 #include "../Utility/nudge.h"
+#include "../Utility/horizontal.h"
 
 namespace hotia
 {
@@ -71,24 +72,6 @@ bool Interval::IsEmpty() const
 bool Interval::Continuous() const
 {
 	return allCont;
-}
-
-static inline double HMin(__m256d p)
-{
-	__m256d shuf = _mm256_permute4x64_pd(p, 0b00'00'11'10);
-	__m256d mins = _mm256_min_pd(p, shuf);
-	shuf = _mm256_permute_pd(mins, 1);
-	mins = _mm256_min_pd(mins, shuf);
-	return EXTRACT(mins, 0);
-}
-
-static inline double HMax(__m256d p)
-{
-	__m256d shuf = _mm256_permute4x64_pd(p, 0b00'00'11'10);
-	__m256d maxes = _mm256_max_pd(p, shuf);
-	shuf = _mm256_permute_pd(maxes, 1);
-	maxes = _mm256_max_pd(maxes, shuf);
-	return EXTRACT(maxes, 0);
 }
 
 double Interval::Inf() const

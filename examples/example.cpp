@@ -11,10 +11,10 @@ void SpeedTest()
 	static constexpr size_t Iter = 5'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ 0.1, 10 };
+	std::uniform_real_distribution<double> dist{ 0.1, 2 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::RandomClean(1, dist));
+		data.push_back(hotia::RandomClean(4, dist));
 
 	// Test
 	TIMER(t);
