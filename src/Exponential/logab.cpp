@@ -12,6 +12,7 @@
 #include "../Pairwise/pairwise4.h"
 #include "../Pairwise/pairwiseminmax.h"
 #include "../Utility/extract.h"
+#include "../Utility/nudge.h"
 
 namespace hotia
 {
@@ -79,6 +80,11 @@ struct LogBoundsSimd
 		__m256d supZero = _mm256_cmp_pd(newSups, zero, EQUAL);
 		newSups = _mm256_blendv_pd(newSups, zero, supZero);
 
+		// Nudging
+		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(3.3306690738754696e-16);
+		newInfs = MulPrev<NudgeFactor>(newInfs);
+		newSups = MulPrev<NudgeFactor>(newSups);
+
 		return { newInfs, newSups };
 	}
 };
@@ -108,6 +114,11 @@ struct SplitBoundsSimd
 		__m256d noSplit = _mm256_and_pd(xInfLE, xSupGE);
 		splitSups = _mm256_blendv_pd(splitSups, zero, noSplit);
 		splitInfs = _mm256_blendv_pd(splitInfs, zero, noSplit);
+
+		// Nudging
+		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(3.3306690738754696e-16);
+		splitInfs = MulPrev<NudgeFactor>(splitInfs);
+		splitSups = MulPrev<NudgeFactor>(splitSups);
 
 		return { splitInfs, splitSups };
 	}
@@ -198,7 +209,7 @@ Interval log(const Interval& b, const Interval& x)
 	std::array<Trinary, 16> newDef;
 	bool hadSplits = false;
 	double splitNegSup = -Infinity, splitPosInf = Infinity;
-	Trinary splitDef = TF;
+	Trinary splitDef = F;
 	for (size_t bIdx = 0; bIdx < b.intNum; bIdx++)
 	{
 		for (size_t xIdx = 0; xIdx < x.intNum; xIdx++)
@@ -369,6 +380,19 @@ Interval log2(const Interval& b, const Interval& x)
 {
 	HANDLE_EMPTY2(b, x);
 
+	// Property tracking
+	auto [bDefInfs, bDefSups] = IntervalAbove(b.infs, b.sups, 0.0);
+	auto [xDefInfs, xDefSups] = IntervalAbove(x.infs, x.sups, 0.0);
+	bDefInfs = _mm256_andnot_pd(IntervalContains(b.infs, b.sups, 1.0), bDefInfs);
+	bDefSups = _mm256_andnot_pd(IntervalEquals(b.infs, b.sups, 1.0), bDefSups);
+	auto bDef = PackToTrinaries(bDefInfs, bDefSups);
+	auto xDef = PackToTrinaries(xDefInfs, xDefSups);
+	bDef = Trinary::AndArray(bDef, b.def);
+	xDef = Trinary::AndArray(xDef, x.def);
+
+	bool newAllDef = b.allDef && x.allDef && SIZED_ALL(bDefInfs, b.intNum) && SIZED_ALL(xDefInfs, x.intNum);
+	bool newAllCont = b.allCont && x.allCont;
+
 	// Clamp above zero
 	__m256d zero = _mm256_setzero_pd();
 	__m256d bInfClamp = _mm256_max_pd(b.infs, zero);
@@ -390,31 +414,33 @@ Interval log2(const Interval& b, const Interval& x)
 	splitBitMask &= bContainerMask;
 
 	// ===== Non-Splitting Intervals =====
-	__m256d newInfs[4], newSups[4];
 	uint32_t noSplitBitMask = ~splitBitMask & bContainerMask;
 	size_t noSplitNum = std::popcount(noSplitBitMask);
 
+	__m256d newInfs[4], newSups[4];
+	std::array<Trinary, 4> noSplitBDef;
 	if (noSplitNum)
 	{
 		// Extract non-splitting intervals from base
 		__m256d noSplitBInfLog, noSplitBSupLog;
-		std::array<Trinary, 4> noSplitBDef;
-		IntervalExtract(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, b.def, noSplitBitMask);
+		IntervalExtract(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, bDef, noSplitBitMask);
 
 		// Compute bounds of non-splitting intervals
 		Pairwise4<LogBoundsSimd>(newInfs, newSups, noSplitBInfLog, noSplitBSupLog, xInfLog, xSupLog, noSplitNum, x.intNum);
 	}
 
 	// ===== Splitting Intervals =====
-	double splitSup, splitInf;
 	size_t splitNum = std::popcount(splitBitMask);
 
+	double splitSup, splitInf;
+	std::array<Trinary, 4> splitBDef;
 	if (splitNum)
 	{
+		newAllCont = false;
+
 		// Extract splitting intervals from base
 		__m256d splitBInfLog, splitBSupLog;
-		std::array<Trinary, 4> splitBDef;
-		IntervalExtract(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, b.def, splitBitMask);
+		IntervalExtract(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, bDef, splitBitMask);
 
 		// Compute splitting endpoints
 		std::tie(splitInf, splitSup) = PairwiseMinMax<SplitBoundsSimd>(bInfLog, bSupLog, xInfLog, xSupLog, splitNum, x.intNum);
@@ -432,11 +458,24 @@ Interval log2(const Interval& b, const Interval& x)
 
 	size_t newNum = noSplitNum * x.intNum + ((splitNum) ? 2 : 0);
 
-	// TODO - Property tracking
-	bool newAllDef = b.allDef && x.allDef;
-	bool newAllCont = b.allCont && x.allCont;
-	std::array<Trinary, 16> newDef{};
-	memset(newDef.data(), T, 16);
+	// Property tracking for non-splitting intervals
+	std::array<Trinary, 16> newDef;
+	size_t writeIdx = 0;
+	for (size_t bIdx = 0; bIdx < noSplitNum; bIdx++)
+		for (size_t xIdx = 0; xIdx < x.intNum; xIdx++)
+			newDef[writeIdx++] = noSplitBDef[bIdx] && xDef[xIdx];
+
+	// Property tracking for splitting intervals
+	Trinary splitDef = F;
+	for (size_t bIdx = 0; bIdx < splitNum; bIdx++)
+		for (size_t xIdx = 0; xIdx < x.intNum; xIdx++)
+			splitDef = Trinary::AndOr(splitDef, splitBDef[bIdx] && xDef[xIdx]);
+
+	if (splitNum)
+	{
+		newDef[writeIdx] = splitDef;
+		newDef[writeIdx + 1] = splitDef;
+	}
 
 	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, newNum);
 }
