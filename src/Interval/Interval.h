@@ -51,10 +51,7 @@ protected:
 	// === Internal Constructors ===
 	Interval();
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
-
-public: // TODO remove
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, bool allDef_, bool allCont_);
-protected:
 
 	// === Friends ===
 	// General internal
@@ -95,7 +92,6 @@ protected:
 	friend Interval exp(const Interval& x);
 	friend Interval log(const Interval& x);
 	friend Interval log(const Interval& b, const Interval& x);
-	friend Interval log2(const Interval& b, const Interval& x); // TODO remove
 
 	// Special
 	friend Interval abs(const Interval& x);
@@ -119,6 +115,7 @@ protected:
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
+	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);
 	friend struct std::formatter<Interval>;
 };
 

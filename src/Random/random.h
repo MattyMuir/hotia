@@ -33,7 +33,11 @@ Interval Random(size_t num, DistType dist)
 	std::array<Trinary, 4> newDef;
 	for (size_t i = 0; i < num; i++) newDef[i] = RandomTrinary();
 
-	bool newAllDef = gen() & 1;
+	bool couldBeAllDef = true;
+	for (size_t i = 0; i < num; i++)
+		if (newDef[i] != T) couldBeAllDef = false;
+
+	bool newAllDef = couldBeAllDef && (gen() & 1);
 	bool newAllCont = (num < 2) && (gen() & 1);
 
 	return Interval{ newInfs, newSups, num, newDef, newAllDef, newAllCont };
