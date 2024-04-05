@@ -83,7 +83,7 @@ struct LogBoundsSimd
 		// Nudging
 		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(3.3306690738754696e-16);
 		newInfs = MulPrev<NudgeFactor>(newInfs);
-		newSups = MulPrev<NudgeFactor>(newSups);
+		newSups = MulNext<NudgeFactor>(newSups);
 
 		return { newInfs, newSups };
 	}
@@ -118,7 +118,7 @@ struct SplitBoundsSimd
 		// Nudging
 		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(3.3306690738754696e-16);
 		splitInfs = MulPrev<NudgeFactor>(splitInfs);
-		splitSups = MulPrev<NudgeFactor>(splitSups);
+		splitSups = MulNext<NudgeFactor>(splitSups);
 
 		return { splitInfs, splitSups };
 	}

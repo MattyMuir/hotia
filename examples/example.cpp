@@ -60,5 +60,9 @@ void ReductionTest()
 
 int main()
 {
-	SpeedTest();
+	hotia::Interval x{ -0.1, 0.1 };
+	hotia::Interval y{ 0.5, 0.6 };
+	hotia::Interval res = log2(log2(y, x), tan(x * y)) - x;
+
+	std::cout << std::format("{}", res);
 }

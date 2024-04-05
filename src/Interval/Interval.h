@@ -112,6 +112,7 @@ protected:
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);
 	friend Trinary operator==(const Interval& a, double d);
 	friend Trinary operator>(const Interval& a, double d);
+	friend Trinary operator<(const Interval& a, double d);
 
 	// Testing
 	friend Interval NaiveReduce(const std::vector<SingleInterval>& intervals, bool allDef, bool allCont);

@@ -10,15 +10,16 @@ Trinary operator>(const Interval& a, double d)
     __m256d dPack = _mm256_set1_pd(d);
     __m256d infGreater = _mm256_cmp_pd(a.infs, dPack, GREATER);
     __m256d supGreater = _mm256_cmp_pd(a.sups, dPack, GREATER);
-    int32_t infGreaterMask = _mm256_movemask_pd(infGreater);
-    int32_t supGreaterMask = _mm256_movemask_pd(supGreater);
 
-    // Get container mask
-    uint32_t containerMask = (1 << a.intNum) - 1;
+    Trinary isGreater;
+    if (SIZED_ALL(infGreater, a.intNum))
+        isGreater = T;
+    else if (SIZED_ANY(supGreater, a.intNum))
+        isGreater = TF;
+    else
+        isGreater = F;
 
-    if ((infGreaterMask & containerMask) == containerMask) return T;
-    if (supGreaterMask & containerMask) return TF;
-    return F;
+    return isGreater && a.Def();
 }
 
 } // End namespace hotia
