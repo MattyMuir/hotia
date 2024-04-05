@@ -1,3 +1,5 @@
+#include <vector>
+
 #include <hotia.h>
 
 #include "../src/Reduction/reduction.h"
@@ -60,9 +62,14 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -0.1, 0.1 };
-	hotia::Interval y{ 0.5, 0.6 };
-	hotia::Interval res = log2(log2(y, x), tan(x * y)) - x;
+	std::vector<hotia::Interval> bs{ { -3, -1 }, { -5, 0 }, { 0, 0 }, { -0.3, 0.4 }, { 0, 0.8 }, { 0.3, 0.6 }, { 0.6, 1.0 }, { 1.0, 1.0 }, { 0.7, 1.3 }, { 1.0, 3.5 }, { 2.5, 3.7 } };
+	std::vector<hotia::Interval> xs = bs;
 
-	std::cout << std::format("{}", res);
+	for (const hotia::Interval& b : bs)
+	{
+		for (const hotia::Interval& x : xs)
+		{
+			std::cout << std::format("{:ns}\n", log2(b, x));
+		}
+	}
 }

@@ -4,8 +4,48 @@
 #include "../Interval/Interval.h"
 
 template <>
-struct std::formatter<hotia::Interval> : std::formatter<char>
+class std::formatter<hotia::Interval>
 {
+protected:
+	enum OutputOptions : uint32_t {
+		MultiLine = 1 << 0,
+		AllProperties = 1 << 1,
+	};
+
+public:
+	constexpr auto parse(auto& ctx)
+	{
+		auto it = ctx.begin();
+		auto end = ctx.end();
+
+		// Check for empty format spec
+		if (it == end || *it == '}')
+		{
+			options = MultiLine | AllProperties;
+			return it;
+		}
+
+		// Iterate over format spec updating options
+		for (; it != end && *it != '}'; ++it)
+		{
+			switch (*it)
+			{
+			break; case 'm':
+				options |= MultiLine;
+			break; case 's':
+				options &= ~MultiLine;
+			break; case 'p':
+				options |= AllProperties;
+			break; case 'n':
+				options &= ~AllProperties;
+			break; default:
+				throw std::format_error{ "Invalid Interval format specifier" };
+			}
+		}
+
+		return it;
+	}
+
 	auto format(const hotia::Interval& i, auto& ctx) const
 	{
 		auto it = ctx.out();
@@ -15,9 +55,13 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 			return std::format_to(it, "{{}}");
 
 		// Print set properties
-		// TODO add support for one-line printing
-		it = std::format_to(it, "d: {} c: {}\n", i.allDef, i.allCont);
-		//it = std::format_to(it, "d: {} c: {} ", i.allDef, i.allCont);
+		if (options & AllProperties)
+		{
+			if (options & MultiLine)
+				it = std::format_to(it, "d: {} c: {}\n", i.allDef, i.allCont);
+			else
+				it = std::format_to(it, "d: {} c: {} ", i.allDef, i.allCont);
+		}
 
 		// Load packs into memory
 		double infMem[4];
@@ -26,14 +70,35 @@ struct std::formatter<hotia::Interval> : std::formatter<char>
 		double supMem[4];
 		_mm256_storeu_pd(supMem, i.sups);
 
+		// Display intervals as a set
+		if (!(options & MultiLine) && i.intNum > 1)
+			*(it++) = '{';
+
 		for (uint32_t intIdx = 0; intIdx < i.intNum; intIdx++)
 		{
-			if (intIdx) *(it++) = '\n';
-			it = std::format_to(it, "[{}, {}] d:{}", infMem[intIdx], supMem[intIdx], i.def[intIdx]);
-			//it = std::format_to(it, "[{}, {}]", infMem[intIdx], supMem[intIdx]);
+			// Add newline for MultiLine display
+
+			if (options & MultiLine)
+				if (intIdx) *(it++) = '\n';
+
+			// Add comma for SingleLine display
+			if (!(options & MultiLine))
+				if (intIdx) it = std::format_to(it, ", ");
+
+			if (options & AllProperties)
+				it = std::format_to(it, "[{}, {}] d:{}", infMem[intIdx], supMem[intIdx], i.def[intIdx]);
+			else
+				it = std::format_to(it, "[{}, {}]", infMem[intIdx], supMem[intIdx]);
 		}
+
+		// Display intervals as a set
+		if (!(options & MultiLine) && i.intNum > 1)
+			*(it++) = '}';
 		return it;
 	}
+
+protected:
+	uint32_t options{ MultiLine | AllProperties };
 };
 
 template<>

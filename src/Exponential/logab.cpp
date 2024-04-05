@@ -73,6 +73,11 @@ struct LogBoundsSimd
 		addPosInfty = _mm256_or_pd(addPosInfty, _mm256_and_pd(bInfEQ, xSupGT));
 		newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(Infinity), addPosInfty);
 
+		// Make interval [0, 0] if x = 1
+		__m256d allZero = _mm256_and_pd(xInfGE, xSupLE);
+		newInfs = _mm256_blendv_pd(newInfs, zero, allZero);
+		newSups = _mm256_blendv_pd(newSups, zero, allZero);
+
 		// Turn -0.0 into 0.0
 		__m256d infZero = _mm256_cmp_pd(newInfs, zero, EQUAL);
 		newInfs = _mm256_blendv_pd(newInfs, zero, infZero);
