@@ -307,4 +307,20 @@ Interval log(const Interval& b, const Interval& x)
 	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, newNum);
 }
 
+Interval log(double b, const Interval& x)
+{
+	HANDLE_EMPTY(x);
+
+	// Special values
+	if (b == 2.0) return log2(x);
+	if (b == 10.0) return log10(x);
+
+
+}
+
+Interval log(const Interval& b, double x)
+{
+	return Interval();
+}
+
 } // End namespace hotia

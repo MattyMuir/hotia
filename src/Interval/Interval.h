@@ -91,7 +91,11 @@ protected:
 	friend Interval sqrt(const Interval& x);
 	friend Interval exp(const Interval& x);
 	friend Interval log(const Interval& x);
+	friend Interval log2(const Interval& x);
+	friend Interval log10(const Interval& x);
 	friend Interval log(const Interval& b, const Interval& x);
+	friend Interval log(double b, const Interval& x);
+	friend Interval log(const Interval& b, double x);
 
 	// Special
 	friend Interval abs(const Interval& x);
