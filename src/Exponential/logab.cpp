@@ -8,6 +8,8 @@
 #include "../Utility/macros.h"
 #include "../Utility/domain.h"
 #include "../Reduction/reduction.h"
+#include "../Reduction/reduce4.h"
+#include "../Interleave/interleave.h"
 #include "../Interleave/binaryinterleave.h"
 #include "../Pairwise/pairwise4.h"
 #include "../Pairwise/pairwiseminmax.h"
@@ -86,7 +88,7 @@ struct LogBoundsSimd
 		newSups = _mm256_blendv_pd(newSups, zero, supZero);
 
 		// Nudging
-		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(3.3306690738754696e-16);
+		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
 		newInfs = MulPrev<NudgeFactor>(newInfs);
 		newSups = MulNext<NudgeFactor>(newSups);
 
@@ -121,7 +123,7 @@ struct SplitBoundsSimd
 		splitInfs = _mm256_blendv_pd(splitInfs, zero, noSplit);
 
 		// Nudging
-		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(3.3306690738754696e-16);
+		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
 		splitInfs = MulPrev<NudgeFactor>(splitInfs);
 		splitSups = MulNext<NudgeFactor>(splitSups);
 
@@ -309,13 +311,40 @@ Interval log(const Interval& b, const Interval& x)
 
 Interval log(double b, const Interval& x)
 {
-	HANDLE_EMPTY(x);
-
 	// Special values
 	if (b == 2.0) return log2(x);
 	if (b == 10.0) return log10(x);
 
+	HANDLE_EMPTY(x);
+	if (b <= 0.0) return Interval::Empty();
 
+	// Determine properties
+	__m256d zero = _mm256_setzero_pd();
+	__m256d defInfs = _mm256_cmp_pd(x.infs, zero, GREATER);
+	__m256d defSups = _mm256_cmp_pd(x.sups, zero, GREATER);
+	std::array<Trinary, 4> newDef = PackToTrinaries(defInfs, defSups);
+
+	// Clamp above 0
+	__m256d clampedInfs = _mm256_max_pd(x.infs, zero);
+	__m256d clampedSups = _mm256_max_pd(x.sups, zero);
+
+	// Compute logs
+	__m256d newInfs, newSups;
+	UnaryInterleave<LogSimd>(&newInfs, &newSups, clampedInfs, clampedSups, x.intNum);
+
+	// Divide by base
+	double logB = Sleef_log_u35(b);
+	__m256d logBPack = _mm256_set1_pd(logB);
+	newInfs = _mm256_div_pd(newInfs, logBPack);
+	newSups = _mm256_div_pd(newSups, logBPack);
+
+	// Nudging
+	static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
+	newInfs = MulPrev<NudgeFactor>(newInfs);
+	newSups = MulNext<NudgeFactor>(newSups);
+
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 
 Interval log(const Interval& b, double x)
