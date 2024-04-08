@@ -10,23 +10,26 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 5'000;
+	static constexpr size_t Iter = 20'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ 0.1, 2 };
+	std::uniform_real_distribution<double> dist{ -10, 10 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::RandomClean(3, dist));
+		data.push_back(hotia::RandomClean(1, dist));
 
 	// Test
+	hotia::Interval c{0};
+
 	TIMER(t);
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			hotia::Interval c = log(data[i], data[i + 1]);
-			//hotia::Interval c = log(data[i + 1] / log(data[i]));
+			c = data[i + 1] / data[i];
 	}
 	STOP_LOG(t);
+
+	std::cout << std::format("{}\n", c);
 }
 
 void ReductionTest()
@@ -62,7 +65,17 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x = { { { -5, 7 }, { -3, 1 }, { 4, 5 } } };
+	hotia::Interval x{ -10, 0 };
+	hotia::Interval y{ -10, 0 };
 
-	hotia::Interval res = hotia::Reciprocal2(x);
+	/*
+	hotia::Interval t1 = cos(y);
+	hotia::Interval t2 = x / t1;
+	hotia::Interval t3 = y / cos(x);
+	hotia::Interval t4 = x / y;
+
+	hotia::Interval res = tan(exp(t4 * tan(t3 - t2))) * exp(y * cos(x) - x * sin(y)) - x * x;
+	*/
+
+	std::cout << std::format("{}\n", hotia::Reciprocal(y));
 }

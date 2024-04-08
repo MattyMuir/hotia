@@ -2,88 +2,130 @@
 
 #include <limits>
 
+#include "../Utility/macros.h"
+#include "../Utility/domain.h"
+#include "../Utility/compress.h"
+#include "../Utility/horizontal.h"
 #include "../Utility/extract.h"
-#include "../Reduction/reduction.h"
 #include "../Utility/nudge.h"
-
-static constexpr double Inf = std::numeric_limits<double>::infinity();
 
 namespace hotia
 {
 
-static inline __m256d IsSplitting(__m256d infs, __m256d sups, __m256d infNonzero, __m256d supNonzero)
+static inline __m256d ContainerMask(size_t num)
 {
+	uint32_t bitMask = ~(0xff'ff'ff'ffULL << (num * 8));
+	__m128i maskExt = _mm_cvtsi32_si128(bitMask);
+	return INT_TO_DBL(_mm256_cvtepi8_epi64(maskExt));
+}
+
+static inline __m256d IsSplitting(__m256d infs, __m256d sups)
+{
+	__m256d zero = _mm256_setzero_pd();
+	__m256d infNonzero = _mm256_cmp_pd(infs, zero, NOT_EQUAL);
+	__m256d supNonzero = _mm256_cmp_pd(sups, zero, NOT_EQUAL);
+
 	__m256d signDif = _mm256_xor_pd(infs, sups);
-	__m256d nonzeroEndpoints = _mm256_and_pd(infNonzero, supNonzero);
-	return _mm256_and_pd(nonzeroEndpoints, signDif);
+
+	return _mm256_and_pd(signDif, _mm256_and_pd(infNonzero, supNonzero));
+}
+
+static inline __m256d InsertMask(size_t pos)
+{
+	uint32_t mask = 0x10'20'40'80 << pos;
+	__m128i maskExt = _mm_cvtsi32_si128(mask);
+	return INT_TO_DBL(_mm256_cvtepi8_epi64(maskExt));
+}
+
+void Insert(__m256d& p, double val, size_t pos)
+{
+	__m256d valPack = _mm256_set1_pd(val);
+	p = _mm256_blendv_pd(p, valPack, InsertMask(pos));
+}
+
+void ThreeReduce(__m256d& infs, __m256d& sups, std::array<Trinary, 4>& def)
+{
+	def[1] = Trinary::AndOr(def[1], def[2]);
+
+	EXTRACT(infs, 1) = std::min(EXTRACT(infs, 1), EXTRACT(infs, 2));
+	EXTRACT(sups, 1) = std::max(EXTRACT(sups, 1), EXTRACT(sups, 2));
 }
 
 Interval Reciprocal(const Interval& x, bool nudge)
 {
 	HANDLE_EMPTY(x);
 
-	// Pre-compute reciprocals of infs and sups
-	__m256d recipInfs = _mm256_div_pd(_mm256_set1_pd(1.0), x.infs);
-	__m256d recipSups = _mm256_div_pd(_mm256_set1_pd(1.0), x.sups);
+	// Property tracking
+	__m256d zero = _mm256_setzero_pd();
+	__m256d defInfs = NOT(IntervalContains(x.infs, x.sups, 0.0));
+	__m256d defSups = NOT(IntervalEquals(x.infs, x.sups, 0.0));
+	auto newDef = PackToTrinaries(defInfs, defSups);
+	newDef = Trinary::AndArray(newDef, x.def);
 
-	// Find which endpoints are zero (or very small)
-	__m256d infNonzero = IsFinite(recipInfs);
-	__m256d supNonzero = IsFinite(recipSups);
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+
+	// Determine splitting intervals
+	__m256d splitting = IsSplitting(x.infs, x.sups);
+	splitting = _mm256_and_pd(splitting, ContainerMask(x.intNum));
+	uint32_t splitMask = _mm256_movemask_pd(splitting) & _mm256_movemask_pd(defSups);
+	uint32_t noSplitMask = ~splitMask & ((1 << x.intNum) - 1) & _mm256_movemask_pd(defSups);
+	size_t splitNum = std::popcount(splitMask);
+	size_t noSplitNum = std::popcount(noSplitMask);
+
+	bool newAllCont = x.allCont && SIZED_NONE(splitting, x.intNum);
+
+	// Compute reciprocals
+	__m256d one = _mm256_set1_pd(1.0);
+	__m256d recipInfs = _mm256_div_pd(one, x.infs);
+	__m256d recipSups = _mm256_div_pd(one, x.sups);
 
 	// Update signs of reciprocals
-	recipInfs = _mm256_blendv_pd(_mm256_set1_pd(Inf), recipInfs, infNonzero);
-	recipSups = _mm256_blendv_pd(_mm256_set1_pd(-Inf), recipSups, supNonzero);
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	recipInfs = _mm256_blendv_pd(_mm256_set1_pd(Infinity), recipInfs, _mm256_cmp_pd(x.infs, zero, NOT_EQUAL));
+	recipSups = _mm256_blendv_pd(_mm256_set1_pd(-Infinity), recipSups, _mm256_cmp_pd(x.sups, zero, NOT_EQUAL));
 
-	// Calculate splitting mask
-	__m256d splitMask = IsSplitting(x.infs, x.sups, infNonzero, supNonzero);
-	uint32_t splitBitMask = _mm256_movemask_pd(splitMask);
-	uint32_t discontMask = splitBitMask & ((1 << x.intNum) - 1);
-	bool allCont = x.allCont && (discontMask == 0);
+	// === Non Splitting ===
+	__m256d noSplitInfs, noSplitSups;
+	std::array<Trinary, 4> noSplitDef;
+	CompressInterval(&noSplitInfs, &noSplitSups, &noSplitDef, recipSups, recipInfs, newDef, noSplitMask);
 
-	// Insert -Inf into infs for splitting intervals
-	__m256d newInfs[2], newSups[2];
-	newInfs[0] = _mm256_blendv_pd(recipSups, _mm256_set1_pd(-Inf), splitMask);
-	newSups[0] = recipInfs;
-
-	// Copy over first four properties
-	Trinary def[16];
-	memcpy(def, x.def.data(), 4);
-
-	// Deal with [0, 0]
-	__m256d zero = _mm256_setzero_pd();
-	__m256d infExactlyZero = _mm256_cmp_pd(x.infs, zero, EQUAL);
-	__m256d supExactlyZero = _mm256_cmp_pd(x.sups, zero, EQUAL);
-	__m256d zeroPoint = _mm256_and_pd(infExactlyZero, supExactlyZero);
-	uint32_t zeroPointMask = _mm256_movemask_pd(zeroPoint);
-	for (size_t i = 0; i < 4; i++)
-		if (zeroPointMask & (1 << i))
-			def[i] = F;
-
-	// Finish second-half of splitting intervals
-	size_t writeIdx = x.intNum;
-	for (size_t i = 0; i < x.intNum; i++)
+	if (noSplitNum == 3 && splitNum)
 	{
-		if (splitBitMask & 1)
-		{
-			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = EXTRACT(recipSups, i);
-			EXTRACT(newSups[writeIdx / 4], writeIdx % 4) = Inf;
-			def[writeIdx] = x.def[i];
-			writeIdx++;
-		}
-		splitBitMask >>= 1;
+		ThreeReduce(noSplitInfs, noSplitSups, noSplitDef);
+		noSplitNum = 2;
+	}
+
+	// === Splitting ===
+	__m256d splitNegSups = _mm256_blendv_pd(_mm256_set1_pd(-Infinity), recipInfs, splitting);
+	__m256d splitPosInfs = _mm256_blendv_pd(_mm256_set1_pd(Infinity), recipSups, splitting);
+
+	double splitNegSup = HMax(splitNegSups);
+	double splitPosInf = HMin(splitPosInfs);
+
+	// Get splitDef
+	Trinary splitDef = TF;
+
+	// Insert splitting intervals into results
+	size_t newNum = noSplitNum;
+	if (splitNum)
+	{
+		Insert(noSplitInfs, -Infinity, noSplitNum);
+		Insert(noSplitSups, splitNegSup, noSplitNum);
+
+		Insert(noSplitInfs, splitPosInf, noSplitNum + 1);
+		Insert(noSplitSups, Infinity, noSplitNum + 1);
+
+		noSplitDef[noSplitNum] = splitDef;
+		noSplitDef[noSplitNum + 1] = splitDef;
+
+		newNum += 2;
 	}
 
 	// Nudging
-	if (nudge)
-	{
-		for (size_t packIdx = 0; packIdx < 2; packIdx++)
-		{
-			newInfs[packIdx] = Prev(newInfs[packIdx]);
-			newSups[packIdx] = Next(newSups[packIdx]);
-		}
-	}
+	noSplitInfs = Prev(noSplitInfs);
+	noSplitSups = Next(noSplitSups);
 
-	return Reduce(newInfs, newSups, def, x.allDef, allCont, writeIdx);
+	return Interval{ noSplitInfs, noSplitSups, newNum, noSplitDef, newAllDef, newAllCont };
 }
 
 } // End namespace hotia
