@@ -25,7 +25,7 @@ struct LogSimd
 	}
 };
 
-Interval log(const Interval& x)
+Interval LogImpl(const Interval& x, bool nudge)
 {
 	HANDLE_EMPTY(x);
 
@@ -44,12 +44,20 @@ Interval log(const Interval& x)
 	UnaryInterleave<LogSimd>(&newInfs, &newSups, clampedInfs, clampedSups, x.intNum);
 
 	// Nudging
-	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	newInfs = MulPrev<nudgeFactor>(newInfs);
-	newSups = MulNext<nudgeFactor>(newSups);
+	if (nudge)
+	{
+		static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
+		newInfs = MulPrev<nudgeFactor>(newInfs);
+		newSups = MulNext<nudgeFactor>(newSups);
+	}
 
 	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
 	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
+}
+
+Interval log(const Interval& x)
+{
+	return LogImpl(x, true);
 }
 
 } // End namespace hotia

@@ -19,7 +19,7 @@ void SpeedTest()
 		data.push_back(hotia::RandomClean(1, dist));
 
 	// Test
-	hotia::Interval c{0};
+	hotia::Interval c{ 0.0, 0.0 };
 
 	TIMER(t);
 	for (size_t iter = 0; iter < Iter; iter++)
@@ -65,17 +65,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -10, 0 };
-	hotia::Interval y{ -10, 0 };
+	hotia::Interval x{ 3, 8 };
 
-	/*
-	hotia::Interval t1 = cos(y);
-	hotia::Interval t2 = x / t1;
-	hotia::Interval t3 = y / cos(x);
-	hotia::Interval t4 = x / y;
-
-	hotia::Interval res = tan(exp(t4 * tan(t3 - t2))) * exp(y * cos(x) - x * sin(y)) - x * x;
-	*/
-
-	std::cout << std::format("{}\n", hotia::Reciprocal(y));
+	hotia::Interval res = log(x, 2.0);
+	std::cout << std::format("{}\n", res);
 }

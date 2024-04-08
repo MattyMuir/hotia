@@ -96,14 +96,13 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	}
 
 	// === Splitting ===
+	// Replace inactive cells with infinity before horizontal reduction
 	__m256d splitNegSups = _mm256_blendv_pd(_mm256_set1_pd(-Infinity), recipInfs, splitting);
 	__m256d splitPosInfs = _mm256_blendv_pd(_mm256_set1_pd(Infinity), recipSups, splitting);
 
+	// Horizontally reduce with min/max
 	double splitNegSup = HMax(splitNegSups);
 	double splitPosInf = HMin(splitPosInfs);
-
-	// Get splitDef
-	Trinary splitDef = TF;
 
 	// Insert splitting intervals into results
 	size_t newNum = noSplitNum;
@@ -115,15 +114,18 @@ Interval Reciprocal(const Interval& x, bool nudge)
 		Insert(noSplitInfs, splitPosInf, noSplitNum + 1);
 		Insert(noSplitSups, Infinity, noSplitNum + 1);
 
-		noSplitDef[noSplitNum] = splitDef;
-		noSplitDef[noSplitNum + 1] = splitDef;
+		noSplitDef[noSplitNum] = TF;
+		noSplitDef[noSplitNum + 1] = TF;
 
 		newNum += 2;
 	}
 
 	// Nudging
-	noSplitInfs = Prev(noSplitInfs);
-	noSplitSups = Next(noSplitSups);
+	if (nudge)
+	{
+		noSplitInfs = Prev(noSplitInfs);
+		noSplitSups = Next(noSplitSups);
+	}
 
 	return Interval{ noSplitInfs, noSplitSups, newNum, noSplitDef, newAllDef, newAllCont };
 }

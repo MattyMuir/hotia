@@ -272,7 +272,34 @@ Interval log(double b, const Interval& x)
 
 Interval log(const Interval& b, double x)
 {
-	return Interval();
+	HANDLE_EMPTY(b);
+	if (x <= 0.0) return Interval::Empty();
+
+	// Compute log x
+	double logX = Sleef_log_u35(x);
+	__m256d logXPack = _mm256_set1_pd(logX);
+
+	// Compute 1 / log(b)
+	Interval res = Reciprocal(LogImpl(b, false), false);
+
+	// Multiply
+	if (x < 1.0)
+	{
+		res.infs = _mm256_mul_pd(res.sups, logXPack);
+		res.sups = _mm256_mul_pd(res.infs, logXPack);
+	}
+	else
+	{
+		res.infs = _mm256_mul_pd(res.infs, logXPack);
+		res.sups = _mm256_mul_pd(res.sups, logXPack);
+	}
+
+	// Nudging
+	static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
+	res.infs = MulPrev<NudgeFactor>(res.infs);
+	res.sups = MulNext<NudgeFactor>(res.sups);
+
+	return res;
 }
 
 } // End namespace hotia

@@ -90,7 +90,7 @@ protected:
 	// Exponential
 	friend Interval sqrt(const Interval& x);
 	friend Interval exp(const Interval& x);
-	friend Interval log(const Interval& x);
+	friend Interval LogImpl(const Interval& x, bool nudge);
 	friend Interval log2(const Interval& x);
 	friend Interval log10(const Interval& x);
 	friend Interval log(const Interval& b, const Interval& x);
