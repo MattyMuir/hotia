@@ -4,14 +4,10 @@
 #include "../Reduction/reduction.h"
 #include "../Pairwise/pairwise4.h"
 #include "../PackArray/PackArray.h"
+#include "../Utility/PackPair.h"
 
 namespace hotia
 {
-
-struct PackPair
-{
-	__m256d first, second;
-};
 
 __m256d Multiply(__m256d a, __m256d b)
 {

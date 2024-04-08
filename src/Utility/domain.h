@@ -6,6 +6,7 @@
 
 #include "../Trinary/Trinary.h"
 #include "../Utility/macros.h"
+#include "../Utility/PackPair.h"
 
 namespace hotia
 {
@@ -34,5 +35,11 @@ std::array<Trinary, 4> WithinDomain(__m256d infs, __m256d sups, __m256d* infOver
 
     return PackToTrinaries(defInfs, defSups);
 }
+
+PackPair IntervalAbove(__m256d infs, __m256d sups, double x);
+
+__m256d IntervalContains(__m256d infs, __m256d sups, double x);
+
+__m256d IntervalEquals(__m256d infs, __m256d sups, double x);
 
 } // End namespace hotia

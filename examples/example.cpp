@@ -62,8 +62,7 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x = { 5, 6 };
-	hotia::Interval res = log(3, x);
+	hotia::Interval x = { { { -5, 7 }, { -3, 1 }, { 4, 5 } } };
 
-	std::cout << std::format("{}", res);
+	hotia::Interval res = hotia::Reciprocal2(x);
 }

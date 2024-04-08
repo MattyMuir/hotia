@@ -15,14 +15,11 @@
 #include "../Pairwise/pairwiseminmax.h"
 #include "../Utility/extract.h"
 #include "../Utility/nudge.h"
+#include "../Utility/compress.h"
+#include "../Utility/PackPair.h"
 
 namespace hotia
 {
-
-struct PackPair
-{
-	__m256d inf, sup;
-};
 
 struct LogSimd
 {
@@ -131,80 +128,6 @@ struct SplitBoundsSimd
 	}
 };
 
-static inline __m256i BytesToPack(uint64_t bytesInt)
-{
-	__m128i bytes = _mm_cvtsi64_si128(bytesInt);
-	__m256i bytesExt = _mm256_cvtepi8_epi32(bytes);
-	return bytesExt;
-}
-
-static inline __m256i GetCompressPerm(uint32_t mask)
-{
-	// Extend each bit in mask to fill two bytes
-	uint64_t extMask = _pdep_u64(mask, 0x00'01'00'01'00'01'00'01) * 65535;
-
-	// Calculate perm
-	const uint64_t identityPerm = 0x07'06'05'04'03'02'01'00;
-	uint64_t permBytes = _pext_u64(identityPerm, extMask);
-
-	// Convert bytes to pack
-	__m256i perm = BytesToPack(permBytes);
-	return perm;
-}
-
-static inline std::array<Trinary, 4> CompressBytes(std::array<Trinary, 4> x, uint32_t mask)
-{
-	// Expand each bit in mask to fill a byte
-	uint32_t extMask = _pdep_u32(mask, 0x01010101) * 255;
-
-	// Cast and compress
-	uint32_t punn = std::bit_cast<uint32_t>(x);
-	uint32_t res = _pext_u32(punn, extMask);
-
-	return std::bit_cast<std::array<Trinary, 4>>(res);
-}
-
-void IntervalExtract(__m256d* newInfs, __m256d* newSups, std::array<Trinary, 4>* newDef,
-	__m256d infs, __m256d sups, std::array<Trinary, 4> def, uint32_t mask)
-{
-	// Compress packs
-	__m256i perm = GetCompressPerm(mask);
-	__m256d compressedInfs = FLT_TO_DBL(_mm256_permutevar8x32_ps(DBL_TO_FLT(infs), perm));
-	__m256d compressedSups = FLT_TO_DBL(_mm256_permutevar8x32_ps(DBL_TO_FLT(sups), perm));
-
-	// Compress def
-	auto compressedDef = CompressBytes(def, mask);
-
-	// Return
-	*newInfs = compressedInfs;
-	*newSups = compressedSups;
-	*newDef = compressedDef;
-}
-
-PackPair IntervalAbove(__m256d infs, __m256d sups, double x)
-{
-	__m256d xPack = _mm256_set1_pd(x);
-	__m256d infGreater = _mm256_cmp_pd(infs, xPack, GREATER);
-	__m256d supGreater = _mm256_cmp_pd(sups, xPack, GREATER);
-	return { infGreater, supGreater };
-}
-
-__m256d IntervalContains(__m256d infs, __m256d sups, double x)
-{
-	__m256d xPack = _mm256_set1_pd(x);
-	__m256d infBelow = _mm256_cmp_pd(infs, xPack, LESS_EQUAL);
-	__m256d supAbove = _mm256_cmp_pd(sups, xPack, GREATER_EQUAL);
-	return _mm256_and_pd(infBelow, supAbove);
-}
-
-__m256d IntervalEquals(__m256d infs, __m256d sups, double x)
-{
-	__m256d xPack = _mm256_set1_pd(x);
-	__m256d infEqual = _mm256_cmp_pd(infs, xPack, EQUAL);
-	__m256d supEqual = _mm256_cmp_pd(sups, xPack, EQUAL);
-	return _mm256_and_pd(infEqual, supEqual);
-}
-
 Interval log(const Interval& b, const Interval& x)
 {
 	HANDLE_EMPTY2(b, x);
@@ -252,7 +175,7 @@ Interval log(const Interval& b, const Interval& x)
 	{
 		// Extract non-splitting intervals from base
 		__m256d noSplitBInfLog, noSplitBSupLog;
-		IntervalExtract(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, bDef, noSplitBitMask);
+		CompressInterval(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, bDef, noSplitBitMask);
 
 		// Compute bounds of non-splitting intervals
 		Pairwise4<LogBoundsSimd>(newInfs, newSups, noSplitBInfLog, noSplitBSupLog, xInfLog, xSupLog, noSplitNum, x.intNum);
@@ -269,7 +192,7 @@ Interval log(const Interval& b, const Interval& x)
 
 		// Extract splitting intervals from base
 		__m256d splitBInfLog, splitBSupLog;
-		IntervalExtract(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, bDef, splitBitMask);
+		CompressInterval(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, bDef, splitBitMask);
 
 		// Compute splitting endpoints
 		std::tie(splitInf, splitSup) = PairwiseMinMax<SplitBoundsSimd>(bInfLog, bSupLog, xInfLog, xSupLog, splitNum, x.intNum);
