@@ -65,11 +65,14 @@ void ReductionTest()
 
 int main()
 {
-	//x: [0.625, 0.9375]  y: [-10, -9.6875]
-	hotia::Interval x{ 0.625, 0.9375 };
-	hotia::Interval y{ -10, -9.6875 };
+	//x: [-1.25, 0]  y: [-2.5, -1.25]
 
-	hotia::Interval t1 = log(x, 0.5);
-	hotia::Interval res = y - t1;
+	hotia::Interval x{ -1.25, 0 };
+	hotia::Interval y{ -2.5, -1.25 };
+
+	hotia::Interval t1 = x * y;
+	hotia::Interval t2 = tan(t1);
+
+	hotia::Interval res = factorial(t2);
 	std::cout << std::format("{}\n", res);
 }

@@ -142,13 +142,17 @@ __m256d Max5(__m256d x0, __m256d x1, __m256d x2, __m256d x3, __m256d x4)
 	return maxs;
 }
 
-__m256d ClampInsideLUT(__m256d p)
+__m256d ClampBelowLargest(__m256d p)
+{
+	__m256d largestSeg = _mm256_set1_pd((double)GammaLargestSegment);
+	__m256d clamped = _mm256_min_pd(p, largestSeg);
+	return clamped;
+}
+
+__m256d ClampAboveTwo(__m256d p)
 {
 	__m256d two = _mm256_set1_pd(2.0);
-	__m256d largestSeg = _mm256_set1_pd((double)GammaLargestSegment);
-
 	__m256d clamped = _mm256_max_pd(p, two);
-	clamped = _mm256_min_pd(clamped, largestSeg);
 	return clamped;
 }
 
@@ -182,6 +186,9 @@ Interval gamma(const Interval& x)
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 	__m256d infNegInfinity = _mm256_cmp_pd(infSegments, _mm256_set1_pd(Infinity), EQUAL);
 	splitting = _mm256_or_pd(splitting, infNegInfinity);
+
+	// Clamp segments below largest
+	infSegments = ClampBelowLargest(infSegments);
 
 	// Determine properties
 	__m256d defInfs = NOT(_mm256_or_pd(_mm256_or_pd(infPole, supPole), splitting));
@@ -225,7 +232,7 @@ Interval gamma(const Interval& x)
 	if (SIZED_ANY(splitting, x.intNum))
 	{
 		// Clamp segments over two before loading from memory
-		infSegments = ClampInsideLUT(infSegments);
+		infSegments = ClampAboveTwo(infSegments);
 
 		// Load all turning points
 		__m256d turnX, turnY;
