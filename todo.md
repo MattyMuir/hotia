@@ -3,6 +3,7 @@
 - Small interval set optimizations
 - Fix comparison to consider undefined and empty intervals
 - Don't compute trig functions if interval is definitely spanning
+- Fix functions with discontinuous singularities
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions

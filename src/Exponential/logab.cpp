@@ -283,16 +283,10 @@ Interval log(const Interval& b, double x)
 	Interval res = Reciprocal(LogImpl(b, false), false);
 
 	// Multiply
-	if (x < 1.0)
-	{
-		res.infs = _mm256_mul_pd(res.sups, logXPack);
-		res.sups = _mm256_mul_pd(res.infs, logXPack);
-	}
-	else
-	{
-		res.infs = _mm256_mul_pd(res.infs, logXPack);
-		res.sups = _mm256_mul_pd(res.sups, logXPack);
-	}
+	if (x < 1.0) std::swap(res.infs, res.sups);
+
+	res.infs = _mm256_mul_pd(res.infs, logXPack);
+	res.sups = _mm256_mul_pd(res.sups, logXPack);
 
 	// Nudging
 	static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
