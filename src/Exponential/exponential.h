@@ -5,3 +5,4 @@
 #include "log2.h"
 #include "log10.h"
 #include "logab.h"
+#include "pow.h"

@@ -95,4 +95,40 @@ __m256d BigPrev(__m256d x)
     return MulPrev<nudgeFactor>(nudged);
 }
 
+__m256d MulNext(double nudgeFactor, __m256d x)
+{
+    double posFac = 1.0 + nudgeFactor;
+    double negFac = 1.0 - nudgeFactor;
+
+    __m256d posPack = _mm256_set1_pd(posFac);
+    __m256d negPack = _mm256_set1_pd(negFac);
+    __m256d pos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256d scale = _mm256_blendv_pd(negPack, posPack, pos);
+    __m256d nudged = _mm256_mul_pd(x, scale);
+
+    // Deal with -Infinity
+    static constexpr double Lowest = std::numeric_limits<double>::lowest();
+    nudged = _mm256_blendv_pd(nudged, _mm256_set1_pd(Lowest), IsNegInfinity(x));
+
+    return nudged;
+}
+
+__m256d MulPrev(double nudgeFactor, __m256d x)
+{
+    double posFac = 1.0 - nudgeFactor;
+    double negFac = 1.0 + nudgeFactor;
+
+    __m256d posPack = _mm256_set1_pd(posFac);
+    __m256d negPack = _mm256_set1_pd(negFac);
+    __m256d pos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256d scale = _mm256_blendv_pd(negPack, posPack, pos);
+    __m256d nudged = _mm256_mul_pd(x, scale);
+
+    // Deal with Infinity
+    static constexpr double Highest = std::numeric_limits<double>::max();
+    nudged = _mm256_blendv_pd(nudged, _mm256_set1_pd(Highest), IsInfinity(x));
+
+    return nudged;
+}
+
 } // End namespace hotia

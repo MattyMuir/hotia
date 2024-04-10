@@ -96,6 +96,10 @@ protected:
 	friend Interval log(const Interval& b, const Interval& x);
 	friend Interval log(double b, const Interval& x);
 	friend Interval log(const Interval& b, double x);
+	friend Interval pow(const Interval& x, double y);
+	friend Interval NegIntPow(const Interval& x, int64_t y);
+	friend Interval ZeroPow(const Interval& x);
+	friend Interval PosIntPow(const Interval& x, int64_t y);
 
 	// Special
 	friend Interval abs(const Interval& x);

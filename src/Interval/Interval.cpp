@@ -127,17 +127,17 @@ static inline uint8_t HOr(uint32_t x)
 Trinary Interval::Def() const
 {
 	if (intNum == 0) return F;
+
+	// Cast def to 32 bit integer
 	uint32_t pack = std::bit_cast<uint32_t>(def);
 
-	uint32_t containerMask = (1ULL << (intNum * 8)) - 1;
-
-	// Clear inactive cells
-	pack &= containerMask;
-
 	// Insert AndOr invariant into inactive cells
+	uint32_t containerMask = (1ULL << (intNum * 8)) - 1;
 	uint32_t invariant = 0x01'01'01'01;
+	pack &= containerMask;
 	pack |= invariant & ~containerMask;
 
+	// Horizontally reduce with AndOr
 	uint8_t newInf = HAnd(pack);
 	uint8_t newSup = HOr(pack);
 	uint8_t newState = (newInf & INFMASK) | (newSup & SUPMASK);

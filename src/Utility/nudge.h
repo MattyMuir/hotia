@@ -17,6 +17,9 @@ __m256d Prev(__m256d x);
 __m256d BigNext(__m256d x);
 __m256d BigPrev(__m256d x);
 
+__m256d MulNext(double nudgeFactor, __m256d x);
+__m256d MulPrev(double nudgeFactor, __m256d x);
+
 template <uint64_t NudgeFactor>
 __m256d MulNext(__m256d x)
 {
