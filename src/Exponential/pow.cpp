@@ -10,6 +10,7 @@
 #include "../Utility/unreachable.h"
 #include "../Utility/nudge.h"
 #include "../Interleave/interleave.h"
+#include "../Reduction/reduce4.h"
 
 namespace hotia
 {
@@ -201,6 +202,39 @@ Interval pow(const Interval& x, double y)
 
 	// Undefined for negatives
 	HANDLE_EMPTY(x);
+
+	// Determine properties
+	auto [defInfs, defSups] = IntervalAbove(x.infs, x.sups, 0.0);
+	auto newDef = PackToTrinaries(defInfs, defSups);
+	newDef = Trinary::AndArray(newDef, x.def);
+
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+
+	// Compute powers
+	__m256d newInfs, newSups;
+	UnaryInterleave(PowBaseSimd{ y }, &newInfs, &newSups, x.infs, x.sups, x.intNum);
+
+	// If function is decreasing, swap
+	if (y < 0) std::swap(newInfs, newSups);
+
+	// Nudging
+	newInfs = Prev(newInfs);
+	newSups = Next(newSups);
+
+	// Blend in x = 0
+	if (y < 0)
+	{
+		static constexpr double Infinity = std::numeric_limits<double>::infinity();
+		__m256d x0Val = _mm256_set1_pd(Infinity);
+		newSups = _mm256_blendv_pd(x0Val, newSups, defInfs);
+	}
+	else
+	{
+		__m256d x0Val = _mm256_setzero_pd();
+		newInfs = _mm256_blendv_pd(x0Val, newInfs, defInfs);
+	}
+
+	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 
 } // End namespace hotia
