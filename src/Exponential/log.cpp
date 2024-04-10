@@ -30,18 +30,15 @@ Interval LogImpl(const Interval& x, bool nudge)
 	HANDLE_EMPTY(x);
 
 	// Determine properties
-	__m256d zero = _mm256_setzero_pd();
-	__m256d defInfs = _mm256_cmp_pd(x.infs, zero, GREATER);
-	__m256d defSups = _mm256_cmp_pd(x.sups, zero, GREATER);
-	std::array<Trinary, 4> newDef = PackToTrinaries(defInfs, defSups);
+	auto [defInfs, defSups] = IntervalAbove(x.infs, x.sups, 0.0);
+	auto newDef = PackToTrinaries(defInfs, defSups);
+	newDef = Trinary::AndArray(newDef, x.def);
 
-	// Clamp above 0
-	__m256d clampedInfs = _mm256_max_pd(x.infs, zero);
-	__m256d clampedSups = _mm256_max_pd(x.sups, zero);
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
 
 	// Compute logs
 	__m256d newInfs, newSups;
-	UnaryInterleave<LogSimd>(&newInfs, &newSups, clampedInfs, clampedSups, x.intNum);
+	UnaryInterleave<LogSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 
 	// Nudging
 	if (nudge)
@@ -51,7 +48,11 @@ Interval LogImpl(const Interval& x, bool nudge)
 		newSups = MulNext<nudgeFactor>(newSups);
 	}
 
-	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+	// Blend in x = 0
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	__m256d x0Val = _mm256_set1_pd(-Infinity);
+	newInfs = _mm256_blendv_pd(x0Val, newInfs, defInfs);
+	
 	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 

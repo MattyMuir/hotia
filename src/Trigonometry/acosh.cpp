@@ -24,27 +24,26 @@ Interval acosh(const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
+	// Determine properties
+	auto [defInfs, defSups] = IntervalAbove(x.infs, x.sups, 1.0);
+	auto newDef = PackToTrinaries(defInfs, defSups);
+	newDef = Trinary::AndArray(newDef, x.def);
+
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+
 	// Compute acosh
 	__m256d newInfs, newSups;
 	UnaryInterleave<AcoshSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
+
+	// Nudging
 	newInfs = Prev(newInfs);
 	newSups = Next(newSups);
 
-	// Determine properties
-	__m256d one = _mm256_set1_pd(1.0);
-	__m256d infOverOne = _mm256_cmp_pd(x.infs, one, GREATER_EQUAL);
-	__m256d supOverOne = _mm256_cmp_pd(x.sups, one, GREATER_EQUAL);
-	std::array<Trinary, 4> def = PackToTrinaries(infOverOne, supOverOne);
-
 	// Blend in zero
 	__m256d zero = _mm256_setzero_pd();
-	newInfs = _mm256_blendv_pd(zero, newInfs, infOverOne);
+	newInfs = _mm256_blendv_pd(zero, newInfs, defInfs);
 
-	// Update allDef
-	uint32_t containerMask = (1 << x.intNum) - 1;
-	bool allDef = (~_mm256_movemask_pd(infOverOne) & containerMask) ? false : x.allDef;
-
-	return Reduce4(newInfs, newSups, def.data(), allDef, x.allCont, x.intNum);
+	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 
 } // End namespace hotia
