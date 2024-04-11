@@ -65,14 +65,14 @@ void ReductionTest()
 
 int main()
 {
-	__m256d infs = _mm256_setr_pd(-1, 0, 0, 0);
-	__m256d sups = _mm256_setr_pd(-0.5, 0, 0, 0);
-	std::array<Trinary, 4> def{ T, T, T, T };
-	bool allDef = true;
+	__m256d infs = _mm256_setr_pd(0.1, 0, 0, 0);
+	__m256d sups = _mm256_setr_pd(0.3, 0, 0, 0);
+	std::array<Trinary, 4> def{ TF, T, T, T };
+	bool allDef = false;
 	bool allCont = true;
 
 	hotia::Interval x{ infs, sups, 1, def, allDef, allCont };
 
-	hotia::Interval res = pow(x, -1.5);
+	hotia::Interval res = asin(x);
 	std::cout << std::format("{}", res);
 }

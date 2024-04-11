@@ -25,6 +25,13 @@ Interval asin(const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
+	// Determine properties
+	auto [defInfs, defSups] = IntervalOverlaps(x.infs, x.sups, -1.0, 1.0);
+	auto newDef = PackToTrinaries(defInfs, defSups);
+	newDef = Trinary::AndArray(newDef, x.def);
+
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+
 	// Compute asins
 	__m256d newInfs, newSups;
 	UnaryInterleave<AsinSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
@@ -34,23 +41,15 @@ Interval asin(const Interval& x)
 	newInfs = MulPrev<nudgeFactor>(newInfs);
 	newSups = MulNext<nudgeFactor>(newSups);
 
-	// Determine properties
-	static constexpr uint64_t negOne = std::bit_cast<uint64_t>(-1.0);
-	static constexpr uint64_t posOne = std::bit_cast<uint64_t>(1.0);
-	__m256d infOverNegOne, supSubOne;
-	std::array<Trinary, 4> def = WithinDomain<negOne, posOne>(x.infs, x.sups, &infOverNegOne, &supSubOne);
-
 	// Blend in -pi/2 and pi/2
 	__m256d negPiHalf = _mm256_set1_pd(-PI_HALF_UP);
 	__m256d posPiHalf = _mm256_set1_pd(PI_HALF_UP);
+	__m256d infOverNegOne = _mm256_cmp_pd(x.infs, _mm256_set1_pd(-1.0), GREATER);
+	__m256d supSubOne = _mm256_cmp_pd(x.sups, _mm256_set1_pd(1.0), LESS);
 	newInfs = _mm256_blendv_pd(negPiHalf, newInfs, infOverNegOne);
 	newSups = _mm256_blendv_pd(posPiHalf, newSups, supSubOne);
 
-	// Update allDef
-	uint32_t containerMask = (1 << x.intNum) - 1;
-	bool allDef = (~_mm256_movemask_pd(_mm256_and_pd(infOverNegOne, supSubOne)) & containerMask) ? false : x.allDef;
-
-	return Reduce4(newInfs, newSups, def.data(), allDef, x.allCont, x.intNum);
+	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 
 } // End namespace hotia
