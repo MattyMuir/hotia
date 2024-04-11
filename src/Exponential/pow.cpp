@@ -37,32 +37,6 @@ static inline bool IsInteger(double y)
 	return rounded == y;
 }
 
-Interval NegIntPow(const Interval& x, int64_t y)
-{
-	HANDLE_EMPTY(x);
-	return Interval();
-}
-
-Interval ZeroPow(const Interval& x)
-{
-	HANDLE_EMPTY(x);
-
-	// Check if all x == 0
-	if (SIZED_ALL(IntervalEquals(x.infs, x.sups, 0.0), x.intNum))
-		return Interval::Empty();
-	
-	// Calculate resulting def
-	Trinary newDef = x.Def();
-	if (SIZED_ANY(IntervalContains(x.infs, x.sups, 0.0), x.intNum))
-		newDef.ClearInf();
-
-	bool newAllDef = x.allDef && newDef.Inf();
-
-	// Return
-	__m256d one = _mm256_setr_pd(1.0, 0.0, 0.0, 0.0);
-	return Interval{ one, one, 1, { newDef, F, F, F }, newAllDef, x.allCont };
-}
-
 template <size_t Pow>
 static inline __m256d PackIntPow(__m256d x1)
 {
@@ -108,6 +82,118 @@ static inline __m256d PackIntPow(__m256d x1)
 	{
 		static_assert(false, "PackIntPow instantiated with invalid argument");
 	}
+}
+
+Interval NegIntPow(const Interval& x, int64_t y)
+{
+	HANDLE_EMPTY(x);
+
+	// Property tracking
+	__m256d defInfs = NOT(IntervalContains(x.infs, x.sups, 0.0));
+	__m256d defSups = NOT(IntervalEquals(x.infs, x.sups, 0.0));
+	auto newDef = PackToTrinaries(defInfs, defSups);
+	newDef = Trinary::AndArray(newDef, x.def);
+
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+
+	// Constants
+	__m256d one = _mm256_set1_pd(1.0);
+	
+	// Nudge info
+	double nudgeFactor = 0.0;
+	bool smallNudge = false;
+
+	// Compute powers
+	__m256d infsPow, supsPow;
+	switch (y)
+	{
+	case 0:
+		unreachable;
+	case -1:
+		return x;
+	case -2:
+		infsPow = _mm256_div_pd(one, PackIntPow<2>(x.infs));
+		supsPow = _mm256_div_pd(one, PackIntPow<2>(x.sups));
+		nudgeFactor = 3.3306690738754696e-16;
+		break;
+	case -3:
+		infsPow = _mm256_div_pd(one, PackIntPow<3>(x.infs));
+		supsPow = _mm256_div_pd(one, PackIntPow<3>(x.sups));
+		nudgeFactor = 3.3306690738754696e-16;
+		break;
+	case -4:
+		infsPow = _mm256_div_pd(one, PackIntPow<4>(x.infs));
+		supsPow = _mm256_div_pd(one, PackIntPow<4>(x.sups));
+		nudgeFactor = 3.885780586188048e-16;
+		break;
+	case -5:
+		infsPow = _mm256_div_pd(one, PackIntPow<5>(x.infs));
+		supsPow = _mm256_div_pd(one, PackIntPow<5>(x.sups));
+		nudgeFactor = 5.551115123125784e-16;
+		break;
+	case -6:
+		infsPow = _mm256_div_pd(one, PackIntPow<6>(x.infs));
+		supsPow = _mm256_div_pd(one, PackIntPow<6>(x.sups));
+		nudgeFactor = 6.106226635438361e-16;
+		break;
+	case -8:
+		infsPow = _mm256_div_pd(one, PackIntPow<8>(x.infs));
+		supsPow = _mm256_div_pd(one, PackIntPow<8>(x.sups));
+		nudgeFactor = 8.326672684688674e-16;
+		break;
+	default:
+		UnaryInterleave(PowBaseSimd{ (double)y }, &infsPow, &supsPow, x.infs, x.sups, x.intNum);
+		smallNudge = true;
+	}
+
+	if (y % 2 == 0) // Non-splitting intereval
+	{
+		__m256d newInfs = _mm256_min_pd(infsPow, supsPow);
+		__m256d newSups = _mm256_max_pd(infsPow, supsPow);
+
+		// Nudging
+		if (smallNudge)
+		{
+			newInfs = Prev(newInfs);
+			newSups = Next(newSups);
+		}
+		else
+		{
+			newInfs = MulPrev(nudgeFactor, newInfs);
+			newSups = MulNext(nudgeFactor, newSups);
+		}
+
+		// Blend in x = 0
+		static constexpr double Infinity = std::numeric_limits<double>::infinity();
+		__m256d x0Val = _mm256_set1_pd(Infinity);
+		newSups = _mm256_blendv_pd(x0Val, newSups, defInfs);
+
+		return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
+	}
+	else // Splitting interval
+	{
+
+	}
+}
+
+Interval ZeroPow(const Interval& x)
+{
+	HANDLE_EMPTY(x);
+
+	// Check if all x == 0
+	if (SIZED_ALL(IntervalEquals(x.infs, x.sups, 0.0), x.intNum))
+		return Interval::Empty();
+	
+	// Calculate resulting def
+	Trinary newDef = x.Def();
+	if (SIZED_ANY(IntervalContains(x.infs, x.sups, 0.0), x.intNum))
+		newDef.ClearInf();
+
+	bool newAllDef = x.allDef && newDef.Inf();
+
+	// Return
+	__m256d one = _mm256_setr_pd(1.0, 0.0, 0.0, 0.0);
+	return Interval{ one, one, 1, { newDef, F, F, F }, newAllDef, x.allCont };
 }
 
 Interval PosIntPow(const Interval& x, int64_t y)
@@ -196,7 +282,10 @@ Interval IntPow(const Interval& x, int64_t y)
 
 Interval pow(const Interval& x, double y)
 {
-	// Defined for negatives
+	// Special case - sqrt
+	if (y == 0.5) return sqrt(x);
+
+	// Special case - integer
 	if (std::abs(y) <= MeaningfulParity && IsInteger(y))
 		return IntPow(x, (int64_t)y);
 
