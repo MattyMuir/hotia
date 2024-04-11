@@ -73,6 +73,6 @@ int main()
 
 	hotia::Interval x{ infs, sups, 1, def, allDef, allCont };
 
-	hotia::Interval res = pow(x, -8.0);
+	hotia::Interval res = pow(x, -5.0);
 	std::cout << std::format("{}", res);
 }

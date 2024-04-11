@@ -11,6 +11,7 @@
 #include "../Utility/nudge.h"
 #include "../Interleave/interleave.h"
 #include "../Reduction/reduce4.h"
+#include "../Arithmetic/recip.h"
 
 namespace hotia
 {
@@ -88,66 +89,54 @@ Interval NegIntPow(const Interval& x, int64_t y)
 {
 	HANDLE_EMPTY(x);
 
-	// Property tracking
-	__m256d defInfs = NOT(IntervalContains(x.infs, x.sups, 0.0));
-	__m256d defSups = NOT(IntervalEquals(x.infs, x.sups, 0.0));
-	auto newDef = PackToTrinaries(defInfs, defSups);
-	newDef = Trinary::AndArray(newDef, x.def);
-
-	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
-
-	// Constants
-	__m256d one = _mm256_set1_pd(1.0);
-	
-	// Nudge info
-	double nudgeFactor = 0.0;
-	bool smallNudge = false;
-
-	// Compute powers
-	__m256d infsPow, supsPow;
-	switch (y)
-	{
-	case 0:
-		unreachable;
-	case -1:
-		return x;
-	case -2:
-		infsPow = _mm256_div_pd(one, PackIntPow<2>(x.infs));
-		supsPow = _mm256_div_pd(one, PackIntPow<2>(x.sups));
-		nudgeFactor = 3.3306690738754696e-16;
-		break;
-	case -3:
-		infsPow = _mm256_div_pd(one, PackIntPow<3>(x.infs));
-		supsPow = _mm256_div_pd(one, PackIntPow<3>(x.sups));
-		nudgeFactor = 3.3306690738754696e-16;
-		break;
-	case -4:
-		infsPow = _mm256_div_pd(one, PackIntPow<4>(x.infs));
-		supsPow = _mm256_div_pd(one, PackIntPow<4>(x.sups));
-		nudgeFactor = 3.885780586188048e-16;
-		break;
-	case -5:
-		infsPow = _mm256_div_pd(one, PackIntPow<5>(x.infs));
-		supsPow = _mm256_div_pd(one, PackIntPow<5>(x.sups));
-		nudgeFactor = 5.551115123125784e-16;
-		break;
-	case -6:
-		infsPow = _mm256_div_pd(one, PackIntPow<6>(x.infs));
-		supsPow = _mm256_div_pd(one, PackIntPow<6>(x.sups));
-		nudgeFactor = 6.106226635438361e-16;
-		break;
-	case -8:
-		infsPow = _mm256_div_pd(one, PackIntPow<8>(x.infs));
-		supsPow = _mm256_div_pd(one, PackIntPow<8>(x.sups));
-		nudgeFactor = 8.326672684688674e-16;
-		break;
-	default:
-		UnaryInterleave(PowBaseSimd{ (double)y }, &infsPow, &supsPow, x.infs, x.sups, x.intNum);
-		smallNudge = true;
-	}
-
 	if (y % 2 == 0) // Non-splitting intereval
 	{
+		// Property tracking
+		__m256d defInfs = NOT(IntervalContains(x.infs, x.sups, 0.0));
+		__m256d defSups = NOT(IntervalEquals(x.infs, x.sups, 0.0));
+		auto newDef = PackToTrinaries(defInfs, defSups);
+		newDef = Trinary::AndArray(newDef, x.def);
+
+		bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+
+		// Constants
+		__m256d one = _mm256_set1_pd(1.0);
+
+		// Nudge info
+		double nudgeFactor = 0.0;
+		bool smallNudge = false;
+
+		// Compute powers
+		__m256d infsPow, supsPow;
+		switch (y)
+		{
+		case 0:
+			unreachable;
+		case -2:
+			infsPow = _mm256_div_pd(one, PackIntPow<2>(x.infs));
+			supsPow = _mm256_div_pd(one, PackIntPow<2>(x.sups));
+			nudgeFactor = 3.3306690738754696e-16;
+			break;
+		case -4:
+			infsPow = _mm256_div_pd(one, PackIntPow<4>(x.infs));
+			supsPow = _mm256_div_pd(one, PackIntPow<4>(x.sups));
+			nudgeFactor = 3.885780586188048e-16;
+			break;
+		case -6:
+			infsPow = _mm256_div_pd(one, PackIntPow<6>(x.infs));
+			supsPow = _mm256_div_pd(one, PackIntPow<6>(x.sups));
+			nudgeFactor = 6.106226635438361e-16;
+			break;
+		case -8:
+			infsPow = _mm256_div_pd(one, PackIntPow<8>(x.infs));
+			supsPow = _mm256_div_pd(one, PackIntPow<8>(x.sups));
+			nudgeFactor = 8.326672684688674e-16;
+			break;
+		default:
+			UnaryInterleave(PowBaseSimd{ (double)y }, &infsPow, &supsPow, x.infs, x.sups, x.intNum);
+			smallNudge = true;
+		}
+
 		__m256d newInfs = _mm256_min_pd(infsPow, supsPow);
 		__m256d newSups = _mm256_max_pd(infsPow, supsPow);
 
@@ -170,10 +159,9 @@ Interval NegIntPow(const Interval& x, int64_t y)
 
 		return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 	}
-	else // Splitting interval
-	{
-
-	}
+	
+	// Splitting interval
+	return Reciprocal(PosIntPow(x, -y));
 }
 
 Interval ZeroPow(const Interval& x)
