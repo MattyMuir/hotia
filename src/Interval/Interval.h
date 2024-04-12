@@ -103,6 +103,7 @@ protected:
 	friend Interval NegIntPow(const Interval& x, int64_t y);
 	friend Interval ZeroPow(const Interval& x);
 	friend Interval PosIntPow(const Interval& x, int64_t y);
+	friend Interval pow(double x, const Interval& y);
 
 	// Special
 	friend Interval abs(const Interval& x);
