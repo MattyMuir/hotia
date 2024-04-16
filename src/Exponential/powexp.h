@@ -4,10 +4,9 @@
 namespace hotia
 {
 
-Interval NegIntPow(const Interval& x, int64_t y);
-Interval ZeroPow(const Interval& x);
-Interval PosIntPow(const Interval& x, int64_t y);
-Interval IntPow(const Interval& x, int64_t y);
-Interval pow(const Interval& x, double y);
+Interval NegPowExp(double x, const Interval& y);
+Interval ZeroPowExp(const Interval& y);
+Interval PosPowExp(double x, const Interval& y);
+Interval pow(double x, const Interval& y);
 
 } // End namespace hotia
