@@ -1,7 +1,6 @@
 #include "sinh.h"
 
-#define SLEEF_STATIC_LIBS
-#include <sleef.h>
+#include "../Sleef/hotiasleef.h"
 
 #include "../Utility/nudge.h"
 #include "../Interleave/interleave.h"

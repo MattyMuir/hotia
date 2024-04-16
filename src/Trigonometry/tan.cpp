@@ -2,8 +2,7 @@
 
 #include <numeric>
 
-#define SLEEF_STATIC_LIBS
-#include <sleef.h>
+#include "../Sleef/hotiasleef.h"
 
 #include "../Reduction/reduction.h"
 #include "../Utility/extract.h"

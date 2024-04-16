@@ -1,7 +1,6 @@
 #include "sin.h"
 
-#define SLEEF_STATIC_LIBS
-#include <sleef.h>
+#include "../Sleef/hotiasleef.h"
 
 #include "trigutil.h"
 #include "../Utility/macros.h"

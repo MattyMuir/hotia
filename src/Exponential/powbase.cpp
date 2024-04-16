@@ -1,7 +1,6 @@
 #include "powbase.h"
 
-#define SLEEF_STATIC_LIBS
-#include <sleef.h>
+#include "../Sleef/hotiasleef.h"
 
 #include "powconstants.h"
 

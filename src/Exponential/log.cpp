@@ -4,8 +4,7 @@
 #include <bit>
 #include <limits>
 
-#define SLEEF_STATIC_LIBS
-#include <sleef.h>
+#include "../Sleef/hotiasleef.h"
 
 #include "../Utility/extract.h"
 #include "../Utility/macros.h"

@@ -2,8 +2,7 @@
 
 #include <limits>
 
-#define SLEEF_STATIC_LIBS
-#include <sleef.h>
+#include "../Sleef/hotiasleef.h"
 
 #include "../Utility/macros.h"
 #include "../Utility/extract.h"
