@@ -85,8 +85,8 @@ struct LogBoundsSimd
 
 		// Nudging
 		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-		newInfs = MulPrev<NudgeFactor>(newInfs);
-		newSups = MulNext<NudgeFactor>(newSups);
+		newInfs = MulPrevPZ<NudgeFactor>(newInfs);
+		newSups = MulNextPZ<NudgeFactor>(newSups);
 
 		return { newInfs, newSups };
 	}
@@ -120,8 +120,8 @@ struct SplitBoundsSimd
 
 		// Nudging
 		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-		splitInfs = MulPrev<NudgeFactor>(splitInfs);
-		splitSups = MulNext<NudgeFactor>(splitSups);
+		splitInfs = MulPrevPZ<NudgeFactor>(splitInfs);
+		splitSups = MulNextPZ<NudgeFactor>(splitSups);
 
 		return { splitInfs, splitSups };
 	}
@@ -262,8 +262,8 @@ Interval log(double b, const Interval& x)
 
 	// Nudging
 	static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-	newInfs = MulPrev<NudgeFactor>(newInfs);
-	newSups = MulNext<NudgeFactor>(newSups);
+	newInfs = MulPrevPZ<NudgeFactor>(newInfs);
+	newSups = MulNextPZ<NudgeFactor>(newSups);
 
 	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
 	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
@@ -289,8 +289,8 @@ Interval log(const Interval& b, double x)
 
 	// Nudging
 	static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-	res.infs = MulPrev<NudgeFactor>(res.infs);
-	res.sups = MulNext<NudgeFactor>(res.sups);
+	res.infs = MulPrevPZ<NudgeFactor>(res.infs);
+	res.sups = MulNextPZ<NudgeFactor>(res.sups);
 
 	return res;
 }

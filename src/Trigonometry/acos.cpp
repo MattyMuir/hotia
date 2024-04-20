@@ -37,8 +37,8 @@ Interval acos(const Interval& x)
 
 	// Nudging
 	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	newInfs = MulPrev<nudgeFactor>(newInfs);
-	newSups = MulNext<nudgeFactor>(newSups);
+	newInfs = MulPrevPZ<nudgeFactor>(newInfs);
+	newSups = MulNextPZ<nudgeFactor>(newSups);
 
 	// Blend in 0 and pi
 	__m256d zero = _mm256_setzero_pd();

@@ -147,8 +147,8 @@ Interval NegIntPow(const Interval& x, int64_t y)
 		}
 		else
 		{
-			newInfs = MulPrev(nudgeFactor, newInfs);
-			newSups = MulNext(nudgeFactor, newSups);
+			newInfs = MulPrevPZ(nudgeFactor, newInfs);
+			newSups = MulNextPZ(nudgeFactor, newSups);
 		}
 
 		// Blend in x = 0
@@ -246,8 +246,8 @@ Interval PosIntPow(const Interval& x, int64_t y)
 	}
 	else
 	{
-		newInfs = MulPrev(nudgeFactor, newInfs);
-		newSups = MulNext(nudgeFactor, newSups);
+		newInfs = MulPrevPZ(nudgeFactor, newInfs);
+		newSups = MulNextPZ(nudgeFactor, newSups);
 	}
 
 	// Add zero for even exponents

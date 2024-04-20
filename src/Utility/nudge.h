@@ -21,11 +21,11 @@ __m256d PrevPZ(__m256d x);
 __m256d BigNext(__m256d x);
 __m256d BigPrev(__m256d x);
 
-__m256d MulNext(double nudgeFactor, __m256d x);
-__m256d MulPrev(double nudgeFactor, __m256d x);
+__m256d MulNextPZ(double nudgeFactor, __m256d x);
+__m256d MulPrevPZ(double nudgeFactor, __m256d x);
 
 template <uint64_t NudgeFactor>
-__m256d MulNext(__m256d x)
+__m256d MulNextPZ(__m256d x)
 {
 	constexpr double factor = std::bit_cast<double>(NudgeFactor);
 	constexpr double posFac = 1.0 + factor;
@@ -45,7 +45,7 @@ __m256d MulNext(__m256d x)
 }
 
 template <uint64_t NudgeFactor>
-__m256d MulPrev(__m256d x)
+__m256d MulPrevPZ(__m256d x)
 {
 	constexpr double factor = std::bit_cast<double>(NudgeFactor);
 	constexpr double posFac = 1.0 - factor;

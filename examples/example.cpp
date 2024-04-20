@@ -1,5 +1,6 @@
 #include <vector>
 
+#define INTERVAL_PUBLIC_CONSTRUCTOR
 #include <hotia.h>
 
 #include "../src/Reduction/reduction.h"
@@ -10,10 +11,10 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 20'000;
+	static constexpr size_t Iter = 5'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ -10, 10 };
+	std::uniform_real_distribution<double> dist{ -100, 100 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
 		data.push_back(hotia::RandomClean(4, dist));
@@ -25,7 +26,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			c = pow(data[i], 2.0);
+			c = pow(-2.0, data[i]);
 	}
 	STOP_LOG(t);
 
@@ -65,23 +66,18 @@ void ReductionTest()
 
 int main()
 {
+	SpeedTest();
+
 	// === Construct interval ===
-	/*
-	__m256d infs = _mm256_setr_pd(10.01, 0, 0, 0);
-	__m256d sups = _mm256_setr_pd(12.05, 0, 0, 0);
+	__m256d infs = _mm256_setr_pd(0.5, 1.5, 4.5, 10.5);
+	__m256d sups = _mm256_setr_pd(1.5, 1.7, 6.5, 20.5);
 	std::array<Trinary, 4> def{ T, T, T, T };
 	bool allDef = true;
 	bool allCont = true;
 
-	hotia::Interval x{ infs, sups, 1, def, allDef, allCont };
-	*/
-
-	hotia::Interval x{ -4, -1 };
-	hotia::Interval y{ -5, 5 };
+	hotia::Interval x{ infs, sups, 4, def, allDef, allCont };
 
 	// === Evaluate ===
-	hotia::Interval t1 = floor(x);
-	hotia::Interval t2 = pow(-2.0, t1);
-	hotia::Interval res = y - t2;
+	hotia::Interval res = pow(-1.2, x);
 	std::cout << std::format("{}", res);
 }

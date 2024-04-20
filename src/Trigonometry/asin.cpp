@@ -37,8 +37,8 @@ Interval asin(const Interval& x)
 
 	// Nudging
 	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	newInfs = MulPrev<nudgeFactor>(newInfs);
-	newSups = MulNext<nudgeFactor>(newSups);
+	newInfs = MulPrevPZ<nudgeFactor>(newInfs);
+	newSups = MulNextPZ<nudgeFactor>(newSups);
 
 	// Blend in -pi/2 and pi/2
 	__m256d negPiHalf = _mm256_set1_pd(-PI_HALF_UP);

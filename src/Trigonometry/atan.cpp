@@ -24,8 +24,8 @@ Interval atan(const Interval& x)
 	UnaryInterleave<AtanSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 
 	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	newInfs = MulPrev<nudgeFactor>(newInfs);
-	newSups = MulNext<nudgeFactor>(newSups);
+	newInfs = MulPrevPZ<nudgeFactor>(newInfs);
+	newSups = MulNextPZ<nudgeFactor>(newSups);
 	return { newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
 }
 

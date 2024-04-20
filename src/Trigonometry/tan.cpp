@@ -51,8 +51,8 @@ Interval tan(const Interval& x)
 
 	// Nudging
 	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	infTan = MulPrev<nudgeFactor>(infTan);
-	supTan = MulNext<nudgeFactor>(supTan);
+	infTan = MulPrevPZ<nudgeFactor>(infTan);
+	supTan = MulNextPZ<nudgeFactor>(supTan);
 
 	// Compute newInfs and newSups for non-splitting intervals
 	__m256d newInfs[2], newSups[2];

@@ -10,7 +10,7 @@
 // Comparison
 #include "../src/Comparison/comparison.h"
 
-// Misc
+// Miscellaneous
 #include "../src/IO/io.h"
 #define TIMER_NPRINT
 #include "../src/IO/Timer.h"

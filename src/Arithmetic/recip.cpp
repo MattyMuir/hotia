@@ -87,7 +87,7 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	// === Non Splitting ===
 	__m256d noSplitInfs, noSplitSups;
 	std::array<Trinary, 4> noSplitDef;
-	CompressInterval(&noSplitInfs, &noSplitSups, &noSplitDef, recipSups, recipInfs, newDef, noSplitMask);
+	CompressInterval(&noSplitInfs, &noSplitSups, &noSplitDef, recipSups, recipInfs, newDef, noSplitMask); // NOLINT
 
 	if (noSplitNum == 3 && splitNum)
 	{

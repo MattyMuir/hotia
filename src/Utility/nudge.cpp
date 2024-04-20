@@ -119,17 +119,17 @@ __m256d BigNext(__m256d x)
 {
     __m256d nudged = Next(x);
     constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.331e-16);
-    return MulNext<nudgeFactor>(nudged);
+    return MulNextPZ<nudgeFactor>(nudged);
 }
 
 __m256d BigPrev(__m256d x)
 {
     __m256d nudged = Prev(x);
     constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.331e-16);
-    return MulPrev<nudgeFactor>(nudged);
+    return MulPrevPZ<nudgeFactor>(nudged);
 }
 
-__m256d MulNext(double nudgeFactor, __m256d x)
+__m256d MulNextPZ(double nudgeFactor, __m256d x)
 {
     double posFac = 1.0 + nudgeFactor;
     double negFac = 1.0 - nudgeFactor;
@@ -147,7 +147,7 @@ __m256d MulNext(double nudgeFactor, __m256d x)
     return nudged;
 }
 
-__m256d MulPrev(double nudgeFactor, __m256d x)
+__m256d MulPrevPZ(double nudgeFactor, __m256d x)
 {
     double posFac = 1.0 - nudgeFactor;
     double negFac = 1.0 + nudgeFactor;

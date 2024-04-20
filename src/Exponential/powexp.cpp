@@ -63,80 +63,77 @@ Interval NegPowExp(double x, const Interval& y)
 	bool newAllDef = y.allDef && SIZED_ALL(defInfs, y.intNum);
 	bool newAllCont = y.allCont && (totalSplitNum <= 1);
 
+	// Perform perfect exp if possible
 	if (totalSplitNum <= 4)
 	{
 		// Perfect exp is possible
 		Interval yInts = PerfectRound(roundedInfs, y.intNum, dels, std::bit_cast<uint32_t>(newDef), newAllDef, newAllCont);
 		__m256d pows = PowExpSimd{ x }(yInts.infs);
-		yInts.infs = pows;
-		yInts.sups = pows;
+		yInts.infs = Prev(pows);
+		yInts.sups = Next(pows);
 		return yInts;
 	}
-	else
+
+	// Perform imperfect exp
+	__m256d infsDown = roundedInfs;
+	__m256d supsDown = _mm256_sub_pd(roundedSups, one);
+
+	// Calculate pows
+	__m256d infPows0, supPows0;
+	UnaryInterleave(PowExpSimd{ x }, &infPows0, &supPows0, infsDown, supsDown, y.intNum);
+
+	__m256d xPack = _mm256_set1_pd(x);
+	__m256d infPows1 = _mm256_mul_pd(infPows0, xPack);
+	__m256d supPows1 = _mm256_mul_pd(supPows0, xPack);
+
+	__m256d negPows0 = _mm256_min_pd(infPows0, infPows1);
+	__m256d negPows1 = _mm256_min_pd(supPows0, supPows1);
+	__m256d negInfs = _mm256_min_pd(negPows0, negPows1);
+	__m256d negSups = _mm256_max_pd(negPows0, negPows1);
+
+	__m256d posPows0 = _mm256_max_pd(infPows0, infPows1);
+	__m256d posPows1 = _mm256_max_pd(supPows0, supPows1);
+	__m256d posInfs = _mm256_min_pd(posPows0, posPows1);
+	__m256d posSups = _mm256_max_pd(posPows0, posPows1);
+
+	// Find intervals with both pos and neg
+	__m256d hasBoth = _mm256_cmp_pd(roundedInfs, roundedSups, LESS);
+	uint32_t hasBothMask = _mm256_movemask_pd(hasBoth);
+
+	// Find intervals with only positive
+	__m256d zero = _mm256_setzero_pd();
+	__m256d infDownPos = _mm256_cmp_pd(infPows0, zero, GREATER);
+	__m256d onlyOne = _mm256_cmp_pd(roundedInfs, roundedSups, GREATER_EQUAL);
+	__m256d onlyPos = _mm256_and_pd(onlyOne, infDownPos);
+
+	// Blend in positive results for intervals with only positive
+	__m256d newInfs[2], newSups[2];
+	newInfs[0] = _mm256_blendv_pd(negInfs, posInfs, onlyPos);
+	newSups[0] = _mm256_blendv_pd(negSups, posSups, onlyPos);
+
+	// Append positive results for intervals with both
+	std::array<Trinary, 16> newDefExt;
+	memcpy(newDefExt.data(), newDef.data(), 4);
+	size_t writeIdx = y.intNum;
+	for (size_t i = 0; i < y.intNum; i++)
 	{
-		size_t writeIdx = 0;
-		double newInfsMem[8], newSupsMem[8];
-		std::array<Trinary, 16> newDefMem;
-
-		// Perform imperfect exp
-		for (size_t i = 0; i < y.intNum; i++)
+		if (hasBothMask & (1 << i))
 		{
-			if (newDef[i] == F) continue;
-			bool hasPos = false;
-			bool hasNeg = false;
-
-			double inf = EXTRACT(roundedInfs, i);
-			double sup = EXTRACT(roundedSups, i);
-
-			// Compute lowest/highest for even/odd
-			double smallestEven = inf + PosMod(inf, 2.0);
-			double largestEven = sup - PosMod(sup, 2.0);
-			if (smallestEven <= largestEven) hasPos = true;
-
-			// Compute lowest/highest for even/odd
-			double smallestOdd = inf - PosMod(inf, 2.0) + 1.0;
-			double largestOdd = sup + PosMod(sup, 2.0) - 1.0;
-			if (smallestOdd <= largestOdd) hasNeg = true;
-
-			// Write negative results to output
-			if (hasNeg)
-			{
-				double negPow1 = std::pow(x, smallestOdd);
-				double negPow2 = std::pow(x, largestOdd);
-				double newNegInf = std::min(negPow1, negPow2);
-				double newNegSup = std::max(negPow1, negPow2);
-
-				newInfsMem[writeIdx] = newNegInf;
-				newSupsMem[writeIdx] = newNegSup;
-				newDefMem[writeIdx] = newDef[i];
-				writeIdx++;
-			}
-
-			// Write positive results to output
-			if (hasPos)
-			{
-				double posPow1 = std::pow(x, smallestEven);
-				double posPow2 = std::pow(x, largestEven);
-				double newPosInf = std::min(posPow1, posPow2);
-				double newPosSup = std::max(posPow1, posPow2);
-
-				newInfsMem[writeIdx] = newPosInf;
-				newSupsMem[writeIdx] = newPosSup;
-				newDefMem[writeIdx] = newDef[i];
-				writeIdx++;
-			}
+			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = EXTRACT(posInfs, i);
+			EXTRACT(newSups[writeIdx / 4], writeIdx % 4) = EXTRACT(posSups, i);
+			newDefExt[writeIdx] = newDef[i];
+			writeIdx++;
 		}
-
-		// Load memory to packs
-		__m256d newInfs[2], newSups[2];
-		for (size_t i = 0; i < 2; i++)
-		{
-			newInfs[i] = _mm256_loadu_pd(newInfsMem + i * 4);
-			newSups[i] = _mm256_loadu_pd(newSupsMem + i * 4);
-		}
-
-		return Reduce(newInfs, newSups, newDefMem.data(), newAllDef, newAllCont, writeIdx);
 	}
+
+	// Nudging
+	for (size_t i = 0; i < (writeIdx + 3) / 4; i++)
+	{
+		newInfs[i] = BigPrev(newInfs[i]);
+		newSups[i] = BigNext(newSups[i]);
+	}
+
+	return Reduce(newInfs, newSups, newDefExt.data(), newAllDef, newAllCont, writeIdx);
 }
 
 Interval ZeroPowExp(const Interval& y)
