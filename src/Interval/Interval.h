@@ -51,14 +51,7 @@ protected:
 	// === Internal Constructors ===
 	Interval();
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
-
-#ifdef INTERVAL_PUBLIC_CONSTRUCTOR
-public:
-#endif
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_, std::array<Trinary, 4> def_, bool allDef_, bool allCont_);
-#ifdef INTERVAL_PUBLIC_CONSTRUCTOR
-protected:
-#endif
 
 	// === Friends ===
 	// General internal

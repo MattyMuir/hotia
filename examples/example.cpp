@@ -1,6 +1,5 @@
 #include <vector>
 
-#define INTERVAL_PUBLIC_CONSTRUCTOR
 #include <hotia.h>
 
 #include "../src/Reduction/reduction.h"
@@ -67,17 +66,4 @@ void ReductionTest()
 int main()
 {
 	SpeedTest();
-
-	// === Construct interval ===
-	__m256d infs = _mm256_setr_pd(0.5, 1.5, 4.5, 10.5);
-	__m256d sups = _mm256_setr_pd(1.5, 1.7, 6.5, 20.5);
-	std::array<Trinary, 4> def{ T, T, T, T };
-	bool allDef = true;
-	bool allCont = true;
-
-	hotia::Interval x{ infs, sups, 4, def, allDef, allCont };
-
-	// === Evaluate ===
-	hotia::Interval res = pow(-1.2, x);
-	std::cout << std::format("{}", res);
 }
