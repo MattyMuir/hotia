@@ -14,6 +14,10 @@ __m256d IsNegInfinity(__m256d x);
 __m256d IsNaN(__m256d x);
 __m256d Next(__m256d x);
 __m256d Prev(__m256d x);
+
+// Versions of next and prev which preserve zero
+__m256d NextPZ(__m256d x);
+__m256d PrevPZ(__m256d x);
 __m256d BigNext(__m256d x);
 __m256d BigPrev(__m256d x);
 

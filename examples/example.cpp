@@ -66,15 +66,22 @@ void ReductionTest()
 int main()
 {
 	// === Construct interval ===
-	__m256d infs = _mm256_setr_pd(-3, 0, 0, 0);
-	__m256d sups = _mm256_setr_pd(2, 0, 0, 0);
+	/*
+	__m256d infs = _mm256_setr_pd(10.01, 0, 0, 0);
+	__m256d sups = _mm256_setr_pd(12.05, 0, 0, 0);
 	std::array<Trinary, 4> def{ T, T, T, T };
 	bool allDef = true;
 	bool allCont = true;
 
 	hotia::Interval x{ infs, sups, 1, def, allDef, allCont };
+	*/
+
+	hotia::Interval x{ -4, -1 };
+	hotia::Interval y{ -5, 5 };
 
 	// === Evaluate ===
-	hotia::Interval res = pow(2.0, x);
+	hotia::Interval t1 = floor(x);
+	hotia::Interval t2 = pow(-2.0, t1);
+	hotia::Interval res = y - t2;
 	std::cout << std::format("{}", res);
 }

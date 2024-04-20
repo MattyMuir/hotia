@@ -81,6 +81,40 @@ __m256d Prev(__m256d x)
     return INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
 }
 
+__m256d NextPZ(__m256d x)
+{
+    __m256i one = _mm256_set1_epi64x(1);
+
+    // Prepare increment
+    __m256d isNegative = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isNegative));
+    incr = _mm256_andnot_si256(DBL_TO_INT(IsInfinity(x)), incr);
+
+    // Zero increment for zero
+    __m256d zero = _mm256_setzero_pd();
+    __m256d isZero = _mm256_cmp_pd(x, zero, EQUAL);
+    incr = _mm256_andnot_si256(DBL_TO_INT(isZero), incr);
+
+    return INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
+}
+
+__m256d PrevPZ(__m256d x)
+{
+    __m256i one = _mm256_set1_epi64x(1);
+
+    // Prepare increment
+    __m256d isPositive = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isPositive));
+    incr = _mm256_andnot_si256(DBL_TO_INT(IsNegInfinity(x)), incr);
+
+    // Zero increment for zero
+    __m256d zero = _mm256_setzero_pd();
+    __m256d isZero = _mm256_cmp_pd(x, zero, EQUAL);
+    incr = _mm256_andnot_si256(DBL_TO_INT(isZero), incr);
+
+    return INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
+}
+
 __m256d BigNext(__m256d x)
 {
     __m256d nudged = Next(x);

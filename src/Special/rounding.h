@@ -3,6 +3,7 @@
 #include "../Utility/macros.h"
 #include "../Utility/extract.h"
 #include "../Utility/broadcast.h"
+#include "../Utility/horizontal.h"
 #include "../Reduction/reduce4.h"
 
 namespace hotia
@@ -11,7 +12,7 @@ namespace hotia
 // Returns a mask with the first writeIdx bytes zeroed out
 static inline uint32_t InsertByteMask(size_t writeIdx)
 {
-    return 0xff'ff'ff'ff << (writeIdx * 8);
+    return 0xff'ff'ff'ffULL << (writeIdx * 8);
 }
 
 static inline __m256d BytesToPack(uint32_t byteMask)
@@ -19,26 +20,6 @@ static inline __m256d BytesToPack(uint32_t byteMask)
     __m128i bytes = _mm_cvtsi32_si128(byteMask);
     __m256i bytesExt = _mm256_cvtepi8_epi64(bytes);
     return _mm256_castsi256_pd(bytesExt);
-}
-
-static inline double HSum(__m256d x)
-{
-    __m256d shuf, sum;
-    shuf = _mm256_permute_pd(x, 0b0101);
-    sum = _mm256_add_pd(x, shuf);
-    shuf = _mm256_permute4x64_pd(sum, 0b00'00'00'10);
-    sum = _mm256_add_pd(sum, shuf);
-    return EXTRACT(sum, 0);
-}
-
-static inline double HSum(__m256d x, size_t num)
-{
-    // Blend zero into inactive slots
-    __m256d zero = _mm256_setzero_pd();
-    x = _mm256_blendv_pd(x, zero, BytesToPack(InsertByteMask(num)));
-
-    // Horizontally sum
-    return HSum(x);
 }
 
 template<size_t Idx>
@@ -71,7 +52,7 @@ void InsertDef(uint32_t& newDef, uint32_t allDef, uint32_t insertMask)
     newDef |= defRep & insertMask;
 }
 
-// Assumes (infs, sups) form ordered, non-overlapping integer intervals
+// Assumes infs are all integers
 inline Interval PerfectRound(__m256d infs, size_t num, __m256d dels, uint32_t def, bool allDef, bool allCont)
 {
     // Convert dels

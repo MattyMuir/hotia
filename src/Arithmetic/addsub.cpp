@@ -10,51 +10,19 @@
 namespace hotia
 {
 
-struct SimdAddToNeg
+struct AddSimd
 {
-	inline __m256d operator()(__m256d a, __m256d b) const
+	__m256d operator()(__m256d a, __m256d b) const
 	{
-		__m256d sum = _mm256_add_pd(a, b);
-		__m256d notNan = _mm256_cmp_pd(sum, sum, EQUAL);
-		__m256d infinityPack = _mm256_set1_pd(-std::numeric_limits<double>::infinity());
-		sum = _mm256_blendv_pd(infinityPack, sum, notNan);
-		return sum;
+		return _mm256_add_pd(a, b);
 	}
 };
 
-struct SimdAddToPos
+struct SubSimd
 {
-	inline __m256d operator()(__m256d a, __m256d b) const
+	__m256d operator()(__m256d a, __m256d b) const
 	{
-		__m256d sum = _mm256_add_pd(a, b);
-		__m256d notNan = _mm256_cmp_pd(sum, sum, EQUAL);
-		__m256d infinityPack = _mm256_set1_pd(std::numeric_limits<double>::infinity());
-		sum = _mm256_blendv_pd(infinityPack, sum, notNan);
-		return sum;
-	}
-};
-
-struct SimdSubToNeg
-{
-	inline __m256d operator()(__m256d a, __m256d b) const
-	{
-		__m256d sub = _mm256_sub_pd(a, b);
-		__m256d notNan = _mm256_cmp_pd(sub, sub, EQUAL);
-		__m256d infinityPack = _mm256_set1_pd(-std::numeric_limits<double>::infinity());
-		sub = _mm256_blendv_pd(infinityPack, sub, notNan);
-		return sub;
-	}
-};
-
-struct SimdSubToPos
-{
-	inline __m256d operator()(__m256d a, __m256d b) const
-	{
-		__m256d sub = _mm256_sub_pd(a, b);
-		__m256d notNan = _mm256_cmp_pd(sub, sub, EQUAL);
-		__m256d infinityPack = _mm256_set1_pd(std::numeric_limits<double>::infinity());
-		sub = _mm256_blendv_pd(infinityPack, sub, notNan);
-		return sub;
+		return _mm256_sub_pd(a, b);
 	}
 };
 
@@ -64,8 +32,8 @@ Interval operator+(const Interval& a, const Interval& b)
 
 	// Addition
 	PackArray<4> infs, sups;
-	PairwiseCombine<SimdAddToNeg>(infs.data(), a.infs, b.infs, a.intNum, b.intNum);
-	PairwiseCombine<SimdAddToPos>(sups.data(), a.sups, b.sups, a.intNum, b.intNum);
+	PairwiseCombine<AddSimd>(infs.data(), a.infs, b.infs, a.intNum, b.intNum);
+	PairwiseCombine<AddSimd>(sups.data(), a.sups, b.sups, a.intNum, b.intNum);
 
 	// Nudging
 	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
@@ -94,14 +62,14 @@ Interval operator-(const Interval& a, const Interval& b)
 
 	// Subtraction
 	PackArray<4> infs, sups;
-	PairwiseCombine<SimdSubToNeg>(infs.data(), a.infs, b.sups, a.intNum, b.intNum);
-	PairwiseCombine<SimdSubToPos>(sups.data(), a.sups, b.infs, a.intNum, b.intNum);
+	PairwiseCombine<SubSimd>(infs.data(), a.infs, b.sups, a.intNum, b.intNum);
+	PairwiseCombine<SubSimd>(sups.data(), a.sups, b.infs, a.intNum, b.intNum);
 
 	// Nudging
 	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
 	{
-		infs[pi] = Prev(infs[pi]);
-		sups[pi] = Next(sups[pi]);
+		infs[pi] = PrevPZ(infs[pi]);
+		sups[pi] = NextPZ(sups[pi]);
 	}
 
 	// Property tracking
@@ -139,8 +107,8 @@ Interval operator-(const Interval& a, double d)
 	HANDLE_EMPTY(a);
 
 	__m256d dPack = _mm256_set1_pd(d);
-	__m256d newInfs = Prev(_mm256_sub_pd(a.infs, dPack));
-	__m256d newSups = Next(_mm256_sub_pd(a.sups, dPack));
+	__m256d newInfs = PrevPZ(_mm256_sub_pd(a.infs, dPack));
+	__m256d newSups = NextPZ(_mm256_sub_pd(a.sups, dPack));
 
 	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
@@ -148,8 +116,8 @@ Interval operator-(const Interval& a, double d)
 Interval operator-(double d, const Interval& a)
 {
 	__m256d dPack = _mm256_set1_pd(d);
-	__m256d newInfs = Prev(_mm256_sub_pd(dPack, a.sups));
-	__m256d newSups = Next(_mm256_sub_pd(dPack, a.infs));
+	__m256d newInfs = PrevPZ(_mm256_sub_pd(dPack, a.sups));
+	__m256d newSups = NextPZ(_mm256_sub_pd(dPack, a.infs));
 
 	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
