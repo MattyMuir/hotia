@@ -15,7 +15,7 @@ Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval A
 | $a \times b$    | 🔵     | $\lfloor x \rfloor$ | 🔵     | $\arccos(x)$       | 🔵     | $\text{arcsec}(x)$  | 🔴     |
 | $a / b$         | 🔵     | $\lceil x \rceil$   | 🔵     | $\arctan(x)$       | 🔵     | $\text{arccot}(x)$  | 🔴     |
 | $-a$            | 🔵     | $\text{round}(x)$   | 🔵     | $\sinh(x)$         | 🔵     | $\text{csch}(x)$    | 🔴     |
-| $a^b$           | 🟡     | $\text{trunc}(x)$   | 🔴     | $\cosh(x)$         | 🔵     | $\text{sech}(x)$    | 🔴     |
+| $a^b$           | 🟡     | $\text{trunc}(x)$   | 🔵     | $\cosh(x)$         | 🔵     | $\text{sech}(x)$    | 🔴     |
 | $e^x$           | 🔵     | $\text{mod}(a, b)$  | 🔴     | $\tanh(x)$         | 🔵     | $\text{coth}(x)$    | 🔴     |
 | $\sqrt x$       | 🔵     | $\text{sign}(x)$    | 🔵     | $\text{arsinh}(x)$ | 🔵     | $\text{arccsch}(x)$ | 🔴     |
 | $\log(x)$       | 🔵     | $\min(a, b)$        | 🔵     | $\text{arcosh}(x)$ | 🔵     | $\text{arcsech}(x)$ | 🔴     |

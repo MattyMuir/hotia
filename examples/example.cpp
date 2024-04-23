@@ -65,8 +65,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -5, 3 };
+	hotia::Interval x{ -0.5, 0.9 };
 
-	hotia::Interval res = erfc(x);
+	hotia::Interval res = trunc(x);
 	std::cout << std::format("{}", res);
 }

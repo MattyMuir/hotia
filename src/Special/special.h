@@ -9,3 +9,4 @@
 #include "min.h"
 #include "max.h"
 #include "erf.h"
+#include "trunc.h"
