@@ -8,3 +8,4 @@
 #include "factorial.h"
 #include "min.h"
 #include "max.h"
+#include "erf.h"

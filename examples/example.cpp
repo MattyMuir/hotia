@@ -65,5 +65,8 @@ void ReductionTest()
 
 int main()
 {
-	SpeedTest();
+	hotia::Interval x{ -5, 3 };
+
+	hotia::Interval res = erfc(x);
+	std::cout << std::format("{}", res);
 }

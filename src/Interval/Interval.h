@@ -121,6 +121,8 @@ protected:
 	friend Interval min(const Interval& a, double d);
 	friend Interval max(const Interval& a, const Interval& b);
 	friend Interval max(const Interval& a, double d);
+	friend Interval erf(const Interval& x);
+	friend Interval erfc(const Interval& x);
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);
