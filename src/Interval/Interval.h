@@ -111,6 +111,10 @@ protected:
 	friend Interval ZeroPowExp(const Interval& y);
 	friend Interval PosPowExp(double x, const Interval& y);
 
+	// Pow AB
+	friend void PowPreReduction(Interval& x, Interval& y);
+	friend Interval pow(const Interval& x, const Interval& y);
+
 	// Special
 	friend Interval abs(const Interval& x);
 	friend Interval sign(const Interval& x);
