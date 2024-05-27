@@ -1,4 +1,7 @@
+#pragma clang diagnostic ignored "-Wbitwise-op-parentheses"
 #include "powab.h"
+
+#include <limits>
 
 // TODO - remove
 #include <iostream>
@@ -9,10 +12,12 @@
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
 
+#define BOOL(u8) (u8 & 1)
+
 namespace hotia
 {
 
-static inline void PowPreReduction(Interval& x, Interval& y)
+void PowPreReduction(Interval& x, Interval& y)
 {
 	size_t nums = (x.intNum - 1) + (y.intNum - 1) * 4;
 
@@ -63,6 +68,9 @@ Interval pow(const Interval& x, const Interval& y)
 {
 	HANDLE_EMPTY2(x, y);
 
+	// Constants
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+
 	// Pre reduction
 	Interval newX = x;
 	Interval newY = y;
@@ -74,21 +82,75 @@ Interval pow(const Interval& x, const Interval& y)
 	std::array<Trinary, 16> newDef;
 	size_t writeIdx = 0;
 
-	for (size_t yi = 0; yi < newY.intNum; yi++)
+	for (size_t yIdx = 0; yIdx < newY.intNum; yIdx++)
 	{
-		for (size_t xi = 0; xi < newX.intNum; xi++)
+		for (size_t xIdx = 0; xIdx < newX.intNum; xIdx++)
 		{
-			double xInf = EXTRACT(newX.infs, xi);
-			double xSup = EXTRACT(newX.sups, xi);
-			double yInf = EXTRACT(newY.infs, yi);
-			double ySup = EXTRACT(newY.sups, yi);
+			double xInf = EXTRACT(newX.infs, xIdx);
+			double xSup = EXTRACT(newX.sups, xIdx);
+			double yInf = EXTRACT(newY.infs, yIdx);
+			double ySup = EXTRACT(newY.sups, yIdx);
 
-			bool splitting = (ySup <= 0 && yInf < 0 && xInf < 0)
-				|| (ySup > 0 && xInf < 0 && xSup < 0)
-				|| (yInf < 0 && ySup > 0 && xInf > -1 && xInf < 0)
-				|| (xInf > -1 && xInf < 0 && xSup == 0 && yInf <= 0);
+			if (xInf >= 0) // Fully non-negative x
+			{
+				
+			}
+			else // Partially negative x
+			{
+				// === Boolean Table ===
+				uint8_t xilm = (xInf < -1);
+				uint8_t xigm = (xInf > -1);
+
+				uint8_t xslm = (xSup < -1);
+				uint8_t xsgm = (xSup > -1);
+				uint8_t xslz = (xSup < 0);
+				uint8_t xsgz = (xSup > 0);
+				uint8_t xslo = (xSup < 1);
+				uint8_t xsgo = (xSup > 1);
+
+				uint8_t yilz = (yInf < 0);
+				uint8_t yigz = (yInf > 0);
+
+				uint8_t yslz = (ySup < 0);
+				uint8_t ysgz = (ySup > 0);
+
+				int64_t yInfRound = std::ceil(yInf);
+				int64_t ySupRound = std::floor(ySup);
+
+				uint8_t ne = (yInfRound <= -2) & (yInfRound % 2 == 0 | ySupRound > yInfRound);
+				uint8_t no = (yInfRound <= -1) & (yInfRound % 2 == -1 | ySupRound > yInfRound);
+				uint8_t po = (ySupRound >= 1) & (yInfRound % 2 == 1 | ySupRound > yInfRound);
+				uint8_t pe = (ySupRound >= 2) & (yInfRound % 2 == 0 | ySupRound > yInfRound);
+				// =====================
+
+				// Determine splitting intervals
+				uint8_t splitting = xslz & po & pe | no & (xsgz & ~po | xigm & ~yslz) | ~xsgz &
+					(xigm & ~xslz & ~yigz & ysgz | ~pe & (~yigz & (~xslz & ysgz | po) | no & (ne | ~yslz)));
+
+				// === Part 1 Inf ===
+				double part1Inf;
+
+				// -inf
+				uint8_t part1InfNI = ~xslz & no;
+				if (BOOL(part1InfNI)) part1Inf = -Infinity;
+
+				// -1
+				uint8_t part1InfNO = ~xslm & ~xsgm & no & ~po | ~xilm & po & (~xigm & ~no | ~xsgm);
+				if (BOOL(part1InfNO)) part1Inf = -1;
+
+				// 0
+				uint8_t part1InfZ = ~xslz & ysgz & ~no & ~po;
+				if (BOOL(part1InfZ)) part1Inf = 0;
+
+				// 1
+				uint8_t part1InfPO = ~no & (~xilm & ~xsgo & ~ysgz & (~xslo | ~xigm) |
+					~ne & (~po & (xslz & ~pe | ~xslm & ~xsgm) | ~xsgo & ~ysgz)) | ~yilz & ~ysgz;
+				if (BOOL(part1InfPO)) part1Inf = 1;
+			}
 		}
 	}
+
+	return Interval::Empty();
 }
 
 } // End namespace hotia
