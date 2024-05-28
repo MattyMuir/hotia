@@ -17,6 +17,94 @@
 namespace hotia
 {
 
+class OutputBuffer
+{
+protected:
+	enum class ValueType : uint8_t {
+		Constant, Inputs
+	};
+
+public:
+	void SetConstant(size_t idx, double val)
+	{
+		xs0[idx] = val;
+		types0[idx] = ValueType::Constant;
+		options[idx] = false;
+	}
+
+	void SetInputs(size_t idx, double x, double y)
+	{
+		xs0[idx] = x;
+		ys0[idx] = y;
+		types0[idx] = ValueType::Inputs;
+		options[idx] = false;
+	}
+
+	void SetConstantOption(size_t idx, bool firstOption, double val)
+	{
+		if (firstOption)
+		{
+			xs0[idx] = val;
+			types0[idx] = ValueType::Constant;
+		}
+		else
+		{
+			xs1[idx] = val;
+			types1[idx] = ValueType::Constant;
+		}
+		options[idx] = true;
+	}
+
+	void SetInputsOption(size_t idx, bool firstOption, double x, double y)
+	{
+		if (firstOption)
+		{
+			xs0[idx] = x;
+			ys0[idx] = y;
+			types0[idx] = ValueType::Inputs;
+		}
+		else
+		{
+			xs1[idx] = x;
+			ys1[idx] = y;
+			types1[idx] = ValueType::Inputs;
+		}
+		options[idx] = true;
+	}
+
+	double operator[](size_t idx) const
+	{
+		if (options[idx])
+		{
+			double z1;
+			if (types0[idx] == ValueType::Constant)
+				z1 = xs0[idx];
+			else
+				z1 = std::pow(xs0[idx], ys0[idx]);
+
+			double z2;
+			if (types1[idx] == ValueType::Constant)
+				z2 = xs1[idx];
+			else
+				z2 = std::pow(xs1[idx], ys1[idx]);
+
+			return std::min(z1, z2);
+		}
+		else
+		{
+			if (types0[idx] == ValueType::Constant)
+				return xs0[idx];
+			else
+				return std::pow(xs0[idx], ys0[idx]);
+		}
+	}
+
+protected:
+	std::array<double, 16> xs0, ys0, xs1, ys1;
+	std::array<ValueType, 16> types0, types1;
+	std::array<bool, 16> options;
+};
+
 void PowPreReduction(Interval& x, Interval& y)
 {
 	size_t nums = (x.intNum - 1) + (y.intNum - 1) * 4;
@@ -77,8 +165,8 @@ Interval pow(const Interval& x, const Interval& y)
 	PowPreReduction(newX, newY);
 
 	// Output buffers
-	double newInfs[16];
-	double newSups[16];
+	OutputBuffer newInfs;
+	OutputBuffer newSups;
 	std::array<Trinary, 16> newDef;
 	size_t writeIdx = 0;
 
@@ -128,24 +216,43 @@ Interval pow(const Interval& x, const Interval& y)
 					(xigm & ~xslz & ~yigz & ysgz | ~pe & (~yigz & (~xslz & ysgz | po) | no & (ne | ~yslz)));
 
 				// === Part 1 Inf ===
-				double part1Inf;
+				uint8_t part1InfConst = ~po & (~xslm & ~xsgm & ~ne | ~xslz & ~yilz)
+					| ~xilm & (~xslo & ~xsgo & ~po | ~ne & (~xigm & po | ~yigz & ysgz) | ~xsgm)
+					| ~pe & (~xslm & ~xsgm & no | ~yslz & (~xsgo & ~ne & ~po | ~xsgm & ~yigz) | ~no & (~xilm & ~xigm & ~xsgo | ~yigz & ysgz))
+					| ~xslz & no;
 
-				// -inf
-				uint8_t part1InfNI = ~xslz & no;
-				if (BOOL(part1InfNI)) part1Inf = -Infinity;
+				if (BOOL(part1InfConst))
+				{
+					double part1Inf;
 
-				// -1
-				uint8_t part1InfNO = ~xslm & ~xsgm & no & ~po | ~xilm & po & (~xigm & ~no | ~xsgm);
-				if (BOOL(part1InfNO)) part1Inf = -1;
+					// -inf
+					uint8_t isNI = ~xslz & no;
+					if (BOOL(isNI)) part1Inf = -Infinity;
+					
+					// -1
+					uint8_t isNO = ~xslm & ~xsgm & no & ~po | ~xilm & po & (~xigm & ~no | ~xsgm);
+					if (BOOL(isNO)) part1Inf = -1;
 
-				// 0
-				uint8_t part1InfZ = ~xslz & ysgz & ~no & ~po;
-				if (BOOL(part1InfZ)) part1Inf = 0;
+					// 0
+					uint8_t isZ = ~xslz & ysgz & ~no & ~po;
+					if (BOOL(isZ)) part1Inf = 0;
 
-				// 1
-				uint8_t part1InfPO = ~no & (~xilm & ~xsgo & ~ysgz & (~xslo | ~xigm) |
-					~ne & (~po & (xslz & ~pe | ~xslm & ~xsgm) | ~xsgo & ~ysgz)) | ~yilz & ~ysgz;
-				if (BOOL(part1InfPO)) part1Inf = 1;
+					// 1
+					uint8_t isPO = ~no & (xslz & ~po | ~ysgz);
+					if (BOOL(isPO)) part1Inf = 1;
+
+					// xi
+					uint8_t isXI = po & (~no & (xigm | xilm) | xilm & xslz);
+					if (BOOL(isXI)) part1Inf = xInf;
+
+					// xs^-1
+					uint8_t isXSM1 = no & (xslm & ~po | xsgm & xslz);
+					if (BOOL(isXSM1)) part1Inf = 1.0 / xSup;
+
+					newInfs.SetConstant(writeIdx, part1Inf);
+				}
+
+				writeIdx++;
 			}
 		}
 	}
