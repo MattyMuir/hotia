@@ -74,6 +74,7 @@ public:
 
 	double operator[](size_t idx) const
 	{
+		// Options
 		if (options[idx])
 		{
 			double z1;
@@ -90,13 +91,12 @@ public:
 
 			return std::min(z1, z2);
 		}
-		else
-		{
-			if (types0[idx] == ValueType::Constant)
-				return xs0[idx];
-			else
-				return std::pow(xs0[idx], ys0[idx]);
-		}
+
+		// No options
+		if (types0[idx] == ValueType::Constant)
+			return xs0[idx];
+
+		return std::pow(xs0[idx], ys0[idx]);
 	}
 
 protected:
@@ -202,14 +202,22 @@ Interval pow(const Interval& x, const Interval& y)
 				uint8_t yslz = (ySup < 0);
 				uint8_t ysgz = (ySup > 0);
 
-				int64_t yInfRound = std::ceil(yInf);
-				int64_t ySupRound = std::floor(ySup);
+				double yInfRound = std::ceil(yInf);
+				double ySupRound = std::floor(ySup);
+				uint8_t yInfIsEven = (std::fmod(yInfRound, 2) == 0);
+				uint8_t ySupIsEven = (std::fmod(ySupRound, 2) == 0);
 
-				uint8_t ne = (yInfRound <= -2) & (yInfRound % 2 == 0 | ySupRound > yInfRound);
-				uint8_t no = (yInfRound <= -1) & (yInfRound % 2 == -1 | ySupRound > yInfRound);
-				uint8_t po = (ySupRound >= 1) & (yInfRound % 2 == 1 | ySupRound > yInfRound);
-				uint8_t pe = (ySupRound >= 2) & (yInfRound % 2 == 0 | ySupRound > yInfRound);
+				uint8_t ne = (yInfRound <= -2) & (yInfIsEven | (ySupRound > yInfRound));
+				uint8_t no = (yInfRound <= -1) & (~yInfIsEven | (ySupRound > yInfRound));
+				uint8_t po = (ySupRound >= 1) & (~yInfIsEven | (ySupRound > yInfRound));
+				uint8_t pe = (ySupRound >= 2) & (yInfIsEven | (ySupRound > yInfRound));
 				// =====================
+
+				// Corner Constants
+				double yInfOdd = yInfRound + (yInfIsEven ? 1.0 : 0.0);
+				double yInfEven = yInfRound + (yInfIsEven ? 0.0 : 1.0);
+				double ySupOdd = ySupRound - (ySupIsEven ? 1.0 : 0.0);
+				double ySupEven = ySupRound - (ySupIsEven ? 0.0 : 1.0);
 
 				// Determine splitting intervals
 				uint8_t splitting = xslz & po & pe | no & (xsgz & ~po | xigm & ~yslz) | ~xsgz &
@@ -221,7 +229,7 @@ Interval pow(const Interval& x, const Interval& y)
 					| ~pe & (~xslm & ~xsgm & no | ~yslz & (~xsgo & ~ne & ~po | ~xsgm & ~yigz) | ~no & (~xilm & ~xigm & ~xsgo | ~yigz & ysgz))
 					| ~xslz & no;
 
-				if (BOOL(part1InfConst))
+				if (BOOL(part1InfConst)) // Part 1 inf is a constant value (no options and no pow)
 				{
 					double part1Inf;
 
@@ -249,7 +257,70 @@ Interval pow(const Interval& x, const Interval& y)
 					uint8_t isXSM1 = no & (xslm & ~po | xsgm & xslz);
 					if (BOOL(isXSM1)) part1Inf = 1.0 / xSup;
 
+					// Add to buffer
 					newInfs.SetConstant(writeIdx, part1Inf);
+				}
+				else
+				{
+					uint8_t hasOptions = xigm & xsgz & ~xsgo & ~po | xilm & (xsgm & no & po | xsgo & ne);
+					if (BOOL(hasOptions))
+					{
+						// == Option 1 ==
+						uint8_t option1IsXI = ~xigm & ~xsgo & ~pe;
+						if (yInfRound == ySupRound)
+							newInfs.SetInputsOption(writeIdx, true, xInf, yInfRound);
+						else if (BOOL(option1IsXI))
+							newInfs.SetConstantOption(writeIdx, true, xInf);
+						else
+							newInfs.SetInputsOption(writeIdx, true, xInf, ySupOdd);
+
+						// == Option 2 ==
+						// siO
+						uint8_t option2IsSIO = ~xigm & ~xsgo & ne;
+						if (BOOL(option2IsSIO))
+							newInfs.SetInputsOption(writeIdx, false, xSup, yInfOdd);
+
+						// xs^-1
+						uint8_t option2IsXSM1 = ~ne;
+						if (BOOL(option2IsXSM1))
+							newInfs.SetConstantOption(writeIdx, false, 1.0 / xSup);
+
+						uint8_t option2IsSIT = ~xigm & ~po;
+						if (BOOL(option2IsSIT)) // siT
+							newInfs.SetInputsOption(writeIdx, false, xSup, yInf);
+						else // ssT
+							newInfs.SetInputsOption(writeIdx, false, xSup, ySup);
+
+					}
+					else // Value is equal to the pow of two inputs
+					{
+						// == X input ==
+						double inputX;
+
+						uint8_t inputXIsI = ~xsgo & ~no & ~pe | po & (~ne | xilm);
+						if (BOOL(inputXIsI)) inputX = xInf;
+						else inputX = xSup;
+
+						// == Y input ==
+						double inputY;
+
+						uint8_t inputYIsIT = xsgo & ~yigz & ~pe;
+						uint8_t inputYIsIO = ~xilm & po & pe | xsgm & ne & no;
+						if (BOOL(inputYIsIT)) // True yInf
+							inputY = yInf;
+						else
+						{
+							if (yInfRound == ySupRound) // y_
+								inputY = yInfRound;
+							else if (BOOL(inputYIsIO)) // Odd yInf
+								inputY = yInfOdd;
+							else // Odd ySup
+								inputY = ySupOdd;
+						}
+
+						// Add to buffer
+						newInfs.SetInputs(writeIdx, inputX, inputY);
+					}
 				}
 
 				writeIdx++;
