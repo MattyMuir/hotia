@@ -12,11 +12,12 @@
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
 
-#define BOOL(u8) (u8 & 1)
+#define BOOL(u8) ((u8) & 1)
 
 namespace hotia
 {
 
+template <bool MinBuffer>
 class OutputBuffer
 {
 protected:
@@ -89,7 +90,10 @@ public:
 			else
 				z2 = std::pow(xs1[idx], ys1[idx]);
 
-			return std::min(z1, z2);
+			if constexpr (MinBuffer)
+				return std::min(z1, z2);
+			else
+				return std::max(z1, z2);
 		}
 
 		// No options
@@ -165,8 +169,8 @@ Interval pow(const Interval& x, const Interval& y)
 	PowPreReduction(newX, newY);
 
 	// Output buffers
-	OutputBuffer newInfs;
-	OutputBuffer newSups;
+	OutputBuffer<true> newInfs;
+	OutputBuffer<false> newSups;
 	std::array<Trinary, 16> newDef;
 	size_t writeIdx = 0;
 
@@ -322,6 +326,105 @@ Interval pow(const Interval& x, const Interval& y)
 						newInfs.SetInputs(writeIdx, inputX, inputY);
 					}
 				}
+
+				// === Part 1 Sup ===
+				uint8_t part1SupConst = xsgm & xslz & po & pe | xigm & yslz & no | xsgo & ~yilz & ysgz
+					| ne & (xsgm & xslz & ~no | xslm) | yigz & (xsgm & xslz & po | xslo & (xsgz & ~pe | xigm & pe) | xslm)
+					| xilm & (pe & (xsgm & (~xsgz & ~ne | ~yilz) | ~po) | no & (xsgm & xslz & po | ne & (~po | xslz) | yslz));
+				part1SupConst = ~part1SupConst;
+
+				if (BOOL(part1SupConst)) // Part 1 sup is a constant value (no options and no pow)
+				{
+					double part1Sup;
+
+					uint8_t isZ = ~xslz & ~xsgz & ~pe & (~xigm & po | ysgz & ~no);
+					uint8_t isI = ~xigm & po & (xsgz & no | ~xslz & ne) | ~no & (~xslz & ne | xsgz & yilz);
+					uint8_t isXI2 = xigm & ~xslz & ~xsgz & ~no & po;
+					uint8_t isXSM1 = xigm & xslz & ne & ~po | xslm & no & pe;
+					uint8_t isXIM1 = no & (xigm & (~ne | ~xslz) | xilm);
+					uint8_t isXS = po & (xsgm & ~xsgz & ~pe | xslm);
+					uint8_t isO = xilm & yigz & ~pe | ~no & ~po | ~xslz & po;
+
+					if (BOOL(isZ)) part1Sup = 0;
+					else if (BOOL(isI)) part1Sup = Infinity;
+					else if (BOOL(isXI2)) part1Sup = xInf * xInf;
+					else if (BOOL(isXSM1)) part1Sup = 1.0 / xSup;
+					else if (BOOL(isXIM1)) part1Sup = 1.0 / xInf;
+					else if (BOOL(isXS)) part1Sup = xSup;
+					else if (BOOL(isO)) part1Sup = 1;
+					else part1Sup = -1;
+
+					// Add to buffer
+					newSups.SetConstant(writeIdx, part1Sup);
+				}
+				else
+				{
+					uint8_t hasOptions = xilm & xsgm & xslz & no & po | pe & (xigm & xsgz & ~xsgo | xilm & xsgo);
+					if (BOOL(hasOptions))
+					{
+						// == Option 1 ==
+						uint8_t option1iio = ne;
+						uint8_t option1xim1 = ~xsgo & ~yigz & ~ne;
+						uint8_t option1ise = ~xigm & ~no & po;
+						uint8_t option1iie = ~xsgo & ~no & po;
+						uint8_t option1i_ = (yInfRound == ySupRound);
+
+						if (BOOL(option1iio)) newSups.SetInputsOption(writeIdx, true, xInf, yInfOdd);
+						if (BOOL(option1xim1)) newSups.SetConstantOption(writeIdx, true, 1.0 / xInf);
+						if (BOOL(option1ise)) newSups.SetInputsOption(writeIdx, true, xInf, ySupEven);
+						if (BOOL(option1iie)) newSups.SetInputsOption(writeIdx, true, xInf, yInfEven);
+						if (BOOL(option1i_)) newSups.SetInputsOption(writeIdx, true, xInf, yInfRound);
+
+						// == Option 2 ==
+						uint8_t option2xs = ~pe;
+						uint8_t option2sso = ~xsgo & ~yigz & pe;
+						uint8_t option2sst = ~xigm & ~no;
+						uint8_t option2sit = ~xsgo & ~no;
+
+						if (BOOL(option2xs)) newSups.SetConstantOption(writeIdx, false, xSup);
+						if (BOOL(option2sso)) newSups.SetInputsOption(writeIdx, false, xSup, ySupOdd);
+						if (BOOL(option2sst)) newSups.SetInputsOption(writeIdx, false, xSup, ySup);
+						if (BOOL(option2sit)) newSups.SetInputsOption(writeIdx, false, xSup, yInf);
+
+					}
+					else // Value is equal to the pow of two inputs
+					{
+						// == X input ==
+						double inputX;
+						uint8_t inputXIsS = ~xilm & xslz & po | ~no & (xslz & po | ~xilm & xsgo | ~pe);
+						if (BOOL(inputXIsS)) inputX = xSup;
+						else inputX = xInf;
+
+						// == Y input ==
+						double inputY;
+
+						if (yInfRound == ySupRound)
+							inputY = yInfRound;
+						else
+						{
+							uint8_t inputYiO = xilm & ne | ~xsgm;
+							uint8_t inputYiE = xigm & ~xslz & ~xsgo & pe;
+							uint8_t inputYiT = xsgz & ~xsgo & po & ~pe;
+							uint8_t inputYsO = xsgm & xslz & pe | ~xilm & yilz;
+							uint8_t inputYsE = ~xigm & ~xslz & ~xsgo & pe;
+							uint8_t inputYsT = xsgo & ~no;
+
+							if (BOOL(inputYiO)) inputY = yInfOdd;
+							if (BOOL(inputYiE)) inputY = yInfEven;
+							if (BOOL(inputYiT)) inputY = yInf;
+							if (BOOL(inputYsO)) inputY = ySupOdd;
+							if (BOOL(inputYsE)) inputY = ySupEven;
+							if (BOOL(inputYsT)) inputY = ySup;
+						}
+
+						// Add to buffer
+						newSups.SetInputs(writeIdx, inputX, inputY);
+					}
+				}
+
+				double infTest = newInfs[writeIdx];
+				double supTest = newSups[writeIdx];
+				std::cout << std::format("[{}, {}]\n", infTest, supTest);
 
 				writeIdx++;
 			}
