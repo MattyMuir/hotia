@@ -235,9 +235,11 @@ Interval pow(const Interval& x, const Interval& y)
 			double ySup = EXTRACT(newY.sups, yIdx);
 
 			// === Property Tracking ===
-			Trinary def = T; // TODO
-
+			Trinary def = x.def[xIdx] && y.def[yIdx]; // TODO
 			newAllDef &= def.Inf();
+
+			if (def == F) continue;
+
 			newDef[writeIdx] = def;
 			// =========================
 
@@ -250,7 +252,84 @@ Interval pow(const Interval& x, const Interval& y)
 
 			if (xInf >= 0) // Fully non-negative x
 			{
-				return Interval::Empty();
+				// === Boolean Table ===
+				uint8_t xiez = (xInf == 0);
+				uint8_t xsez = (xSup == 0);
+
+				uint8_t xilo = (xInf < 1);
+				uint8_t xigo = (xInf > 1);
+
+				uint8_t xslo = (xSup < 1);
+				uint8_t xsgo = (xSup > 1);
+
+				uint8_t yilz = (yInf < 0);
+				uint8_t yigz = (yInf > 0);
+
+				uint8_t yslz = (ySup < 0);
+				uint8_t ysgz = (ySup > 0);
+				// =====================
+
+				// Has Options
+				uint8_t hasOptions = xilo & xsgo & yilz & ysgz;
+				if (BOOL(hasOptions))
+				{
+					newInfs.SetInputsOption(writeIdx, true, xInf, ySup);
+					newInfs.SetInputsOption(writeIdx, false, xSup, yInf);
+					newSups.SetInputsOption(writeIdx, true, xInf, yInf);
+					newSups.SetInputsOption(writeIdx, false, xSup, ySup);
+
+					writeIdx++;
+					continue;
+				}
+
+				// === Inf ===
+				uint8_t infIsConst = xsgo & yilz & (~ysgz | ~xilo) | ~xiez & xilo & ysgz | xslo & yslz | xigo & yigz;
+				infIsConst = ~infIsConst;
+				if (BOOL(infIsConst))
+				{
+					uint8_t isZ = xilo & ysgz;
+					double inf = (BOOL(isZ)) ? 0 : 1;
+					newInfs.SetConstant(writeIdx, inf);
+				}
+				else
+				{
+					uint8_t xIsI = ~yilz | xilo & ysgz;
+					double inputX = (BOOL(xIsI)) ? xInf : xSup;
+
+					uint8_t yIsI = ~xilo | xsgo & yilz;
+					double inputY = (BOOL(yIsI)) ? yInf : ySup;
+
+					newInfs.SetInputs(writeIdx, inputX, inputY);
+				}
+
+				// === Sup ===
+				uint8_t supIsConst = xsgo & ysgz & (~yilz | ~xilo) | ~xsez & xslo & yigz |
+					~xiez & xilo & yilz | yslz & (xilo & ~xslo & ~xsgo | xigo);
+				supIsConst = ~supIsConst;
+				if (BOOL(supIsConst))
+				{
+					double sup;
+					uint8_t isZ = xsez;
+					uint8_t isI = xilo & yilz ;
+
+					if (BOOL(isZ)) sup = 0;
+					else if (BOOL(isI)) sup = Infinity;
+					else sup = 1;
+
+					newSups.SetConstant(writeIdx, sup);
+				}
+				else
+				{
+					uint8_t xIsI = ~ysgz | xilo & yilz;
+					double inputX = (BOOL(xIsI)) ? xInf : xSup;
+
+					uint8_t yIsI = ~xsgo | xilo & yilz;
+					double inputY = (BOOL(yIsI)) ? yInf : ySup;
+						
+					newSups.SetInputs(writeIdx, inputX, inputY);
+				}
+
+				writeIdx++;
 			}
 			else // Partially negative x
 			{

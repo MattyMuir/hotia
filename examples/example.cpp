@@ -65,8 +65,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -1, 0.5 };
-	hotia::Interval y{ -3.5, -2.5 };
+	hotia::Interval x{ 0.5, 2 };
+	hotia::Interval y{ -10, 10 };
 
 	hotia::Interval res = pow(x, y);
 	std::cout << std::format("{}\n", res);
