@@ -235,9 +235,11 @@ Interval pow(const Interval& x, const Interval& y)
 			double ySup = EXTRACT(newY.sups, yIdx);
 
 			// === Property Tracking ===
-			Trinary def = T;
+			Trinary def = T; // TODO
+
+			newAllDef &= def.Inf();
 			newDef[writeIdx] = def;
-			// TODO
+			// =========================
 
 			double yInfRound = std::ceil(yInf);
 			double ySupRound = std::floor(ySup);
@@ -283,10 +285,6 @@ Interval pow(const Interval& x, const Interval& y)
 				double yInfEven = yInfRound + (yInfIsEven ? 0.0 : 1.0);
 				double ySupOdd = ySupRound - (ySupIsEven ? 1.0 : 0.0);
 				double ySupEven = ySupRound - (ySupIsEven ? 0.0 : 1.0);
-
-				// Determine splitting intervals
-				uint8_t splitting = xslz & po & pe | no & (xsgz & ~po | xigm & ~yslz) | ~xsgz &
-					(xigm & ~xslz & ~yigz & ysgz | ~pe & (~yigz & (~xslz & ysgz | po) | no & (ne | ~yslz)));
 
 				// === Part 1 Inf ===
 				uint8_t part1InfConst = ~po & (~xslm & ~xsgm & ~ne | ~xslz & ~yilz)
@@ -476,6 +474,106 @@ Interval pow(const Interval& x, const Interval& y)
 						}
 
 						// Add to buffer
+						newSups.SetInputs(writeIdx, inputX, inputY);
+					}
+				}
+
+				writeIdx++;
+
+				// Skip non-splitting intervals
+				uint8_t splitting = xslz & po & pe | no & (xsgz & ~po | xigm & ~yslz) | ~xsgz &
+					(xigm & ~xslz & ~yigz & ysgz | ~pe & (~yigz & (~xslz & ysgz | po) | no & (ne | ~yslz)));
+				if (BOOL(~splitting)) continue;
+
+				// Add def for second part
+				newDef[writeIdx] = def;
+
+				// === Part 2 Inf ===
+				uint8_t part2InfConst = xslo & yslz & (~ne | xigm) | xilm & ne & (po | ~ysgz | xslz)
+					| xsgm & xslz & pe | xsgo & ~ysgz | xslm & yigz;
+				part2InfConst = ~part2InfConst;
+
+				if (BOOL(part2InfConst))
+				{
+					double part2Inf;
+
+					uint8_t isZ = ~xslz & ysgz & no & ~po;
+					uint8_t isXI = xigm & no & po & (~ne | ~xslz);
+
+					if (BOOL(isZ)) part2Inf = 0;
+					else if (BOOL(isXI)) part2Inf = xInf;
+					else part2Inf = 1;
+
+					newInfs.SetConstant(writeIdx, part2Inf);
+				}
+				else
+				{
+					uint8_t hasOptions = ne & (xigm & xsgz & ~xsgo | xilm & (xsgm & pe | xsgo));
+
+					if (BOOL(hasOptions))
+					{
+						// == Option 1 ==
+						uint8_t option1iiE = ~xigm;
+						if (BOOL(option1iiE)) newInfs.SetInputsOption(writeIdx, true, xInf, yInfEven);
+						else newInfs.SetInputsOption(writeIdx, true, xInf, ySupEven);
+
+						// == Option 2 ==
+						uint8_t option2siT = ~xigm & ~pe;
+						uint8_t option2ssT = ~xsgo & ~pe;
+						uint8_t option2ssE = ~xsgo & ~yslz;
+
+						if (BOOL(option2siT)) newInfs.SetInputsOption(writeIdx, false, xSup, yInf);
+						else if (BOOL(option2ssT)) newInfs.SetInputsOption(writeIdx, false, xSup, ySup);
+						else if (BOOL(option2ssE)) newInfs.SetInputsOption(writeIdx, false, xSup, ySupEven);
+					}
+					else
+					{
+						// X input
+						uint8_t xIsI = ne & (~xsgo & ~pe | xilm);
+						double part2InfX = (BOOL(xIsI)) ? xInf : xSup;
+
+						// Y input
+						double part2InfY;
+						uint8_t yIsiE = xilm & ne | ~xsgm;
+						uint8_t yIsiT = xsgo;
+						uint8_t yIssE = xsgm & pe | ~xilm & ~xsgz;
+						uint8_t yIssT = ~xsgo & ~ne & ~pe;
+
+						if (BOOL(yIsiE)) part2InfY = yInfEven;
+						else if (BOOL(yIsiT)) part2InfY = yInf;
+						else if (BOOL(yIssE)) part2InfY = ySupEven;
+						else if (BOOL(yIssT)) part2InfY = ySup;
+
+						newInfs.SetInputs(writeIdx, part2InfX, part2InfY);
+					}
+				}
+
+				// === Part 2 Sup ===
+				uint8_t part2SupConst = xsgm & xslz & ne | xilm & pe | xslm & yslz | xigm & yigz;
+				part2SupConst = ~part2SupConst;
+
+				if (BOOL(part2SupConst))
+				{
+					uint8_t isI = xsgz | ~xslz & ne;
+					double part2Sup = (BOOL(isI)) ? Infinity : 1;
+					newSups.SetConstant(writeIdx, part2Sup);
+				}
+				else
+				{
+					uint8_t hasOptions = xilm & xsgm & ne & pe;
+					if (BOOL(hasOptions))
+					{
+						newSups.SetInputsOption(writeIdx, true, xInf, ySupEven);
+						newSups.SetInputsOption(writeIdx, false, xSup, yInfEven);
+					}
+					else
+					{
+						uint8_t isI = xilm & pe | ~ne;
+						double inputX = (BOOL(isI)) ? xInf : xSup;
+
+						uint8_t isIE = ~xilm | xsgm & ne;
+						double inputY = (BOOL(isIE)) ? yInfEven : ySupEven;
+
 						newSups.SetInputs(writeIdx, inputX, inputY);
 					}
 				}
