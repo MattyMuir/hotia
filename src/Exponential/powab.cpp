@@ -11,103 +11,153 @@
 #include "../Utility/macros.h"
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
+#include "../Reduction/reduction.h"
+#include "../Sleef/hotiasleef.h"
 
 #define BOOL(u8) ((u8) & 1)
 
 namespace hotia
 {
 
-template <bool MinBuffer>
+enum class ValueType : uint8_t { Constant, Inputs };
+
 class OutputBuffer
 {
-protected:
-	enum class ValueType : uint8_t {
-		Constant, Inputs
-	};
-
 public:
 	void SetConstant(size_t idx, double val)
 	{
-		xs0[idx] = val;
-		types0[idx] = ValueType::Constant;
+		xs[idx] = val;
+		types[idx] = ValueType::Constant;
 		options[idx] = false;
 	}
-
 	void SetInputs(size_t idx, double x, double y)
 	{
-		xs0[idx] = x;
-		ys0[idx] = y;
-		types0[idx] = ValueType::Inputs;
+		xs[idx] = x;
+		ys[idx] = y;
+		types[idx] = ValueType::Inputs;
 		options[idx] = false;
-	}
-
+}
 	void SetConstantOption(size_t idx, bool firstOption, double val)
 	{
-		if (firstOption)
-		{
-			xs0[idx] = val;
-			types0[idx] = ValueType::Constant;
-		}
-		else
-		{
-			xs1[idx] = val;
-			types1[idx] = ValueType::Constant;
-		}
 		options[idx] = true;
-	}
 
+		if (!firstOption) idx += 16;
+		xs[idx] = val;
+		types[idx] = ValueType::Constant;
+	}
 	void SetInputsOption(size_t idx, bool firstOption, double x, double y)
 	{
-		if (firstOption)
-		{
-			xs0[idx] = x;
-			ys0[idx] = y;
-			types0[idx] = ValueType::Inputs;
-		}
-		else
-		{
-			xs1[idx] = x;
-			ys1[idx] = y;
-			types1[idx] = ValueType::Inputs;
-		}
 		options[idx] = true;
+
+		if (!firstOption) idx += 16;
+		xs[idx] = x;
+		ys[idx] = y;
+		types[idx] = ValueType::Inputs;
 	}
 
-	double operator[](size_t idx) const
-	{
-		// Options
-		if (options[idx])
-		{
-			double z1;
-			if (types0[idx] == ValueType::Constant)
-				z1 = xs0[idx];
-			else
-				z1 = std::pow(xs0[idx], ys0[idx]);
-
-			double z2;
-			if (types1[idx] == ValueType::Constant)
-				z2 = xs1[idx];
-			else
-				z2 = std::pow(xs1[idx], ys1[idx]);
-
-			if constexpr (MinBuffer)
-				return std::min(z1, z2);
-			else
-				return std::max(z1, z2);
-		}
-
-		// No options
-		if (types0[idx] == ValueType::Constant)
-			return xs0[idx];
-
-		return std::pow(xs0[idx], ys0[idx]);
-	}
-
-protected:
-	std::array<double, 16> xs0, ys0, xs1, ys1;
-	std::array<ValueType, 16> types0, types1;
+public:
+	std::array<double, 32> xs, ys;
+	std::array<ValueType, 32> types;
 	std::array<bool, 16> options;
 };
+
+void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
+	const OutputBuffer& infs, const OutputBuffer& sups, size_t num)
+{
+	class ComputeBuffer
+	{
+	public:
+		void Push(double x, double y, double* dest, bool useMin)
+		{
+			xBuf[writeIdx] = x;
+			yBuf[writeIdx] = y;
+			dests[writeIdx] = dest;
+			useMins[writeIdx] = useMin;
+			writeIdx++;
+
+			if (writeIdx == 4) Flush();
+		}
+		void Flush()
+		{
+			if (writeIdx == 0) return;
+
+			// Compute pows
+			__m256d pows = Sleef_powd4_u10avx2(_mm256_loadu_pd(xBuf.data()), _mm256_loadu_pd(yBuf.data()));
+			double powsMem[4];
+			_mm256_storeu_pd(powsMem, pows);
+
+			// Store back to destinations
+			for (size_t i = 0; i < writeIdx; i++)
+			{
+				if (useMins[i])
+					*dests[i] = std::min(*dests[i], powsMem[i]);
+				else
+					*dests[i] = std::max(*dests[i], powsMem[i]);
+			}
+
+			// Reset writeIdx
+			writeIdx = 0;
+		}
+
+	protected:
+		std::array<double, 4> xBuf, yBuf;
+		std::array<double*, 4> dests;
+		std::array<bool, 4> useMins;
+		size_t writeIdx = 0;
+	};
+
+	ComputeBuffer compute;
+
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+
+	// Set all infs to inf
+	std::fill(infsOut.begin(), infsOut.end(), Infinity);
+
+	// Set all sups to -inf
+	std::fill(supsOut.begin(), supsOut.end(), -Infinity);
+
+	// infs buf 1
+	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
+	{
+		if (infs.types[bufIdx] == ValueType::Inputs)
+			compute.Push(infs.xs[bufIdx], infs.ys[bufIdx], &infsOut[bufIdx], true);
+		else
+			infsOut[bufIdx] = infs.xs[bufIdx];
+	}
+
+	// infs buf 2
+	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
+	{
+		if (!infs.options[bufIdx]) continue;
+
+		if (infs.types[bufIdx + 16] == ValueType::Inputs)
+			compute.Push(infs.xs[bufIdx + 16], infs.ys[bufIdx + 16], &infsOut[bufIdx], true);
+		else
+			infsOut[bufIdx] = std::min(infsOut[bufIdx], infs.xs[bufIdx + 16]);
+	}
+
+	// sups buf 1
+	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
+	{
+		if (sups.types[bufIdx] == ValueType::Inputs)
+			compute.Push(sups.xs[bufIdx], sups.ys[bufIdx], &supsOut[bufIdx], false);
+		else
+			supsOut[bufIdx] = sups.xs[bufIdx];
+	}
+
+	// sups buf 2
+	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
+	{
+		if (!sups.options[bufIdx]) continue;
+
+		if (sups.types[bufIdx + 16] == ValueType::Inputs)
+			compute.Push(sups.xs[bufIdx + 16], sups.ys[bufIdx + 16], &supsOut[bufIdx], true);
+		else
+			supsOut[bufIdx] = std::max(supsOut[bufIdx], sups.xs[bufIdx + 16]);
+	}
+
+	compute.Flush();
+}
 
 void PowPreReduction(Interval& x, Interval& y)
 {
@@ -169,9 +219,10 @@ Interval pow(const Interval& x, const Interval& y)
 	PowPreReduction(newX, newY);
 
 	// Output buffers
-	OutputBuffer<true> newInfs;
-	OutputBuffer<false> newSups;
+	OutputBuffer newInfs, newSups;
 	std::array<Trinary, 16> newDef;
+	bool newAllDef = x.allDef && y.allDef;
+	bool newAllCont = x.allCont && y.allCont;
 	size_t writeIdx = 0;
 
 	for (size_t yIdx = 0; yIdx < newY.intNum; yIdx++)
@@ -183,9 +234,21 @@ Interval pow(const Interval& x, const Interval& y)
 			double yInf = EXTRACT(newY.infs, yIdx);
 			double ySup = EXTRACT(newY.sups, yIdx);
 
+			// === Property Tracking ===
+			Trinary def = T;
+			newDef[writeIdx] = def;
+			// TODO
+
+			double yInfRound = std::ceil(yInf);
+			double ySupRound = std::floor(ySup);
+			
+			// Intervals with negative x but no integers in y
+			if (ySupRound < yInfRound)
+				xInf = std::max(xInf, 0.0);
+
 			if (xInf >= 0) // Fully non-negative x
 			{
-				
+				return Interval::Empty();
 			}
 			else // Partially negative x
 			{
@@ -206,8 +269,6 @@ Interval pow(const Interval& x, const Interval& y)
 				uint8_t yslz = (ySup < 0);
 				uint8_t ysgz = (ySup > 0);
 
-				double yInfRound = std::ceil(yInf);
-				double ySupRound = std::floor(ySup);
 				uint8_t yInfIsEven = (std::fmod(yInfRound, 2) == 0);
 				uint8_t ySupIsEven = (std::fmod(ySupRound, 2) == 0);
 
@@ -281,20 +342,17 @@ Interval pow(const Interval& x, const Interval& y)
 						// == Option 2 ==
 						// siO
 						uint8_t option2IsSIO = ~xigm & ~xsgo & ne;
+						uint8_t option2IsXSM1 = ~ne;
+						uint8_t option2IsSIT = ~xigm & ~po;
+
 						if (BOOL(option2IsSIO))
 							newInfs.SetInputsOption(writeIdx, false, xSup, yInfOdd);
-
-						// xs^-1
-						uint8_t option2IsXSM1 = ~ne;
-						if (BOOL(option2IsXSM1))
+						else if (BOOL(option2IsXSM1))
 							newInfs.SetConstantOption(writeIdx, false, 1.0 / xSup);
-
-						uint8_t option2IsSIT = ~xigm & ~po;
-						if (BOOL(option2IsSIT)) // siT
+						else if (BOOL(option2IsSIT))
 							newInfs.SetInputsOption(writeIdx, false, xSup, yInf);
-						else // ssT
+						else
 							newInfs.SetInputsOption(writeIdx, false, xSup, ySup);
-
 					}
 					else // Value is equal to the pow of two inputs
 					{
@@ -422,16 +480,27 @@ Interval pow(const Interval& x, const Interval& y)
 					}
 				}
 
-				double infTest = newInfs[writeIdx];
-				double supTest = newSups[writeIdx];
-				std::cout << std::format("[{}, {}]\n", infTest, supTest);
-
 				writeIdx++;
 			}
 		}
 	}
 
-	return Interval::Empty();
+	// Update cont
+	if (writeIdx > 1) newAllCont = false;
+
+	// Serialize buffers
+	std::array<double, 16> newInfsMem, newSupsMem;
+	Serialize(newInfsMem, newSupsMem, newInfs, newSups, writeIdx);
+
+	// Load to packs
+	__m256d infsPacks[4], supsPacks[4];
+	for (size_t i = 0; i < 4; i++)
+	{
+		infsPacks[i] = _mm256_loadu_pd(newInfsMem.data() + i * 4);
+		supsPacks[i] = _mm256_loadu_pd(newSupsMem.data() + i * 4);
+	}
+
+	return Reduce(infsPacks, supsPacks, newDef.data(), newAllDef, newAllCont, writeIdx);
 }
 
 } // End namespace hotia

@@ -10,13 +10,13 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 5'000;
+	static constexpr size_t Iter = 10'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ -100, 100 };
+	std::uniform_real_distribution<double> dist{ -10, 10 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::RandomClean(4, dist));
+		data.push_back(hotia::RandomClean(1, dist));
 
 	// Test
 	hotia::Interval c{ 0.0, 0.0 };
@@ -25,7 +25,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			c = pow(-2.0, data[i]);
+			c = pow(data[i], data[i + 1]);
 	}
 	STOP_LOG(t);
 
@@ -65,12 +65,5 @@ void ReductionTest()
 
 int main()
 {
-	/*
-	(-0.9949995486280385, 2.756308369729683)
-	(-0.6875177234916774, 1.358578405081162)
-	*/
-	hotia::Interval x{ -2, 0 };
-	hotia::Interval y{ 0, 1.5 };
-
-	hotia::Interval res = pow(x, y);
+	SpeedTest();
 }
