@@ -234,21 +234,31 @@ Interval pow(const Interval& x, const Interval& y)
 			double yInf = EXTRACT(newY.infs, yIdx);
 			double ySup = EXTRACT(newY.sups, yIdx);
 
+			double yInfRound = std::ceil(yInf);
+			double ySupRound = std::floor(ySup);
+
 			// === Property Tracking ===
-			Trinary def = x.def[xIdx] && y.def[yIdx]; // TODO
+			bool yPointInt = (yInf == ySup) && (yInf == yInfRound);
+			bool yNoInt = ySupRound < yInfRound;
+
+			Trinary def = x.def[xIdx] && y.def[yIdx];
+			if (xInf == 0 && xSup == 0 && ySup <= 0) def = F; // 0^negative
+			if (yNoInt && xSup < 0) def = F; // negative^no-int
+			if (yNoInt && xSup == 0 && ySup <= 0) def = F; // [i,0]^negative no-int
+
+			if (xInf <= 0 && xSup >= 0 && yInf <= 0 && ySup >= 0) def.ClearInf(); // Contains 0^0
+			if (xInf < 0 && !yPointInt) def.ClearInf(); // [negative,s]^not-point-int
+			if (xInf <= 0 && ySup >= 0 && yInf <= 0) def.ClearInf(); // Contains 0^negative
+
 			newAllDef &= def.Inf();
 
 			if (def == F) continue;
 
 			newDef[writeIdx] = def;
 			// =========================
-
-			double yInfRound = std::ceil(yInf);
-			double ySupRound = std::floor(ySup);
 			
 			// Intervals with negative x but no integers in y
-			if (ySupRound < yInfRound)
-				xInf = std::max(xInf, 0.0);
+			if (yNoInt) xInf = std::max(xInf, 0.0);
 
 			if (xInf >= 0) // Fully non-negative x
 			{
