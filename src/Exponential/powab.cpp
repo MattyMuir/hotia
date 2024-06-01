@@ -21,59 +21,74 @@ namespace hotia
 {
 
 enum class ValueType : uint8_t { Constant, Inputs };
+enum BufferFlags : uint8_t { NoFlags = 0, ShouldNudge = 1, ForceNegative = 2 };
 
 class OutputBuffer
 {
 public:
-	void SetConstant(size_t idx, double val)
+	OutputBuffer()
+	{
+		memset(flags.data(), 0, sizeof(flags));
+	}
+
+	void SetConstant(size_t idx, double val, BufferFlags flags_)
 	{
 		xs[idx] = val;
 		types[idx] = ValueType::Constant;
-		options[idx] = false;
+		hasOptions[idx] = false;
+		flags[idx] |= flags_;
 	}
-	void SetInputs(size_t idx, double x, double y)
+	void SetInputs(size_t idx, double x, double y, BufferFlags flags_)
 	{
 		xs[idx] = x;
 		ys[idx] = y;
 		types[idx] = ValueType::Inputs;
-		options[idx] = false;
+		hasOptions[idx] = false;
+		flags[idx] |= flags_;
+		flags[idx] |= ShouldNudge;
 }
-	void SetConstantOption(size_t idx, bool firstOption, double val)
+	void SetConstantOption(size_t idx, bool firstOption, double val, BufferFlags flags_)
 	{
-		options[idx] = true;
+		hasOptions[idx] = true;
 
 		if (!firstOption) idx += 16;
 		xs[idx] = val;
 		types[idx] = ValueType::Constant;
+		flags[idx] |= flags_;
 	}
-	void SetInputsOption(size_t idx, bool firstOption, double x, double y)
+	void SetInputsOption(size_t idx, bool firstOption, double x, double y, BufferFlags flags_)
 	{
-		options[idx] = true;
+		hasOptions[idx] = true;
 
 		if (!firstOption) idx += 16;
 		xs[idx] = x;
 		ys[idx] = y;
 		types[idx] = ValueType::Inputs;
+		flags[idx] |= flags_;
+		flags[idx] |= ShouldNudge;
 	}
 
 public:
 	std::array<double, 32> xs, ys;
 	std::array<ValueType, 32> types;
-	std::array<bool, 16> options;
+	std::array<uint8_t, 32> flags;
+	std::array<bool, 16> hasOptions;
 };
 
 void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 	const OutputBuffer& infs, const OutputBuffer& sups, size_t num)
 {
+	enum ComputeFlags { UseMin = 4 };
+
 	class ComputeBuffer
 	{
 	public:
-		void Push(double x, double y, double* dest, bool useMin)
+		void Push(double x, double y, double* dest, uint8_t flags_)
 		{
 			xBuf[writeIdx] = x;
 			yBuf[writeIdx] = y;
 			dests[writeIdx] = dest;
-			useMins[writeIdx] = useMin;
+			flags[writeIdx] = flags_;
 			writeIdx++;
 
 			if (writeIdx == 4) Flush();
@@ -87,10 +102,16 @@ void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 			double powsMem[4];
 			_mm256_storeu_pd(powsMem, pows);
 
+			// Force negative
+			for (size_t i = 0; i < 4; i++)
+			{
+				if (flags[i] & ForceNegative) powsMem[i] = -std::abs(powsMem[i]);
+			}
+
 			// Store back to destinations
 			for (size_t i = 0; i < writeIdx; i++)
 			{
-				if (useMins[i])
+				if (flags[i] & UseMin)
 					*dests[i] = std::min(*dests[i], powsMem[i]);
 				else
 					*dests[i] = std::max(*dests[i], powsMem[i]);
@@ -103,7 +124,7 @@ void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 	protected:
 		std::array<double, 4> xBuf, yBuf;
 		std::array<double*, 4> dests;
-		std::array<bool, 4> useMins;
+		std::array<uint8_t, 4> flags;
 		size_t writeIdx = 0;
 	};
 
@@ -121,7 +142,7 @@ void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
 	{
 		if (infs.types[bufIdx] == ValueType::Inputs)
-			compute.Push(infs.xs[bufIdx], infs.ys[bufIdx], &infsOut[bufIdx], true);
+			compute.Push(infs.xs[bufIdx], infs.ys[bufIdx], &infsOut[bufIdx], UseMin | infs.flags[bufIdx]);
 		else
 			infsOut[bufIdx] = infs.xs[bufIdx];
 	}
@@ -129,10 +150,10 @@ void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 	// infs buf 2
 	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
 	{
-		if (!infs.options[bufIdx]) continue;
+		if (!infs.hasOptions[bufIdx]) continue;
 
 		if (infs.types[bufIdx + 16] == ValueType::Inputs)
-			compute.Push(infs.xs[bufIdx + 16], infs.ys[bufIdx + 16], &infsOut[bufIdx], true);
+			compute.Push(infs.xs[bufIdx + 16], infs.ys[bufIdx + 16], &infsOut[bufIdx], UseMin | infs.flags[bufIdx + 16]);
 		else
 			infsOut[bufIdx] = std::min(infsOut[bufIdx], infs.xs[bufIdx + 16]);
 	}
@@ -141,7 +162,7 @@ void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
 	{
 		if (sups.types[bufIdx] == ValueType::Inputs)
-			compute.Push(sups.xs[bufIdx], sups.ys[bufIdx], &supsOut[bufIdx], false);
+			compute.Push(sups.xs[bufIdx], sups.ys[bufIdx], &supsOut[bufIdx], ~UseMin & sups.flags[bufIdx]);
 		else
 			supsOut[bufIdx] = sups.xs[bufIdx];
 	}
@@ -149,15 +170,24 @@ void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 	// sups buf 2
 	for (size_t bufIdx = 0; bufIdx < num; bufIdx++)
 	{
-		if (!sups.options[bufIdx]) continue;
+		if (!sups.hasOptions[bufIdx]) continue;
 
 		if (sups.types[bufIdx + 16] == ValueType::Inputs)
-			compute.Push(sups.xs[bufIdx + 16], sups.ys[bufIdx + 16], &supsOut[bufIdx], false);
+			compute.Push(sups.xs[bufIdx + 16], sups.ys[bufIdx + 16], &supsOut[bufIdx], ~UseMin & sups.flags[bufIdx + 16]);
 		else
 			supsOut[bufIdx] = std::max(supsOut[bufIdx], sups.xs[bufIdx + 16]);
 	}
 
 	compute.Flush();
+
+	// Nudging
+	for (size_t i = 0; i < num; i++)
+		if ((infs.flags[i] & ShouldNudge) || (infs.flags[i + 16] & ShouldNudge))
+			infsOut[i] = std::nextafter(infsOut[i], -Infinity);
+
+	for (size_t i = 0; i < num; i++)
+		if ((sups.flags[i] & ShouldNudge) || (sups.flags[i + 16] & ShouldNudge))
+			supsOut[i] = std::nextafter(supsOut[i], Infinity);
 }
 
 void PowPreReduction(Interval& x, Interval& y)
@@ -284,10 +314,10 @@ Interval pow(const Interval& x, const Interval& y)
 				uint8_t hasOptions = xilo & xsgo & yilz & ysgz;
 				if (BOOL(hasOptions))
 				{
-					newInfs.SetInputsOption(writeIdx, true, xInf, ySup);
-					newInfs.SetInputsOption(writeIdx, false, xSup, yInf);
-					newSups.SetInputsOption(writeIdx, true, xInf, yInf);
-					newSups.SetInputsOption(writeIdx, false, xSup, ySup);
+					newInfs.SetInputsOption(writeIdx, true, xInf, ySup, NoFlags);
+					newInfs.SetInputsOption(writeIdx, false, xSup, yInf, NoFlags);
+					newSups.SetInputsOption(writeIdx, true, xInf, yInf, NoFlags);
+					newSups.SetInputsOption(writeIdx, false, xSup, ySup, NoFlags);
 
 					writeIdx++;
 					continue;
@@ -300,7 +330,7 @@ Interval pow(const Interval& x, const Interval& y)
 				{
 					uint8_t isZ = xilo & ysgz;
 					double inf = (BOOL(isZ)) ? 0 : 1;
-					newInfs.SetConstant(writeIdx, inf);
+					newInfs.SetConstant(writeIdx, inf, NoFlags);
 				}
 				else
 				{
@@ -310,7 +340,7 @@ Interval pow(const Interval& x, const Interval& y)
 					uint8_t yIsI = ~xilo | xsgo & yilz;
 					double inputY = (BOOL(yIsI)) ? yInf : ySup;
 
-					newInfs.SetInputs(writeIdx, inputX, inputY);
+					newInfs.SetInputs(writeIdx, inputX, inputY, NoFlags);
 				}
 
 				// === Sup ===
@@ -327,7 +357,7 @@ Interval pow(const Interval& x, const Interval& y)
 					else if (BOOL(isI)) sup = Infinity;
 					else sup = 1;
 
-					newSups.SetConstant(writeIdx, sup);
+					newSups.SetConstant(writeIdx, sup, NoFlags);
 				}
 				else
 				{
@@ -337,7 +367,7 @@ Interval pow(const Interval& x, const Interval& y)
 					uint8_t yIsI = ~xsgo | xilo & yilz;
 					double inputY = (BOOL(yIsI)) ? yInf : ySup;
 						
-					newSups.SetInputs(writeIdx, inputX, inputY);
+					newSups.SetInputs(writeIdx, inputX, inputY, NoFlags);
 				}
 
 				writeIdx++;
@@ -385,6 +415,7 @@ Interval pow(const Interval& x, const Interval& y)
 				if (BOOL(part1InfConst)) // Part 1 inf is a constant value (no options and no pow)
 				{
 					double part1Inf;
+					BufferFlags flags = NoFlags;
 
 					// -inf
 					uint8_t isNI = ~xslz & no;
@@ -408,10 +439,14 @@ Interval pow(const Interval& x, const Interval& y)
 
 					// xs^-1
 					uint8_t isXSM1 = no & (xslm & ~po | xsgm & xslz);
-					if (BOOL(isXSM1)) part1Inf = 1.0 / xSup;
+					if (BOOL(isXSM1))
+					{
+						part1Inf = 1.0 / xSup;
+						flags = ShouldNudge;
+					}
 
 					// Add to buffer
-					newInfs.SetConstant(writeIdx, part1Inf);
+					newInfs.SetConstant(writeIdx, part1Inf, flags);
 				}
 				else
 				{
@@ -421,11 +456,11 @@ Interval pow(const Interval& x, const Interval& y)
 						// == Option 1 ==
 						uint8_t option1IsXI = ~xigm & ~xsgo & ~pe;
 						if (yInfRound == ySupRound)
-							newInfs.SetInputsOption(writeIdx, true, xInf, yInfRound);
+							newInfs.SetInputsOption(writeIdx, true, xInf, yInfRound, BOOL(yInfIsEven) ? NoFlags : ForceNegative);
 						else if (BOOL(option1IsXI))
-							newInfs.SetConstantOption(writeIdx, true, xInf);
+							newInfs.SetConstantOption(writeIdx, true, xInf, NoFlags);
 						else
-							newInfs.SetInputsOption(writeIdx, true, xInf, ySupOdd);
+							newInfs.SetInputsOption(writeIdx, true, xInf, ySupOdd, ForceNegative);
 
 						// == Option 2 ==
 						// siO
@@ -434,13 +469,13 @@ Interval pow(const Interval& x, const Interval& y)
 						uint8_t option2IsSIT = ~xigm & ~po;
 
 						if (BOOL(option2IsSIO))
-							newInfs.SetInputsOption(writeIdx, false, xSup, yInfOdd);
+							newInfs.SetInputsOption(writeIdx, false, xSup, yInfOdd, ForceNegative);
 						else if (BOOL(option2IsXSM1))
-							newInfs.SetConstantOption(writeIdx, false, 1.0 / xSup);
+							newInfs.SetConstantOption(writeIdx, false, 1.0 / xSup, ShouldNudge);
 						else if (BOOL(option2IsSIT))
-							newInfs.SetInputsOption(writeIdx, false, xSup, yInf);
+							newInfs.SetInputsOption(writeIdx, false, xSup, yInf, NoFlags);
 						else
-							newInfs.SetInputsOption(writeIdx, false, xSup, ySup);
+							newInfs.SetInputsOption(writeIdx, false, xSup, ySup, NoFlags);
 					}
 					else // Value is equal to the pow of two inputs
 					{
@@ -453,15 +488,22 @@ Interval pow(const Interval& x, const Interval& y)
 
 						// == Y input ==
 						double inputY;
+						BufferFlags flags = ForceNegative;
 
 						uint8_t inputYIsIT = xsgo & ~yigz & ~pe;
 						uint8_t inputYIsIO = ~xilm & po & pe | xsgm & ne & no;
 						if (BOOL(inputYIsIT)) // True yInf
+						{
 							inputY = yInf;
+							flags = NoFlags;
+						}
 						else
 						{
 							if (yInfRound == ySupRound) // y_
+							{
 								inputY = yInfRound;
+								flags = BOOL(yInfIsEven) ? NoFlags : ForceNegative;
+							}
 							else if (BOOL(inputYIsIO)) // Odd yInf
 								inputY = yInfOdd;
 							else // Odd ySup
@@ -469,7 +511,7 @@ Interval pow(const Interval& x, const Interval& y)
 						}
 
 						// Add to buffer
-						newInfs.SetInputs(writeIdx, inputX, inputY);
+						newInfs.SetInputs(writeIdx, inputX, inputY, flags);
 					}
 				}
 
@@ -482,6 +524,7 @@ Interval pow(const Interval& x, const Interval& y)
 				if (BOOL(part1SupConst)) // Part 1 sup is a constant value (no options and no pow)
 				{
 					double part1Sup;
+					BufferFlags flags = NoFlags;
 
 					uint8_t isZ = ~xslz & ~xsgz & ~pe & (~xigm & po | ysgz & ~no);
 					uint8_t isI = ~xigm & po & (xsgz & no | ~xslz & ne) | ~no & (~xslz & ne | xsgz & yilz);
@@ -493,15 +536,15 @@ Interval pow(const Interval& x, const Interval& y)
 
 					if (BOOL(isZ)) part1Sup = 0;
 					else if (BOOL(isI)) part1Sup = Infinity;
-					else if (BOOL(isXI2)) part1Sup = xInf * xInf;
-					else if (BOOL(isXSM1)) part1Sup = 1.0 / xSup;
-					else if (BOOL(isXIM1)) part1Sup = 1.0 / xInf;
+					else if (BOOL(isXI2)) { part1Sup = xInf * xInf; flags = ShouldNudge; }
+					else if (BOOL(isXSM1)) { part1Sup = 1.0 / xSup; flags = ShouldNudge; }
+					else if (BOOL(isXIM1)) { part1Sup = 1.0 / xInf; flags = ShouldNudge; }
 					else if (BOOL(isXS)) part1Sup = xSup;
 					else if (BOOL(isO)) part1Sup = 1;
 					else part1Sup = -1;
 
 					// Add to buffer
-					newSups.SetConstant(writeIdx, part1Sup);
+					newSups.SetConstant(writeIdx, part1Sup, flags);
 				}
 				else
 				{
@@ -515,11 +558,11 @@ Interval pow(const Interval& x, const Interval& y)
 						uint8_t option1iie = ~xsgo & ~no & po;
 						uint8_t option1i_ = (yInfRound == ySupRound);
 
-						if (BOOL(option1iio)) newSups.SetInputsOption(writeIdx, true, xInf, yInfOdd);
-						if (BOOL(option1xim1)) newSups.SetConstantOption(writeIdx, true, 1.0 / xInf);
-						if (BOOL(option1ise)) newSups.SetInputsOption(writeIdx, true, xInf, ySupEven);
-						if (BOOL(option1iie)) newSups.SetInputsOption(writeIdx, true, xInf, yInfEven);
-						if (BOOL(option1i_)) newSups.SetInputsOption(writeIdx, true, xInf, yInfRound);
+						if (BOOL(option1iio)) newSups.SetInputsOption(writeIdx, true, xInf, yInfOdd, ForceNegative);
+						if (BOOL(option1xim1)) newSups.SetConstantOption(writeIdx, true, 1.0 / xInf, ShouldNudge);
+						if (BOOL(option1ise)) newSups.SetInputsOption(writeIdx, true, xInf, ySupEven, NoFlags);
+						if (BOOL(option1iie)) newSups.SetInputsOption(writeIdx, true, xInf, yInfEven, NoFlags);
+						if (BOOL(option1i_)) newSups.SetInputsOption(writeIdx, true, xInf, yInfRound, BOOL(yInfIsEven) ? NoFlags : ForceNegative);
 
 						// == Option 2 ==
 						uint8_t option2xs = ~pe;
@@ -527,10 +570,10 @@ Interval pow(const Interval& x, const Interval& y)
 						uint8_t option2sst = ~xigm & ~no;
 						uint8_t option2sit = ~xsgo & ~no;
 
-						if (BOOL(option2xs)) newSups.SetConstantOption(writeIdx, false, xSup);
-						if (BOOL(option2sso)) newSups.SetInputsOption(writeIdx, false, xSup, ySupOdd);
-						if (BOOL(option2sst)) newSups.SetInputsOption(writeIdx, false, xSup, ySup);
-						if (BOOL(option2sit)) newSups.SetInputsOption(writeIdx, false, xSup, yInf);
+						if (BOOL(option2xs)) newSups.SetConstantOption(writeIdx, false, xSup, NoFlags);
+						if (BOOL(option2sso)) newSups.SetInputsOption(writeIdx, false, xSup, ySupOdd, ForceNegative);
+						if (BOOL(option2sst)) newSups.SetInputsOption(writeIdx, false, xSup, ySup, NoFlags);
+						if (BOOL(option2sit)) newSups.SetInputsOption(writeIdx, false, xSup, yInf, NoFlags);
 
 					}
 					else // Value is equal to the pow of two inputs
@@ -543,6 +586,7 @@ Interval pow(const Interval& x, const Interval& y)
 
 						// == Y input ==
 						double inputY;
+						BufferFlags flags = NoFlags;
 
 						if (yInfRound == ySupRound)
 							inputY = yInfRound;
@@ -555,16 +599,16 @@ Interval pow(const Interval& x, const Interval& y)
 							uint8_t inputYsE = ~xigm & ~xslz & ~xsgo & pe;
 							uint8_t inputYsT = xsgo & ~no;
 
-							if (BOOL(inputYiO)) inputY = yInfOdd;
+							if (BOOL(inputYiO)) { inputY = yInfOdd; flags = ForceNegative; }
 							if (BOOL(inputYiE)) inputY = yInfEven;
 							if (BOOL(inputYiT)) inputY = yInf;
-							if (BOOL(inputYsO)) inputY = ySupOdd;
+							if (BOOL(inputYsO)) { inputY = ySupOdd; flags = ForceNegative; }
 							if (BOOL(inputYsE)) inputY = ySupEven;
 							if (BOOL(inputYsT)) inputY = ySup;
 						}
 
 						// Add to buffer
-						newSups.SetInputs(writeIdx, inputX, inputY);
+						newSups.SetInputs(writeIdx, inputX, inputY, flags);
 					}
 				}
 
@@ -594,7 +638,7 @@ Interval pow(const Interval& x, const Interval& y)
 					else if (BOOL(isXI)) part2Inf = xInf;
 					else part2Inf = 1;
 
-					newInfs.SetConstant(writeIdx, part2Inf);
+					newInfs.SetConstant(writeIdx, part2Inf, NoFlags);
 				}
 				else
 				{
@@ -604,17 +648,17 @@ Interval pow(const Interval& x, const Interval& y)
 					{
 						// == Option 1 ==
 						uint8_t option1iiE = ~xigm;
-						if (BOOL(option1iiE)) newInfs.SetInputsOption(writeIdx, true, xInf, yInfEven);
-						else newInfs.SetInputsOption(writeIdx, true, xInf, ySupEven);
+						if (BOOL(option1iiE)) newInfs.SetInputsOption(writeIdx, true, xInf, yInfEven, NoFlags);
+						else newInfs.SetInputsOption(writeIdx, true, xInf, ySupEven, NoFlags);
 
 						// == Option 2 ==
 						uint8_t option2siT = ~xigm & ~pe;
 						uint8_t option2ssT = ~xsgo & ~pe;
 						uint8_t option2ssE = ~xsgo & ~yslz;
 
-						if (BOOL(option2siT)) newInfs.SetInputsOption(writeIdx, false, xSup, yInf);
-						else if (BOOL(option2ssT)) newInfs.SetInputsOption(writeIdx, false, xSup, ySup);
-						else if (BOOL(option2ssE)) newInfs.SetInputsOption(writeIdx, false, xSup, ySupEven);
+						if (BOOL(option2siT)) newInfs.SetInputsOption(writeIdx, false, xSup, yInf, NoFlags);
+						else if (BOOL(option2ssT)) newInfs.SetInputsOption(writeIdx, false, xSup, ySup, NoFlags);
+						else if (BOOL(option2ssE)) newInfs.SetInputsOption(writeIdx, false, xSup, ySupEven, NoFlags);
 					}
 					else
 					{
@@ -634,7 +678,7 @@ Interval pow(const Interval& x, const Interval& y)
 						else if (BOOL(yIssE)) part2InfY = ySupEven;
 						else if (BOOL(yIssT)) part2InfY = ySup;
 
-						newInfs.SetInputs(writeIdx, part2InfX, part2InfY);
+						newInfs.SetInputs(writeIdx, part2InfX, part2InfY, NoFlags);
 					}
 				}
 
@@ -646,15 +690,15 @@ Interval pow(const Interval& x, const Interval& y)
 				{
 					uint8_t isI = xsgz | ~xslz & ne;
 					double part2Sup = (BOOL(isI)) ? Infinity : 1;
-					newSups.SetConstant(writeIdx, part2Sup);
+					newSups.SetConstant(writeIdx, part2Sup, NoFlags);
 				}
 				else
 				{
 					uint8_t hasOptions = xilm & xsgm & ne & pe;
 					if (BOOL(hasOptions))
 					{
-						newSups.SetInputsOption(writeIdx, true, xInf, ySupEven);
-						newSups.SetInputsOption(writeIdx, false, xSup, yInfEven);
+						newSups.SetInputsOption(writeIdx, true, xInf, ySupEven, NoFlags);
+						newSups.SetInputsOption(writeIdx, false, xSup, yInfEven, NoFlags);
 					}
 					else
 					{
@@ -664,7 +708,7 @@ Interval pow(const Interval& x, const Interval& y)
 						uint8_t isIE = ~xilm | xsgm & ne;
 						double inputY = (BOOL(isIE)) ? yInfEven : ySupEven;
 
-						newSups.SetInputs(writeIdx, inputX, inputY);
+						newSups.SetInputs(writeIdx, inputX, inputY, NoFlags);
 					}
 				}
 
@@ -688,13 +732,6 @@ Interval pow(const Interval& x, const Interval& y)
 	{
 		infsPacks[i] = _mm256_loadu_pd(newInfsMem.data() + i * 4);
 		supsPacks[i] = _mm256_loadu_pd(newSupsMem.data() + i * 4);
-	}
-
-	// Nudging TODO - don't nudge constants
-	for (size_t i = 0; i < (writeIdx + 3) / 4; i++)
-	{
-		infsPacks[i] = Prev(infsPacks[i]);
-		supsPacks[i] = Next(supsPacks[i]);
 	}
 
 	return Reduce(infsPacks, supsPacks, newDef.data(), newAllDef, newAllCont, writeIdx);
