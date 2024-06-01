@@ -279,7 +279,7 @@ Interval pow(const Interval& x, const Interval& y)
 
 			if (xInf <= 0 && xSup >= 0 && yInf <= 0 && ySup >= 0) def.ClearInf(); // Contains 0^0
 			if (xInf < 0 && !yPointInt) def.ClearInf(); // [negative,s]^not-point-int
-			if (xInf <= 0 && ySup >= 0 && yInf <= 0) def.ClearInf(); // Contains 0^negative
+			if (xInf <= 0 && xSup >= 0 && yInf <= 0) def.ClearInf(); // Contains 0^negative
 
 			newAllDef &= def.Inf();
 
