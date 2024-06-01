@@ -1,4 +1,5 @@
 #include <vector>
+#include <limits>
 
 #include <hotia.h>
 
@@ -65,8 +66,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -0.5, 2 };
-	hotia::Interval y{ -10, 10 };
+	hotia::Interval x{ -1.0038196397401102, 2.7485704805663347 };
+	hotia::Interval y{ 0.0003316480785990404, 23.41141265937268 };
 
 	hotia::Interval res = pow(x, y);
 	std::cout << std::format("{}\n", res);

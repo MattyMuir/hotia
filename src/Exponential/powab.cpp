@@ -11,6 +11,7 @@
 #include "../Utility/macros.h"
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
+#include "../Utility/nudge.h"
 #include "../Reduction/reduction.h"
 #include "../Sleef/hotiasleef.h"
 
@@ -151,7 +152,7 @@ void Serialize(std::array<double, 16>& infsOut, std::array<double, 16>& supsOut,
 		if (!sups.options[bufIdx]) continue;
 
 		if (sups.types[bufIdx + 16] == ValueType::Inputs)
-			compute.Push(sups.xs[bufIdx + 16], sups.ys[bufIdx + 16], &supsOut[bufIdx], true);
+			compute.Push(sups.xs[bufIdx + 16], sups.ys[bufIdx + 16], &supsOut[bufIdx], false);
 		else
 			supsOut[bufIdx] = std::max(supsOut[bufIdx], sups.xs[bufIdx + 16]);
 	}
@@ -672,6 +673,8 @@ Interval pow(const Interval& x, const Interval& y)
 		}
 	}
 
+	if (writeIdx == 0) return Interval::Empty();
+
 	// Update cont
 	if (writeIdx > 1) newAllCont = false;
 
@@ -685,6 +688,13 @@ Interval pow(const Interval& x, const Interval& y)
 	{
 		infsPacks[i] = _mm256_loadu_pd(newInfsMem.data() + i * 4);
 		supsPacks[i] = _mm256_loadu_pd(newSupsMem.data() + i * 4);
+	}
+
+	// Nudging TODO - don't nudge constants
+	for (size_t i = 0; i < (writeIdx + 3) / 4; i++)
+	{
+		infsPacks[i] = Prev(infsPacks[i]);
+		supsPacks[i] = Next(supsPacks[i]);
 	}
 
 	return Reduce(infsPacks, supsPacks, newDef.data(), newAllDef, newAllCont, writeIdx);
