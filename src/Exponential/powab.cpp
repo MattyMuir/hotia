@@ -101,7 +101,8 @@ public:
 		// Nudging
 		__m256d useMinMask = BoolsToMask(useMin);
 
-		__m256d nudgedPrev, nudgedNext;
+		__m256d nudgedPrev = _mm256_setzero_pd();
+		__m256d nudgedNext = _mm256_setzero_pd();
 		if (SIZED_ANY(useMinMask, writeIdx)) nudgedPrev = Prev(pows);
 		if (SIZED_ANY(NOT(useMinMask), writeIdx)) nudgedNext = Next(pows);
 
@@ -414,38 +415,27 @@ Interval pow(const Interval& x, const Interval& y)
 				double xi2Next = constantsNextMem[2];
 
 				// === Part 1 Inf ===
-				uint8_t part1InfConst = ~po & (~xslm & ~xsgm & ~ne | ~xslz & ~yilz)
-					| ~xilm & (~xslo & ~xsgo & ~po | ~ne & (~xigm & po | ~yigz & ysgz) | ~xsgm)
-					| ~pe & (~xslm & ~xsgm & no | ~yslz & (~xsgo & ~ne & ~po | ~xsgm & ~yigz) | ~no & (~xilm & ~xigm & ~xsgo | ~yigz & ysgz))
-					| ~xslz & no;
+				uint8_t part1InfConst = xsgm & xslz & (no & (ne | yslz) | ~po & pe) | xigm & yigz & po
+					| xslm & (pe | yslz) | ~no & (xigm & xslo & ne | xsgo & yilz & ~ysgz)
+					| xilm & (po & (xsgm & xslz & no | pe & (~no | xslz) | yigz) | ne & ~no);
+				part1InfConst = ~part1InfConst;
 
 				if (BOOL(part1InfConst)) // Part 1 inf is a constant value (no options and no pow)
 				{
 					double part1Inf;
 
-					// -inf
-					uint8_t isNI = ~xslz & no;
+					uint8_t isNI	= ~xslz & no;
+					uint8_t isZ		= ~xslz & ysgz & ~po;
+					uint8_t isO		= ~no & ~po;
+					uint8_t isXI	= xigm & ~no | xilm & po;
+					uint8_t isXSM1	= xslm | xsgm & no;
+
 					if (BOOL(isNI)) part1Inf = -Infinity;
-					
-					// -1
-					uint8_t isNO = ~xslm & ~xsgm & no & ~po | ~xilm & po & (~xigm & ~no | ~xsgm);
-					if (BOOL(isNO)) part1Inf = -1;
-
-					// 0
-					uint8_t isZ = ~xslz & ysgz & ~no & ~po;
-					if (BOOL(isZ)) part1Inf = 0;
-
-					// 1
-					uint8_t isPO = ~no & (xslz & ~po | ~ysgz);
-					if (BOOL(isPO)) part1Inf = 1;
-
-					// xi
-					uint8_t isXI = po & (~no & (xigm | xilm) | xilm & xslz);
-					if (BOOL(isXI)) part1Inf = xInf;
-
-					// xs^-1
-					uint8_t isXSM1 = no & (xslm & ~po | xsgm & xslz);
-					if (BOOL(isXSM1)) part1Inf = xsm1Prev;
+					else if (BOOL(isZ)) part1Inf = 0.0;
+					else if (BOOL(isO)) part1Inf = 1.0;
+					else if (BOOL(isXI)) part1Inf = xInf;
+					else if (BOOL(isXSM1)) part1Inf = xsm1Prev;
+					else part1Inf = -1.0;
 
 					// Add to buffer
 					newInfs.SetConstant(writeIdx, part1Inf);
@@ -667,13 +657,12 @@ Interval pow(const Interval& x, const Interval& y)
 						double inputY;
 						uint8_t yIsiE = xilm & ne | ~xsgm;
 						uint8_t yIsiT = xsgo;
-						uint8_t yIssE = xsgm & pe | ~xilm & ~xsgz;
 						uint8_t yIssT = ~xsgo & ~ne & ~pe;
 
 						if (BOOL(yIsiE)) inputY = yInfEven;
 						else if (BOOL(yIsiT)) inputY = yInf;
-						else if (BOOL(yIssE)) inputY = ySupEven;
 						else if (BOOL(yIssT)) inputY = ySup;
+						else inputY = ySupEven;
 
 						newInfs.SetInputs(writeIdx, inputX, inputY, false);
 					}
