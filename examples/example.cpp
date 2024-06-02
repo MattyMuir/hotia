@@ -66,9 +66,10 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -0.5, 1 };
-	hotia::Interval y{ -1.5, 0 };
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	hotia::Interval t0{ -10, -1.5 };
+	hotia::Interval t1{ -0.6, Infinity };
 
-	hotia::Interval res = pow(x, y);
+	hotia::Interval res = pow(t0, t1);
 	std::cout << std::format("{}\n", res);
 }

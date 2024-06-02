@@ -1,4 +1,6 @@
 #pragma clang diagnostic ignored "-Wbitwise-op-parentheses"
+// NOLINTBEGIN(readability-function-cognitive-complexity)
+
 #include "powab.h"
 
 #include <limits>
@@ -29,11 +31,12 @@ public:
 	{
 		xs[idx] = val;
 	}
-	void SetInputs(size_t idx, double x, double y, bool forceNegative)
+	void SetInputs(size_t idx, double x, double y, bool forceNegative_)
 	{
 		xs[idx] = x;
 		ys[idx] = y;
 		types[idx] = ValueType::Inputs;
+		forceNegative[idx] = forceNegative_;
 	}
 	void SetConstantOption(size_t idx, bool firstOption, double val)
 	{
@@ -42,7 +45,7 @@ public:
 		if (!firstOption) idx += 16;
 		xs[idx] = val;
 	}
-	void SetInputsOption(size_t idx, bool firstOption, double x, double y, bool forceNegative)
+	void SetInputsOption(size_t idx, bool firstOption, double x, double y, bool forceNegative_)
 	{
 		hasOptions[idx] = true;
 
@@ -50,6 +53,7 @@ public:
 		xs[idx] = x;
 		ys[idx] = y;
 		types[idx] = ValueType::Inputs;
+		forceNegative[idx] = forceNegative_;
 	}
 
 public:
@@ -403,9 +407,7 @@ Interval pow(const Interval& x, const Interval& y)
 				STORE(constantsPrev);
 				STORE(constantsNext);
 
-				double xim1Prev = constantsPrevMem[0];
 				double xsm1Prev = constantsPrevMem[1];
-				double xi2Prev = constantsPrevMem[2];
 
 				double xim1Next = constantsNextMem[0];
 				double xsm1Next = constantsNextMem[1];
@@ -737,3 +739,4 @@ Interval pow(const Interval& x, const Interval& y)
 }
 
 } // End namespace hotia
+// NOLINTEND(readability-function-cognitive-complexity)
