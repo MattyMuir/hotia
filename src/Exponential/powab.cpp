@@ -589,24 +589,20 @@ Interval pow(const Interval& x, const Interval& y)
 						double inputY;
 						bool forceNegative = false;
 
-						if (yInfRound == ySupRound)
-							inputY = yInfRound;
-						else
-						{
-							uint8_t inputYiO = xilm & ne | ~xsgm;
-							uint8_t inputYiE = xigm & ~xslz & ~xsgo & pe;
-							uint8_t inputYiT = xsgz & ~xsgo & po & ~pe;
-							uint8_t inputYsO = xsgm & xslz & pe | ~xilm & yilz;
-							uint8_t inputYsE = ~xigm & ~xslz & ~xsgo & pe;
-							uint8_t inputYsT = xsgo & ~no;
+						uint8_t yIssT = xsgo & ysgz & ~ne;
+						uint8_t yIsiE = xigm & ~xslz & po & pe;
+						uint8_t yIssE = ~xslz & po & pe;
+						uint8_t yIsiT = xsgz & ysgz & ~ne & ~pe;
+						uint8_t yIs_  = ~ne & ~po | ~no & ~pe;
+						uint8_t yIsiO = ~xsgm | xilm & no;
 
-							if (BOOL(inputYiO)) { inputY = yInfOdd; forceNegative = true; }
-							if (BOOL(inputYiE)) inputY = yInfEven;
-							if (BOOL(inputYiT)) inputY = yInf;
-							if (BOOL(inputYsO)) { inputY = ySupOdd; forceNegative = true; }
-							if (BOOL(inputYsE)) inputY = ySupEven;
-							if (BOOL(inputYsT)) inputY = ySup;
-						}
+						if (BOOL(yIssT)) inputY = ySup;
+						else if (BOOL(yIsiE))	inputY = yInfEven;
+						else if (BOOL(yIssE))	inputY = ySupEven;
+						else if (BOOL(yIsiT))	inputY = yInf;
+						else if (BOOL(yIs_))	{ inputY = yInfRound; forceNegative = BOOL(~yInfIsEven); }
+						else if (BOOL(yIsiO))	{ inputY = yInfOdd; forceNegative = true; }
+						else					{ inputY = ySupOdd; forceNegative = true; }
 
 						// Add to buffer
 						newSups.SetInputs(writeIdx, inputX, inputY, forceNegative);

@@ -4,6 +4,8 @@
 - Fix comparison to consider undefined and empty intervals
 - Don't compute trig functions if interval is definitely spanning
 - Fix functions with discontinuous singularities
+- Special case for *0
+- Pass arguments with memory conditions by `std::array&`
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions
