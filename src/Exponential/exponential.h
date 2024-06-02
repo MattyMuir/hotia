@@ -7,3 +7,4 @@
 #include "logab.h"
 #include "powbase.h"
 #include "powexp.h"
+#include "powab.h"

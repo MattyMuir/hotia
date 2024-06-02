@@ -64,70 +64,11 @@ void ReductionTest()
 	}
 }
 
-double MyPow(double x, double y)
-{
-	if (x == 0 && y <= 0)
-		return std::numeric_limits<double>::quiet_NaN();
-
-	return std::pow(x, y);
-}
-
-double RandomDouble(double low, double high)
-{
-	static std::mt19937_64 gen{ std::random_device{}() };
-	static std::uniform_real_distribution<float> chance{ 0.0f, 1.0f };
-	std::uniform_real_distribution<double> dist{ low, high };
-
-	if (low <= 0 && high >= 0)
-		if (chance(gen) < 0.2f)
-			return 0.0;
-
-	return dist(gen);
-}
-
-std::pair<double, double> RandomPair(double low, double high)
-{
-	double v1 = RandomDouble(low, high);
-	double v2 = RandomDouble(low, high);
-	return { std::min(v1, v2), std::max(v1, v2) };
-}
-
 int main()
 {
-	static constexpr size_t NumSamples = 10'000;
+	hotia::Interval x{ -0.5, 1 };
+	hotia::Interval y{ -1.5, 0 };
 
-#if 1
-	std::cout << "Running\n";
-	for (;;)
-	{
-		auto [xInf, xSup] = RandomPair(0, 5);
-		auto [yInf, ySup] = RandomPair(-5, 5);
-
-		hotia::Interval xi{ xInf, xSup };
-		hotia::Interval yi{ yInf, ySup };
-
-		hotia::Interval range = pow(xi, yi);
-
-		for (size_t i = 0; i < NumSamples; i++)
-		{
-			double x = RandomDouble(xInf, xSup);
-			double y = RandomDouble(yInf, ySup);
-
-			double z = MyPow(x, y);
-			if (std::isnan(z))
-			{
-				if (range.Def() == T)
-					std::cout << "Property error\n";
-				continue;
-			}
-
-			Trinary eq = (range == z);
-			if (eq == F)
-			{
-				std::cout << std::format("x: [{}, {}]  y: [{}, {}]\n", xInf, xSup, yInf, ySup);
-				std::cout << std::format("({}, {})\n", x, y);
-			}		
-		}
-	}
-#endif
+	hotia::Interval res = pow(x, y);
+	std::cout << std::format("{}\n", res);
 }
