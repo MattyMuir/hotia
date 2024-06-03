@@ -15,3 +15,4 @@
 #define TIMER_NPRINT
 #include "../src/IO/Timer.h"
 #include "../src/Random/random.h"
+#include "../src/Testing/subset.h"

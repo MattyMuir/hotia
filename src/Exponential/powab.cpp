@@ -411,7 +411,6 @@ Interval pow(const Interval& x, const Interval& y)
 				double xsm1Prev = constantsPrevMem[1];
 
 				double xim1Next = constantsNextMem[0];
-				double xsm1Next = constantsNextMem[1];
 				double xi2Next = constantsNextMem[2];
 
 				// === Part 1 Inf ===

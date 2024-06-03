@@ -136,6 +136,7 @@ protected:
 
 	// Testing
 	friend Interval NaiveReduce(const std::vector<SingleInterval>& intervals, bool allDef, bool allCont);
+	friend Interval Union(const Interval& a, const Interval& b);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);

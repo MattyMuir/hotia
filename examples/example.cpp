@@ -66,9 +66,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -9.072801823370368, -6.502859409794281 };
-	hotia::Interval y{ -1.0320795832831275, 3.8101718406750296 };
+	hotia::Interval a{ 1, 5 };
+	hotia::Interval b{ 3, 6 };
 
-	hotia::Interval z = pow(x, y);
-	std::cout << std::format("{}", z);
+	std::cout << std::format("{}\n", IsSubset(a, b));
 }

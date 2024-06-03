@@ -8,7 +8,8 @@
 
 #define ERROR(msg) { std::cout << msg << '\n'; return 1; }
 
-double ChooseRandom(const std::vector<double>& arr)
+template <typename T>
+T ChooseRandom(const std::vector<T>& arr)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 	std::uniform_int_distribution<size_t> idx{ 0, arr.size() - 1 };
@@ -16,14 +17,21 @@ double ChooseRandom(const std::vector<double>& arr)
 	return arr[idx(gen)];
 }
 
-double RandomBetween(double inf, double sup)
+double RandomBetween(double inf, double sup, const std::vector<double>& special)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 	static std::uniform_real_distribution<float> chance{ 0.0f, 1.0f };
 	std::uniform_real_distribution<double> dist{ inf, sup };
 
-	// Return an endpoint 10% of the time
-	if (chance(gen) < 0.1f) return (gen() & 1) ? inf : sup;
+	// Filter special values
+	static std::vector<size_t> specialIdx;
+	specialIdx.clear();
+	for (size_t i = 0; i < special.size(); i++)
+		if (inf < special[i] && special[i] < sup) specialIdx.push_back(i);
+
+	float c = chance(gen);
+	if (c < 0.1f) return (gen() & 1) ? inf : sup; // Return an endpoint 10% of the time
+	if (c < 0.2f && specialIdx.size()) return special[ChooseRandom(specialIdx)]; // Return special value another 10% of the time
 	
 	return dist(gen);
 }
@@ -73,10 +81,6 @@ int SampleTest()
 		auto [xInf, xSup] = RandomInterval(specialX, xDist);
 		auto [yInf, ySup] = RandomInterval(specialY, yDist);
 
-		// Skip case known to be problematic
-		//if (xInf < -1 && xSup < -1 && yInf < -1 && yInf > -2 && ySup >= 2) continue;
-		//if (xInf > -1 && xInf < 0 && xSup > -1 && xSup < 0 && yInf < -2 && ySup >= 0 && ySup < 1) continue;
-
 		double yInfRound = std::ceil(yInf);
 		double ySupRound = std::floor(ySup);
 
@@ -87,7 +91,7 @@ int SampleTest()
 		for (size_t sampleIdx = 0; sampleIdx < NumSamples; sampleIdx++)
 		{
 			// Choose random sample point
-			double x0 = RandomBetween(xInf, xSup);
+			double x0 = RandomBetween(xInf, xSup, specialX);
 			
 			double y0;
 			if (x0 < 0)
@@ -95,7 +99,7 @@ int SampleTest()
 				if (yInfRound > ySupRound) continue;
 				y0 = RandomIntBetween(yInfRound, ySupRound);
 			}
-			else y0 = RandomBetween(yInf, ySup);
+			else y0 = RandomBetween(yInf, ySup, specialY);
 
 			// Evaluate function
 			double z0 = MyPow(x0, y0);
