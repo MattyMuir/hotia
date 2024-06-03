@@ -36,7 +36,9 @@ Interval Union(const Interval& a, const Interval& b)
 
 bool IsSubset(const Interval& parent, const Interval& child)
 {
-	return EqualRepresentation(parent, Union(parent, child));
+	hotia::Interval combined = Union(parent, child);
+	combined.allCont = parent.allCont;
+	return EqualRepresentation(parent, combined);
 }
 
 } // End namespace hotia

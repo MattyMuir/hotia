@@ -66,8 +66,27 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval a{ 1, 5 };
-	hotia::Interval b{ 3, 6 };
+	/* 
+	d: true c: true
+	[-0.019651807763068074, 0] d:T
+	d: true c: true
+	[0, 8.559720639903453] d:T
+	d: true c: true
+	[-0.008123631660328399, -0.0028597797482609014] d:T
+	d: true c: true
+	[0, 7.969783842500789] d:T
+	*/
 
-	std::cout << std::format("{}\n", IsSubset(a, b));
+	hotia::Interval x{ -0.019651807763068074, 0 };
+	hotia::Interval y{ 0, 8.559720639903453 };
+
+	hotia::Interval subX{ -0.008123631660328399, -0.0028597797482609014 };
+	hotia::Interval subY{ 0, 7.969783842500789 };
+
+	hotia::Interval range = pow(x, y);
+	hotia::Interval subrange = pow(subX, subY);
+
+	std::cout << std::format("{}\n", range);
+	std::cout << std::format("{}\n", subrange);
+	std::cout << std::format("{}\n", hotia::IsSubset(range, subrange));
 }

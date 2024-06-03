@@ -69,12 +69,9 @@ int SampleTest()
 	static constexpr size_t NumSamples = 100;
 	std::uniform_real_distribution<double> xDist{ -10, 10 };
 	std::uniform_real_distribution<double> yDist{ -10, 10 };
-	// ==================
-
-	static std::mt19937_64 gen{ std::random_device{}() };
-
 	std::vector<double> specialX{ -1, 0, 1 };
 	std::vector<double> specialY{ 0 };
+	// ==================
 
 	for (size_t intIdx = 0; intIdx < NumIntervals; intIdx++)
 	{
@@ -116,6 +113,48 @@ int SampleTest()
 
 int SubsetTest()
 {
+	// === Parameters ===
+	static constexpr size_t NumIntervals = 1'000;
+	static constexpr size_t NumSamples = 1000;
+	std::uniform_real_distribution<double> xDist{ -10, 10 };
+	std::uniform_real_distribution<double> yDist{ -10, 10 };
+	std::vector<double> specialX{ -1, 0, 1 };
+	std::vector<double> specialY{ 0 };
+	// ==================
+
+	for (size_t intIdx = 0; intIdx < NumIntervals; intIdx++)
+	{
+		auto [xInf, xSup] = RandomInterval(specialX, xDist);
+		auto [yInf, ySup] = RandomInterval(specialY, yDist);
+
+		const hotia::Interval xi{ xInf, xSup };
+		const hotia::Interval yi{ yInf, ySup };
+		const hotia::Interval range = pow(xi, yi);
+
+		for (size_t sampleIdx = 0; sampleIdx < NumSamples; sampleIdx++)
+		{
+			// Pick random subset
+			double x0 = RandomBetween(xInf, xSup, specialX);
+			double x1 = RandomBetween(xInf, xSup, specialX);
+			double y0 = RandomBetween(yInf, ySup, specialX);
+			double y1 = RandomBetween(yInf, ySup, specialX);
+
+			double xsInf = std::min(x0, x1);
+			double xsSup = std::max(x0, x1);
+			double ysInf = std::min(y0, y1);
+			double ysSup = std::max(y0, y1);
+
+			if (xInf > -1 && xInf < 0 && xSup <= 0 && -2 < yInf && yInf < -1 && 1 < ySup && ySup < 2) continue;
+
+			hotia::Interval xs{ xsInf, xsSup };
+			hotia::Interval ys{ ysInf, ysSup };
+
+			hotia::Interval subrange = pow(xs, ys);
+
+			if (!hotia::IsSubset(range, subrange)) ERROR(std::format("{}\n{}\n{}\n{}", xi, yi, xs, ys));
+		}
+	}
+
 	return 0;
 }
 

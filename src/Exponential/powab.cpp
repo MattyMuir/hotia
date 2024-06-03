@@ -91,7 +91,9 @@ public:
 		if (writeIdx == 0) return;
 
 		// Compute pows
-		__m256d pows = Sleef_powd4_u10avx2(_mm256_loadu_pd(xBuf.data()), _mm256_loadu_pd(yBuf.data()));
+		__m256d xBufP = _mm256_loadu_pd(xBuf.data());
+		__m256d yBufP = _mm256_loadu_pd(yBuf.data());
+		__m256d pows = Sleef_powd4_u10avx2(xBufP, yBufP);
 
 		// Force negative
 		__m256d forceNegMask = BoolsToMask(forceNegative);
@@ -106,7 +108,11 @@ public:
 		if (SIZED_ANY(useMinMask, writeIdx)) nudgedPrev = Prev(pows);
 		if (SIZED_ANY(NOT(useMinMask), writeIdx)) nudgedNext = Next(pows);
 
+		// Don't nudge x^1
 		pows = _mm256_blendv_pd(nudgedNext, nudgedPrev, useMinMask);
+		__m256d one = _mm256_set1_pd(1.0);
+		__m256d expIsOne = _mm256_cmp_pd(yBufP, one, EQUAL);
+		pows = _mm256_blendv_pd(pows, xBufP, expIsOne);
 
 		// Store pows to memory
 		STORE(pows);
@@ -305,7 +311,7 @@ Interval pow(const Interval& x, const Interval& y)
 				// =====================
 
 				// Has Options
-				uint8_t hasOptions = xilo & xsgo & yilz & ysgz;
+				uint8_t hasOptions = ~xiez & xilo & xsgo & yilz & ysgz;
 				if (BOOL(hasOptions))
 				{
 					newInfs.SetInputsOption(writeIdx, true, xInf, ySup, false);
