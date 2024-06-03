@@ -517,22 +517,20 @@ Interval pow(const Interval& x, const Interval& y)
 				{
 					double part1Sup;
 
-					uint8_t isZ = ~xslz & ~xsgz & ~pe & (~xigm & po | ysgz & ~no);
-					uint8_t isI = ~xigm & po & (xsgz & no | ~xslz & ne) | ~no & (~xslz & ne | xsgz & yilz);
-					uint8_t isXI2 = xigm & ~xslz & ~xsgz & ~no & po;
-					uint8_t isXSM1 = xigm & xslz & ne & ~po | xslm & no & pe;
-					uint8_t isXIM1 = no & (xigm & (~ne | ~xslz) | xilm);
-					uint8_t isXS = po & (xsgm & ~xsgz & ~pe | xslm);
-					uint8_t isO = xilm & yigz & ~pe | ~no & ~po | ~xslz & po;
+					uint8_t isXI2	= xigm & ~xsgz & ~no & pe;
+					uint8_t isZ		= ~xslz & ~xsgz & ~pe & (~xigm & po | ysgz & ~no);
+					uint8_t isNO	= ~xilm & ~xigm & no & ~po | ~xsgm & po & (~xslm & ~no | ~xilm);
+					uint8_t isXS	= po & (~xigm & xsgm & ~xsgz & ~pe | xslz & (~no | ne));
+					uint8_t isXIM1	= xilm & ~xsgz & ~ne & po | no & (~po | xigm);
+					uint8_t isI		= xsgz & yilz | ~xslz & ne;
 
-					if (BOOL(isZ)) part1Sup = 0;
-					else if (BOOL(isI)) part1Sup = Infinity;
-					else if (BOOL(isXI2)) part1Sup = xi2Next;
-					else if (BOOL(isXSM1)) part1Sup = xsm1Next;
-					else if (BOOL(isXIM1)) part1Sup = xim1Next;
+					if (BOOL(isXI2)) part1Sup = xi2Next;
+					else if (BOOL(isZ)) part1Sup = 0.0;
+					else if (BOOL(isNO)) part1Sup = -1.0;
 					else if (BOOL(isXS)) part1Sup = xSup;
-					else if (BOOL(isO)) part1Sup = 1;
-					else part1Sup = -1;
+					else if (BOOL(isXIM1)) part1Sup = xim1Next;
+					else if (BOOL(isI)) part1Sup = Infinity;
+					else part1Sup = 1.0;
 
 					// Add to buffer
 					newSups.SetConstant(writeIdx, part1Sup);

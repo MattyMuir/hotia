@@ -66,17 +66,9 @@ void ReductionTest()
 
 int main()
 {
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	//hotia::Interval x{ -9.21875, -9.140625 };
-	//hotia::Interval y{ 0.703125, 0.78125 };
-	hotia::Interval x{ -6.32917051045688, Infinity };
-	hotia::Interval y{ 0, 0.45187241345145435 };
+	hotia::Interval x{ -9.072801823370368, -6.502859409794281 };
+	hotia::Interval y{ -1.0320795832831275, 3.8101718406750296 };
 
-	//hotia::Interval t0 = x * cos(y) + y / cos(pow(x, 2) * y);
-	//hotia::Interval t1 = pow(tan(x * sin(y) - y * sin(x)), 2);
-	//std::cout << std::format("{}\n", t0);
-	//std::cout << std::format("{}\n", t1);
-
-	hotia::Interval res = pow(x, y);
-	std::cout << std::format("{}\n", res);
+	hotia::Interval z = pow(x, y);
+	std::cout << std::format("{}", z);
 }

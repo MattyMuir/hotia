@@ -19,8 +19,17 @@ if (WARNINGS)
     enable_clangtidy()
 endif()
 
+enable_testing()
+set(CTEST_OUTPUT_ON_FAILURE ON)
+
 # === Projects ===
 project("hotia")
 add_subdirectory("src")
 
 add_subdirectory("examples")
+
+# === Tests ===
+add_subdirectory("tests")
+
+add_test(NAME PowabSample COMMAND powtests 0)
+add_test(NAME PowabSubset COMMAND powtests 1)
