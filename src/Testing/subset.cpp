@@ -36,9 +36,16 @@ Interval Union(const Interval& a, const Interval& b)
 
 bool IsSubset(const Interval& parent, const Interval& child)
 {
+	if (parent.IsEmpty() && child.IsEmpty()) return true;
 	hotia::Interval combined = Union(parent, child);
 	combined.allCont = parent.allCont;
 	return EqualRepresentation(parent, combined);
+}
+
+Interval ToSingle(const Interval& x)
+{
+	if (x.IsEmpty()) return Interval::Empty();
+	return hotia::Interval{ x.Inf(), x.Sup(), x.Def(), x.Continuous() };
 }
 
 } // End namespace hotia

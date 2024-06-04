@@ -31,7 +31,7 @@ double RandomBetween(double inf, double sup, const std::vector<double>& special)
 
 	float c = chance(gen);
 	if (c < 0.1f) return (gen() & 1) ? inf : sup; // Return an endpoint 10% of the time
-	if (c < 0.2f && specialIdx.size()) return special[ChooseRandom(specialIdx)]; // Return special value another 10% of the time
+	if (c < 0.2f && !specialIdx.empty()) return special[ChooseRandom(specialIdx)]; // Return special value another 10% of the time
 	
 	return dist(gen);
 }
@@ -70,7 +70,7 @@ int SampleTest()
 	std::uniform_real_distribution<double> xDist{ -10, 10 };
 	std::uniform_real_distribution<double> yDist{ -10, 10 };
 	std::vector<double> specialX{ -1, 0, 1 };
-	std::vector<double> specialY{ 0 };
+	std::vector<double> specialY{ -1, 0, 1, 2 };
 	// ==================
 
 	for (size_t intIdx = 0; intIdx < NumIntervals; intIdx++)
@@ -119,7 +119,7 @@ int SubsetTest()
 	std::uniform_real_distribution<double> xDist{ -10, 10 };
 	std::uniform_real_distribution<double> yDist{ -10, 10 };
 	std::vector<double> specialX{ -1, 0, 1 };
-	std::vector<double> specialY{ 0 };
+	std::vector<double> specialY{ -1, 0, 1, 2 };
 	// ==================
 
 	for (size_t intIdx = 0; intIdx < NumIntervals; intIdx++)
@@ -130,28 +130,27 @@ int SubsetTest()
 		const hotia::Interval xi{ xInf, xSup };
 		const hotia::Interval yi{ yInf, ySup };
 		const hotia::Interval range = pow(xi, yi);
+		const hotia::Interval singleRange = hotia::ToSingle(range);
 
 		for (size_t sampleIdx = 0; sampleIdx < NumSamples; sampleIdx++)
 		{
 			// Pick random subset
 			double x0 = RandomBetween(xInf, xSup, specialX);
 			double x1 = RandomBetween(xInf, xSup, specialX);
-			double y0 = RandomBetween(yInf, ySup, specialX);
-			double y1 = RandomBetween(yInf, ySup, specialX);
+			double y0 = RandomBetween(yInf, ySup, specialY);
+			double y1 = RandomBetween(yInf, ySup, specialY);
 
 			double xsInf = std::min(x0, x1);
 			double xsSup = std::max(x0, x1);
 			double ysInf = std::min(y0, y1);
 			double ysSup = std::max(y0, y1);
 
-			if (xInf > -1 && xInf < 0 && xSup <= 0 && -2 < yInf && yInf < -1 && 1 < ySup && ySup < 2) continue;
-
 			hotia::Interval xs{ xsInf, xsSup };
 			hotia::Interval ys{ ysInf, ysSup };
 
 			hotia::Interval subrange = pow(xs, ys);
 
-			if (!hotia::IsSubset(range, subrange)) ERROR(std::format("{}\n{}\n{}\n{}", xi, yi, xs, ys));
+			if (!hotia::IsSubset(singleRange, subrange)) ERROR(std::format("{}\n{}\n{}\n{}", xi, yi, xs, ys));
 		}
 	}
 
@@ -160,6 +159,7 @@ int SubsetTest()
 
 int main(int argc, char** argv)
 {
+#if 1
 	// Check number of arguments is correct
 	if (argc != 2) ERROR("Invalid argument count");
 
@@ -170,6 +170,9 @@ int main(int argc, char** argv)
 	size_t testIdx;
 	auto convRes = std::from_chars(arg.data(), arg.data() + arg.size(), testIdx);
 	if (convRes.ec != std::errc()) ERROR("Argument could not be parsed");
+#else
+	size_t testIdx = 1;
+#endif
 
 	// Run test
 	switch (testIdx)

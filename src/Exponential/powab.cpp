@@ -100,6 +100,13 @@ public:
 		__m256d negPows = _mm256_sub_pd(_mm256_setzero_pd(), Abs(pows));
 		pows = _mm256_blendv_pd(pows, negPows, forceNegMask);
 
+		// Use 1 / x for pow(x, -1)
+		__m256d one = _mm256_set1_pd(1.0);
+		__m256d negOne = _mm256_set1_pd(-1.0);
+		__m256d expIsNegOne = _mm256_cmp_pd(yBufP, negOne, EQUAL);
+		__m256d xRecip = _mm256_div_pd(one, xBufP);
+		pows = _mm256_blendv_pd(pows, xRecip, expIsNegOne);
+
 		// Nudging
 		__m256d useMinMask = BoolsToMask(useMin);
 
@@ -108,9 +115,9 @@ public:
 		if (SIZED_ANY(useMinMask, writeIdx)) nudgedPrev = Prev(pows);
 		if (SIZED_ANY(NOT(useMinMask), writeIdx)) nudgedNext = Next(pows);
 
-		// Don't nudge x^1
 		pows = _mm256_blendv_pd(nudgedNext, nudgedPrev, useMinMask);
-		__m256d one = _mm256_set1_pd(1.0);
+
+		// Don't nudge x^1
 		__m256d expIsOne = _mm256_cmp_pd(yBufP, one, EQUAL);
 		pows = _mm256_blendv_pd(pows, xBufP, expIsOne);
 
