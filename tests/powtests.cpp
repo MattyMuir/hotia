@@ -3,13 +3,13 @@
 #include <charconv>
 #include <random>
 #include <limits>
+#include <span>
 
 #include <hotia.h>
 
 #define ERROR(msg) { std::cout << msg << '\n'; return 1; }
 
-template <typename T>
-T ChooseRandom(const std::vector<T>& arr)
+auto ChooseRandom(const auto& arr)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 	std::uniform_int_distribution<size_t> idx{ 0, arr.size() - 1 };
@@ -21,7 +21,13 @@ double RandomBetween(double inf, double sup, const std::vector<double>& special)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 	static std::uniform_real_distribution<float> chance{ 0.0f, 1.0f };
-	std::uniform_real_distribution<double> dist{ inf, sup };
+
+	// Sanitize distribution endpoints to be finite
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	double distInf = (inf == -Infinity) ? -1e300 : inf;
+	double distSup = (sup == Infinity) ? 1e300 : sup;
+
+	std::uniform_real_distribution<double> dist{ distInf, distSup };
 
 	// Filter special values
 	static std::vector<size_t> specialIdx;
@@ -39,7 +45,13 @@ double RandomBetween(double inf, double sup, const std::vector<double>& special)
 double RandomIntBetween(double inf, double sup)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
-	std::uniform_real_distribution<double> dist{ inf, sup };
+
+	// Sanitize distribution endpoints to be finite
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	double distInf = (inf == -Infinity) ? -1e300 : inf;
+	double distSup = (sup == Infinity) ? 1e300 : sup;
+
+	std::uniform_real_distribution<double> dist{ distInf, distSup };
 	return std::round(dist(gen));
 }
 
@@ -52,7 +64,15 @@ std::pair<double, double> RandomInterval(const std::vector<double>& special, std
 	double v1 = (chance(gen) < 0.2f) ? ChooseRandom(special) : dist(gen);
 	double v2 = (chance(gen) < 0.2f) ? ChooseRandom(special) : dist(gen);
 
-	return { std::min(v1, v2), std::max(v1, v2) };
+	double newInf = std::min(v1, v2);
+	double newSup = std::max(v1, v2);
+
+	// Randomly add infinities
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	if (chance(gen) < 0.1f) newInf = -Infinity;
+	if (chance(gen) < 0.1f) newSup = Infinity;
+
+	return { newInf, newSup };
 }
 
 double MyPow(double x, double y)
@@ -67,8 +87,8 @@ int SampleTest()
 	// === Parameters ===
 	static constexpr size_t NumIntervals = 100'000;
 	static constexpr size_t NumSamples = 100;
-	std::uniform_real_distribution<double> xDist{ -10, 10 };
-	std::uniform_real_distribution<double> yDist{ -10, 10 };
+	std::uniform_real_distribution<double> xDist{ -1e300, 1e300 };
+	std::uniform_real_distribution<double> yDist{ -1e300, 1e300 };
 	std::vector<double> specialX{ -1, 0, 1 };
 	std::vector<double> specialY{ -1, 0, 1, 2 };
 	// ==================
@@ -87,9 +107,10 @@ int SampleTest()
 
 		for (size_t sampleIdx = 0; sampleIdx < NumSamples; sampleIdx++)
 		{
-			// Choose random sample point
+			// Choose random x coordinate
 			double x0 = RandomBetween(xInf, xSup, specialX);
 			
+			// Choose random y coordinate
 			double y0;
 			if (x0 < 0)
 			{
@@ -144,6 +165,12 @@ int SubsetTest()
 			double xsSup = std::max(x0, x1);
 			double ysInf = std::min(y0, y1);
 			double ysSup = std::max(y0, y1);
+
+			static constexpr double Infinity = std::numeric_limits<double>::infinity();
+			if (xsInf == Infinity) xsInf = std::numeric_limits<double>::max();
+			if (xsSup == -Infinity) xsSup = std::numeric_limits<double>::lowest();
+			if (ysInf == Infinity) ysInf = std::numeric_limits<double>::max();
+			if (ysSup == -Infinity) ysSup = std::numeric_limits<double>::lowest();
 
 			hotia::Interval xs{ xsInf, xsSup };
 			hotia::Interval ys{ ysInf, ysSup };

@@ -68,20 +68,22 @@ int main()
 {
 	/* 
 	d: true c: true
-	[-5.393094696949459, -1.0508059312756735] d:T
+	[0, 5.4962880537259355] d:T
 	d: true c: true
-	[-9.895415175108068, 0] d:T
+	[-4.377832867283117, inf] d:T
 	d: true c: true
-	[-4.1653307344198, -1.0508059312756735] d:T
+	[0.5970226239343364, 3.798479166702914] d:T
 	d: true c: true
-	[-9.895415175108068, -1] d:T
+	[0, 3.928774070784734e+299] d:T
 	*/
 
-	hotia::Interval x{ -5.393094696949459, -1.0508059312756735 };
-	hotia::Interval y{ -9.895415175108068, 0 };
+#if 0
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	hotia::Interval x{ 0, 5.4962880537259355 };
+	hotia::Interval y{ -4.377832867283117, Infinity };
 
-	hotia::Interval subX{ -4.1653307344198, -1.0508059312756735 };
-	hotia::Interval subY{ -9.895415175108068, -1 };
+	hotia::Interval subX{ 0.5970226239343364, 3.798479166702914 };
+	hotia::Interval subY{ 0, 3.928774070784734e+299 };
 
 	hotia::Interval range = pow(x, y);
 	hotia::Interval subrange = pow(subX, subY);
@@ -89,4 +91,12 @@ int main()
 	std::cout << std::format("{}\n", range);
 	std::cout << std::format("{}\n", subrange);
 	std::cout << std::format("{}\n", hotia::IsSubset(range, subrange));
+#endif
+
+	hotia::Interval x{ -1e-20, -1e-20 };
+	hotia::Interval y{ 27, 27 };
+
+	hotia::Interval res = pow(x, y);
+
+	std::cout << std::format("{}\n", res);
 }

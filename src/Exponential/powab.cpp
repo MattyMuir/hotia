@@ -107,15 +107,20 @@ public:
 		__m256d xRecip = _mm256_div_pd(one, xBufP);
 		pows = _mm256_blendv_pd(pows, xRecip, expIsNegOne);
 
-		// Nudging
+		// Find PZ mask
 		__m256d useMinMask = BoolsToMask(useMin);
+		__m256d powIsZero = _mm256_cmp_pd(pows, _mm256_setzero_pd(), EQUAL);
+		__m256d pzMask = _mm256_xor_pd(useMinMask, forceNegMask);
+		pzMask = _mm256_and_pd(pzMask, powIsZero);
 
+		// Nudging
 		__m256d nudgedPrev = _mm256_setzero_pd();
 		__m256d nudgedNext = _mm256_setzero_pd();
 		if (SIZED_ANY(useMinMask, writeIdx)) nudgedPrev = Prev(pows);
 		if (SIZED_ANY(NOT(useMinMask), writeIdx)) nudgedNext = Next(pows);
 
 		pows = _mm256_blendv_pd(nudgedNext, nudgedPrev, useMinMask);
+		pows = _mm256_blendv_pd(pows, _mm256_setzero_pd(), pzMask);
 
 		// Don't nudge x^1
 		__m256d expIsOne = _mm256_cmp_pd(yBufP, one, EQUAL);
