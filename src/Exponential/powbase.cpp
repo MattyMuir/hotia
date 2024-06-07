@@ -280,11 +280,13 @@ Interval pow(const Interval& x, double y)
 	HANDLE_EMPTY(x);
 
 	// Determine properties
-	auto [defInfs, defSups] = IntervalAbove(x.infs, x.sups, 0.0);
-	auto newDef = PackToTrinaries(defInfs, defSups);
-	newDef = Trinary::AndArray(newDef, x.def);
+	PackPair newDefPacks;
+	if (y > 0) newDefPacks = IntervalAboveOrEq(x.infs, x.sups, 0.0);
+	else newDefPacks = IntervalAbove(x.infs, x.sups, 0.0);
 
-	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+	auto newDef = PackToTrinaries(newDefPacks.inf, newDefPacks.sup);
+	newDef = Trinary::AndArray(newDef, x.def);
+	bool newAllDef = x.allDef && SIZED_ALL(newDefPacks.inf, x.intNum);
 
 	// Compute powers
 	__m256d newInfs, newSups;
@@ -302,12 +304,12 @@ Interval pow(const Interval& x, double y)
 	{
 		static constexpr double Infinity = std::numeric_limits<double>::infinity();
 		__m256d x0Val = _mm256_set1_pd(Infinity);
-		newSups = _mm256_blendv_pd(x0Val, newSups, defInfs);
+		newSups = _mm256_blendv_pd(x0Val, newSups, newDefPacks.inf);
 	}
 	else
 	{
 		__m256d x0Val = _mm256_setzero_pd();
-		newInfs = _mm256_blendv_pd(x0Val, newInfs, defInfs);
+		newInfs = _mm256_blendv_pd(x0Val, newInfs, newDefPacks.inf);
 	}
 
 	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);

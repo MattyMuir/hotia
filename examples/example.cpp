@@ -93,8 +93,8 @@ int main()
 	std::cout << std::format("{}\n", hotia::IsSubset(range, subrange));
 #endif
 
-	hotia::Interval y{ { { 1.1, 1.5 }, { 2.3, 3.3 }, { 6.5, 7.5 }, { 8.0, 8.0 } } };
-	hotia::Interval res = pow(-1, y);
+	hotia::Interval x{ 0, 0 };
+	hotia::Interval res = pow(x, -0.3);
 
 	std::cout << std::format("{}", res);
 }
