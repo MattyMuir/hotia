@@ -30,7 +30,7 @@ public:
 	Trinary operator||(Trinary other) const;
 	Trinary operator&&(Trinary other) const;
 	static Trinary AndOr(Trinary a, Trinary b);
-	static std::array<Trinary, 4> AndArray(const std::array<Trinary, 4>& a, const std::array<Trinary, 4>& b);
+	static std::array<Trinary, 4> AndArray(std::array<Trinary, 4> a, std::array<Trinary, 4> b);
 
 	Trinary& operator|=(Trinary other);
 	Trinary& operator&=(Trinary other);

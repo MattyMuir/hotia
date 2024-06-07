@@ -249,6 +249,13 @@ void PowPreReduction(Interval& x, Interval& y)
 	}
 }
 
+static inline bool IsEven(double x)
+{
+	double halved = x * 0.5;
+	double truncated = std::trunc(halved);
+	return (truncated == halved);
+}
+
 Interval pow(const Interval& x, const Interval& y)
 {
 	HANDLE_EMPTY2(x, y);
@@ -403,8 +410,8 @@ Interval pow(const Interval& x, const Interval& y)
 				uint8_t yslz = (ySup < 0);
 				uint8_t ysgz = (ySup > 0);
 
-				uint8_t yInfIsEven = (std::fmod(yInfRound, 2) == 0);
-				uint8_t ySupIsEven = (std::fmod(ySupRound, 2) == 0);
+				uint8_t yInfIsEven = IsEven(yInfRound);
+				uint8_t ySupIsEven = IsEven(ySupRound);
 
 				uint8_t ne = (yInfRound <= -2) & (yInfIsEven | (ySupRound > yInfRound));
 				uint8_t no = (yInfRound <= -1) & (~yInfIsEven | (ySupRound > yInfRound));

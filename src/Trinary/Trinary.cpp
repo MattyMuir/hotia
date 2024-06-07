@@ -61,7 +61,7 @@ Trinary Trinary::AndOr(Trinary a, Trinary b)
 	return newState;
 }
 
-std::array<Trinary, 4> Trinary::AndArray(const std::array<Trinary, 4>& a, const std::array<Trinary, 4>& b)
+std::array<Trinary, 4> Trinary::AndArray(std::array<Trinary, 4> a, std::array<Trinary, 4> b)
 {
 	uint32_t aPunn = std::bit_cast<uint32_t>(a);
 	uint32_t bPunn = std::bit_cast<uint32_t>(b);

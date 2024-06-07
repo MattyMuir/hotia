@@ -11,13 +11,13 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 10'000;
+	static constexpr size_t Iter = 2'000;
 
 	// Prepare data
 	std::uniform_real_distribution<double> dist{ -10, 10 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::RandomClean(1, dist));
+		data.push_back(hotia::RandomClean(4, dist));
 
 	// Test
 	hotia::Interval c{ 0.0, 0.0 };
@@ -93,8 +93,5 @@ int main()
 	std::cout << std::format("{}\n", hotia::IsSubset(range, subrange));
 #endif
 
-	hotia::Interval x{ 0, 0 };
-	hotia::Interval res = pow(x, -0.3);
-
-	std::cout << std::format("{}", res);
+	SpeedTest();
 }
