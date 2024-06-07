@@ -108,22 +108,6 @@ double Interval::Sup() const
 	return HMax(supsCopy);
 }
 
-static inline uint8_t HAnd(uint32_t x)
-{
-	uint32_t shuf = x >> 16;
-	uint32_t anded = x & shuf;
-	shuf = anded >> 8;
-	return (uint8_t)(shuf & anded);
-}
-
-static inline uint8_t HOr(uint32_t x)
-{
-	uint32_t shuf = x >> 16;
-	uint32_t ored = x | shuf;
-	shuf = ored >> 8;
-	return (uint8_t)(shuf | ored);
-}
-
 Trinary Interval::Def() const
 {
 	if (intNum == 0) return F;
@@ -131,20 +115,14 @@ Trinary Interval::Def() const
 	// Cast def to 32 bit integer
 	uint32_t pack = std::bit_cast<uint32_t>(def);
 
-	// Insert AndOr invariant into inactive cells
-	uint32_t containerMask = (1ULL << (intNum * 8)) - 1;
-	uint32_t invariant = 0x01'01'01'01;
-	pack &= containerMask;
-	pack |= invariant & ~containerMask;
-
 	// Horizontally reduce with AndOr
-	uint8_t newInf = HAnd(pack);
-	uint8_t newSup = HOr(pack);
-	uint8_t newState = (newInf & INFMASK) | (newSup & SUPMASK);
+	uint32_t containerMask = (1ULL << (intNum * 8)) - 1;
+	Trinary ret = HAndOr(pack, containerMask);
 
-	if (!allDef) newState &= ~INFMASK;
+	// Clear inf if allDef is false
+	if (!allDef) ret.ClearInf();
 
-	return (TrinaryImpl)newState;
+	return ret;
 }
 
 void Interval::VerifyState() const

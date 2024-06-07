@@ -1,5 +1,7 @@
 #include "horizontal.h"
 
+#include <bit>
+
 #include "../Utility/extract.h"
 
 namespace hotia
@@ -54,6 +56,43 @@ double HSum(__m256d p, size_t num)
 
     // Horizontally sum
     return HSum(p);
+}
+
+uint8_t HAnd(uint32_t p)
+{
+	uint32_t shuf = p >> 16;
+	uint32_t anded = p & shuf;
+	shuf = anded >> 8;
+	return (uint8_t)(shuf & anded);
+}
+
+uint8_t HOr(uint32_t p)
+{
+	uint32_t shuf = p >> 16;
+	uint32_t ored = p | shuf;
+	shuf = ored >> 8;
+	return (uint8_t)(shuf | ored);
+}
+
+Trinary HAndOr(uint32_t p)
+{
+	uint8_t newInf = HAnd(p);
+	uint8_t newSup = HOr(p);
+	uint8_t newState = (newInf & INFMASK) | (newSup & SUPMASK);
+	return (TrinaryImpl)newState;
+}
+
+Trinary HAndOr(uint32_t p, uint32_t mask)
+{
+	static constexpr uint32_t invariant = 0x01'01'01'01;
+	p &= mask;
+	p |= invariant & ~mask;
+	return HAndOr(p);
+}
+
+Trinary HAndOr(std::array<Trinary, 4> p, uint32_t mask)
+{
+	return HAndOr(std::bit_cast<uint32_t>(p), mask);
 }
 
 } // End namespace hotia

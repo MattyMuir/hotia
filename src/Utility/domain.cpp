@@ -23,6 +23,14 @@ PackPair IntervalAbove(__m256d infs, __m256d sups, double x)
 	return { infGreater, supGreater };
 }
 
+PackPair IntervalAboveOrEq(__m256d infs, __m256d sups, double x)
+{
+	__m256d xPack = _mm256_set1_pd(x);
+	__m256d infGreater = _mm256_cmp_pd(infs, xPack, GREATER_EQUAL);
+	__m256d supGreater = _mm256_cmp_pd(sups, xPack, GREATER_EQUAL);
+	return { infGreater, supGreater };
+}
+
 __m256d IntervalContains(__m256d infs, __m256d sups, double x)
 {
 	__m256d xPack = _mm256_set1_pd(x);

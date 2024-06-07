@@ -26,7 +26,7 @@ Interval sqrt(const Interval& x)
 	HANDLE_EMPTY(x);
 
 	// Determine properties
-	auto [defInfs, defSups] = IntervalAbove(x.infs, x.sups, 0.0);
+	auto [defInfs, defSups] = IntervalAboveOrEq(x.infs, x.sups, 0.0);
 	auto newDef = PackToTrinaries(defInfs, defSups);
 	newDef = Trinary::AndArray(newDef, x.def);
 

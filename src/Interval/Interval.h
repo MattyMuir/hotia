@@ -108,6 +108,7 @@ protected:
 	// Pow exp
 	friend Interval pow(double x, const Interval& y);
 	friend Interval NegPowExp(double x, const Interval& y);
+	friend Interval NegOnePowExp(const Interval& y);
 	friend Interval ZeroPowExp(const Interval& y);
 	friend Interval PosPowExp(double x, const Interval& y);
 

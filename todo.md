@@ -6,6 +6,7 @@
 - Fix functions with discontinuous singularities
 - Special case for *0
 - Pass arguments with memory conditions by `std::array&`
+- Specialized implementation for pow-ab with single interval inputs.
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions

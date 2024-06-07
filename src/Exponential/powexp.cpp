@@ -38,6 +38,8 @@ double PosMod(double x, double b)
 
 Interval NegPowExp(double x, const Interval& y)
 {
+	if (x == -1.0) return NegOnePowExp(y);
+
 	HANDLE_EMPTY(y);
 
 	// Round the infs and sups
@@ -134,6 +136,77 @@ Interval NegPowExp(double x, const Interval& y)
 	}
 
 	return Reduce(newInfs, newSups, newDefExt.data(), newAllDef, newAllCont, writeIdx);
+}
+
+static inline __m256d IsEven(__m256d x)
+{
+	__m256d halved = _mm256_mul_pd(x, _mm256_set1_pd(0.5));
+	__m256d trunc = _mm256_round_pd(halved, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC);
+	__m256d doubled = _mm256_add_pd(trunc, trunc);
+	return _mm256_cmp_pd(x, doubled, EQUAL);
+}
+
+static inline uint32_t ToByteMask(__m256d mask, size_t num)
+{
+	uint32_t bitMask = _mm256_movemask_pd(mask);
+	uint32_t maskExt = _pdep_u32(bitMask, 0x01'01'01'01);
+	maskExt *= 0xff;
+	maskExt &= (1ULL << (num * 8)) - 1;
+	return maskExt;
+}
+
+Interval NegOnePowExp(const Interval& y)
+{
+	HANDLE_EMPTY(y);
+
+	// Compute rounded endpoints
+	__m256d infRound = _mm256_ceil_pd(y.infs);
+	__m256d supRound = _mm256_floor_pd(y.sups);
+
+	// Compute useful masks
+	__m256d hasInt = _mm256_cmp_pd(supRound, infRound, GREATER_EQUAL);
+	__m256d hasBoth = _mm256_cmp_pd(supRound, infRound, GREATER);
+	__m256d infIsEven = IsEven(infRound);
+
+	// Update properties
+	__m256d defInfs = _mm256_and_pd(_mm256_cmp_pd(y.infs, y.sups, EQUAL), _mm256_cmp_pd(y.infs, infRound, EQUAL));
+	auto newDef = PackToTrinaries(defInfs, hasInt);
+	newDef = Trinary::AndArray(newDef, y.def);
+	bool newAllDef = y.allDef && SIZED_ALL(defInfs, y.intNum);
+
+	// Determine if interval contains even / odd integers
+	__m256d hasOdd = _mm256_and_pd(_mm256_or_pd(hasBoth, NOT(infIsEven)), hasInt);
+	__m256d hasEven = _mm256_and_pd(_mm256_or_pd(hasBoth, infIsEven), hasInt);
+
+	// Horizontally combine def properties
+	Trinary negDef = HAndOr(newDef, ToByteMask(hasOdd, y.intNum));
+	Trinary posDef = HAndOr(newDef, ToByteMask(hasEven, y.intNum));
+
+	bool hasNeg = SIZED_ANY(hasOdd, y.intNum) && (negDef != F);
+	bool hasPos = SIZED_ANY(hasEven, y.intNum) && (posDef != F);
+
+	size_t newNum = hasNeg + hasPos;
+	bool newAllCont = y.allCont && (newNum <= 1);
+
+	// Pack into return
+	size_t writeIdx = 0;
+	double newInfs[4], newSups[4];
+	std::array<Trinary, 4> finalDef;
+	if (hasNeg)
+	{
+		newInfs[writeIdx] = -1;
+		newSups[writeIdx] = -1;
+		finalDef[writeIdx] = negDef;
+		writeIdx++;
+	}
+	if (hasPos)
+	{
+		newInfs[writeIdx] = 1;
+		newSups[writeIdx] = 1;
+		finalDef[writeIdx] = posDef;
+	}
+
+	return Interval{ _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), newNum, finalDef, newAllDef, newAllCont };
 }
 
 Interval ZeroPowExp(const Interval& y)
