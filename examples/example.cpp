@@ -26,7 +26,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			c = pow(data[i], data[i + 1]);
+			c = data[i] / data[i + 1];
 	}
 	STOP_LOG(t);
 
@@ -92,6 +92,4 @@ int main()
 	std::cout << std::format("{}\n", subrange);
 	std::cout << std::format("{}\n", hotia::IsSubset(range, subrange));
 #endif
-
-	SpeedTest();
 }
