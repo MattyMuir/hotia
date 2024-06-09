@@ -66,30 +66,19 @@ void ReductionTest()
 
 int main()
 {
-	/* 
-	d: true c: true
-	[0, 5.4962880537259355] d:T
-	d: true c: true
-	[-4.377832867283117, inf] d:T
-	d: true c: true
-	[0.5970226239343364, 3.798479166702914] d:T
-	d: true c: true
-	[0, 3.928774070784734e+299] d:T
-	*/
+	hotia::Interval x{ -1.1775, -1.079375 };
+	hotia::Interval y{ 2.6493750000000005, 2.7475000000000005 };
 
-#if 0
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	hotia::Interval x{ 0, 5.4962880537259355 };
-	hotia::Interval y{ -4.377832867283117, Infinity };
+	hotia::Interval t0 = tan(y / tan(x) - x / tan(y));
+	hotia::Interval t1 = floor(t0);
+	hotia::Interval t2 = x / t1;
+	hotia::Interval t3 = y - t2;
+	hotia::Interval t4 = cos(t3);
+	hotia::Interval t5 = y - x / t4;
 
-	hotia::Interval subX{ 0.5970226239343364, 3.798479166702914 };
-	hotia::Interval subY{ 0, 3.928774070784734e+299 };
+	std::cout << std::format("{}\n", t3);
 
-	hotia::Interval range = pow(x, y);
-	hotia::Interval subrange = pow(subX, subY);
+	hotia::Interval res = x / tan(t5) - 1;
 
-	std::cout << std::format("{}\n", range);
-	std::cout << std::format("{}\n", subrange);
-	std::cout << std::format("{}\n", hotia::IsSubset(range, subrange));
-#endif
+	std::cout << std::format("{}\n", res);
 }

@@ -85,7 +85,7 @@ void UnaryInterleave2Fixed(__m256d* infsA, __m256d* infsB, __m256d* supsA, __m25
 	if constexpr (Num > 2)
 	{
 		auto [ia, ib] = Functor{}(infs);
-		auto [sa, sb] = Functor{}(infs);
+		auto [sa, sb] = Functor{}(sups);
 
 		*infsA = ia;
 		*infsB = ib;
