@@ -116,6 +116,9 @@ protected:
 	friend void PowPreReduction(Interval& x, Interval& y);
 	friend Interval pow(const Interval& x, const Interval& y);
 
+	// Lambert W
+	friend Interval lambertw(const Interval& x);
+
 	// Special
 	friend Interval abs(const Interval& x);
 	friend Interval sign(const Interval& x);
