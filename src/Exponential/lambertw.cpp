@@ -8,7 +8,7 @@
 namespace hotia
 {
 
-Interval lambertw(const Interval& x)
+Interval lambertw(int64_t branch, const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
