@@ -117,7 +117,8 @@ protected:
 	friend Interval pow(const Interval& x, const Interval& y);
 
 	// Lambert W
-	friend Interval lambertw(int64_t branch, const Interval& x);
+	friend Interval LambertW0(const Interval& x);
+	friend Interval LambertWM1(const Interval& x);
 
 	// Special
 	friend Interval abs(const Interval& x);

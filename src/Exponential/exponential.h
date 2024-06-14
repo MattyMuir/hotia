@@ -8,3 +8,4 @@
 #include "powbase.h"
 #include "powexp.h"
 #include "powab.h"
+#include "lambertw.h"
