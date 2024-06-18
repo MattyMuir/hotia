@@ -94,18 +94,43 @@ static __m256d NearBranchW0(__m256d x)
       +0.0000866503580520812717,
       -0.0000581136075044138168
     };
+
+    //constexpr size_t MaxOrder = sizeof(q) / sizeof(q[0]) - 1;
+    constexpr size_t MaxOrder = 18;
     // =================
 
     // Compute p = sqrt(2 e x + 2)
     __m256d p = _mm256_mul_pd(_mm256_sqrt_pd(AddEm(x)), _mm256_set1_pd(s2e));
 
     // Evaluate polynomial using Horner's Method
-    __m256d value = _mm256_fmadd_pd(p, _mm256_set1_pd(q[20]), _mm256_set1_pd(q[19]));
+    __m256d value = _mm256_fmadd_pd(p, _mm256_set1_pd(q[MaxOrder]), _mm256_set1_pd(q[MaxOrder - 1]));
 
-    for (int64_t i = 18; i >= 0; i--)
+    for (int64_t i = MaxOrder - 2; i >= 0; i--)
         value = _mm256_fmadd_pd(p, value, _mm256_set1_pd(q[i]));
 
     return value;
+}
+
+static inline __m256d Epi64ToPd(__m256i x)
+{
+    __m256i perm = _mm256_setr_epi32(0, 2, 4, 6, 0, 0, 0, 0);
+    x = _mm256_permutevar8x32_epi32(x, perm);
+    return _mm256_cvtepi32_pd(_mm256_castsi256_si128(x));
+}
+
+static inline __m256d LogApprox(__m256d x)
+{
+    static constexpr double ln2 = 0.693147180559945309417232121458;
+
+    __m256i punn = _mm256_castpd_si256(x);
+    __m256d exp = Epi64ToPd(_mm256_sub_epi64(_mm256_srli_epi64(punn, 52), _mm256_set1_epi64x(1023)));
+
+    punn = _mm256_and_si256(punn, _mm256_set1_epi64x(0x3FFFFFFFFFFFFFFF));
+    punn = _mm256_or_si256(punn, _mm256_set1_epi64x(0x3FF0000000000000));
+    __m256d mantissa = _mm256_castsi256_pd(punn);
+
+    __m256d res = _mm256_sub_pd(_mm256_add_pd(exp, mantissa), _mm256_set1_pd(1.0));
+    return _mm256_mul_pd(res, _mm256_set1_pd(ln2));
 }
 
 static __m256d GeneralW0(__m256d x)
@@ -113,30 +138,28 @@ static __m256d GeneralW0(__m256d x)
     // === Constants ===
     static constexpr double c23 = 0.6666666666666666;
     static constexpr double E = 2.7182818284590452353602874;
-    // =================
-
+    static constexpr double em = 0.36787944117144232160;
+    static constexpr double rt2e = 2.3316439815971242034;
+    static constexpr double c = 0.29289321881345247560;
     __m256d one = _mm256_set1_pd(1.0);
     __m256d zero = _mm256_setzero_pd();
+    // =================
 
     // First approximation
-    __m256d rxp = _mm256_div_pd(one, _mm256_add_pd(x, one));
-    __m256d lx = Sleef_logd4_u35avx2(_mm256_add_pd(x, _mm256_mul_pd(rxp, _mm256_set1_pd(3.0))));
-    __m256d llx = Sleef_logd4_u35avx2(lx);
-    __m256d approx1 = _mm256_mul_pd(_mm256_mul_pd(_mm256_sub_pd(lx, llx), x), rxp);
+    __m256d lx = LogApprox(_mm256_add_pd(x, _mm256_set1_pd(E)));
+    __m256d approx1 = _mm256_sub_pd(lx, LogApprox(lx));
+    approx1 = _mm256_mul_pd(_mm256_div_pd(x, _mm256_add_pd(x, one)), approx1);
 
     // Second approximation
-    __m256d ex = _mm256_mul_pd(x, _mm256_set1_pd(E));
-    __m256d approx2 = _mm256_mul_pd(_mm256_sqrt_pd(_mm256_add_pd(ex, one)), _mm256_set1_pd(1.13));
-    approx2 = _mm256_sub_pd(approx2, one);
+    __m256d xpem = _mm256_add_pd(x, _mm256_set1_pd(em));
+    __m256d reta = _mm256_mul_pd(_mm256_sqrt_pd(xpem), _mm256_set1_pd(rt2e));
+    __m256d approx2 = _mm256_fmadd_pd(reta, _mm256_set1_pd(c), _mm256_set1_pd(3.0));
+    approx2 = _mm256_add_pd(_mm256_div_pd(reta, approx2), one);
+    approx2 = _mm256_sub_pd(_mm256_div_pd(reta, approx2), one);
 
-    // Interpolate
-    __m256d ler = _mm256_max_pd(_mm256_sub_pd(zero, ex), zero);
-    ler = _mm256_mul_pd(ler, ler);
-
-    approx1 = _mm256_mul_pd(approx1, _mm256_sub_pd(one, ler));
-    approx2 = _mm256_mul_pd(approx2, ler);
-
-    __m256d value = _mm256_add_pd(approx1, approx2);
+    // Blend approximations
+    __m256d useLarge = _mm256_cmp_pd(x, _mm256_set1_pd(-0.1049), GREATER);
+    __m256d value = _mm256_blendv_pd(approx2, approx1, useLarge);
 
     // Iteration
     for (size_t i = 0; i < 2; i++)
@@ -146,8 +169,9 @@ static __m256d GeneralW0(__m256d x)
         // If values are equal, division is one
         __m256d valsEq = _mm256_cmp_pd(x, value, EQUAL);
         xov = _mm256_blendv_pd(xov, one, valsEq);
-        
+
         __m256d zn = _mm256_sub_pd(Sleef_logd4_u35avx2(xov), value);
+
         __m256d temp = _mm256_add_pd(value, one);
         __m256d temp2 = _mm256_fmadd_pd(zn, _mm256_set1_pd(c23), temp);
 
@@ -166,15 +190,27 @@ struct LambertW0Simd
 {
     __m256d operator()(__m256d x)
     {
-        __m256d values, nbValues;
+        // === Constants ===
+        const __m256d infPack = _mm256_set1_pd(std::numeric_limits<double>::infinity());
 
-        __m256d isNearBranch = _mm256_cmp_pd(x, _mm256_set1_pd(-0.36), LESS);
+        // Get masks for values near branch
+        __m256d notInf = _mm256_cmp_pd(x, infPack, LESS);
+        __m256d isNearBranch = _mm256_cmp_pd(x, _mm256_set1_pd(-0.3556), LESS);
+        isNearBranch = _mm256_and_pd(isNearBranch, notInf);
+        __m256d isNotNearBranch = _mm256_andnot_pd(isNearBranch, notInf);
+
+        // Compute values
+        __m256d values, nbValues;
         if (SIZED_ANY(isNearBranch, 4))
             nbValues = NearBranchW0(x);
-        if (SIZED_ANY(NOT(isNearBranch), 4))
+        if (SIZED_ANY(isNotNearBranch, 4))
             values = GeneralW0(x);
 
-        return _mm256_blendv_pd(values, nbValues, isNearBranch);
+        // Blend
+        __m256d results = _mm256_blendv_pd(values, nbValues, isNearBranch);
+        results = _mm256_blendv_pd(infPack, results, notInf);
+
+        return results;
     }
 };
 
@@ -194,8 +230,8 @@ Interval LambertW0(const Interval& x)
     UnaryInterleave<LambertW0Simd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 
     // Nudging - TODO
-    newInfs = MulPrevPZ(8e-16, newInfs);
-    newSups = MulNextPZ(8e-16, newSups);
+    newInfs = MulPrevPZ(9.436895709313833e-16, newInfs);
+    newSups = MulNextPZ(9.436895709313833e-16, newSups);
 
     // Blend in minus one
     __m256d mOne = _mm256_set1_pd(-1);
