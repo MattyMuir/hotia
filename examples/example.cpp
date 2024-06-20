@@ -11,10 +11,10 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 2'000;
+	static constexpr size_t Iter = 8'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ -10, 10 };
+	std::uniform_real_distribution<double> dist{ -0.3678794411, 10 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
 		data.push_back(hotia::RandomClean(4, dist));
@@ -26,7 +26,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum - 1; i++)
-			c = data[i] / data[i + 1];
+			c = hotia::lambertw(0, data[i]);
 	}
 	STOP_LOG(t);
 
@@ -66,10 +66,5 @@ void ReductionTest()
 
 int main()
 {
-	static double em = -exp(-1);
-	hotia::Interval x{ em + exp(-10), em + exp(-5) };
-
-	hotia::Interval res = hotia::lambertw(0, x);
-
-	std::cout << std::format("{}", res);
+	SpeedTest();
 }

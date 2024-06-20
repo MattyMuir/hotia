@@ -7,6 +7,7 @@
 #include "../Utility/domain.h"
 #include "../Utility/constants.h"
 #include "../Utility/nudge.h"
+#include "../Utility/PackPair.h"
 #include "../Interleave/interleave.h"
 #include "../Reduction/reduce4.h"
 #include "../Sleef/hotiasleef.h"
@@ -185,9 +186,32 @@ static __m256d GeneralW0(__m256d x)
     return value;
 }
 
+static inline __m256d GetErrors(__m256d x)
+{
+    // Constants
+    static constexpr double GeneralError    = 9.436895709313833e-16;
+    static constexpr double LargeError = 5.551115123125784e-16;  // x > 150
+    static constexpr double NearZeroError   = 3.3306690738754696e-16; // -0.15 < x < 150
+    static constexpr double NearBranchError = 1.1102230246251568e-16; // x < -0.36
+
+    // Booleans
+    __m256d isLarge = _mm256_cmp_pd(x, _mm256_set1_pd(150), GREATER);
+    __m256d isNearZero = _mm256_cmp_pd(x, _mm256_set1_pd(-0.15), GREATER);
+    isNearZero = _mm256_andnot_pd(isLarge, isNearZero);
+    __m256d nearBranch = _mm256_cmp_pd(x, _mm256_set1_pd(-0.36), LESS);
+
+    // Blend
+    __m256d error = _mm256_set1_pd(GeneralError);
+    error = _mm256_blendv_pd(error, _mm256_set1_pd(LargeError), isLarge);
+    error = _mm256_blendv_pd(error, _mm256_set1_pd(NearZeroError), isNearZero);
+    error = _mm256_blendv_pd(error, _mm256_set1_pd(NearBranchError), nearBranch);
+
+    return error;
+}
+
 struct LambertW0Simd
 {
-    __m256d operator()(__m256d x)
+    PackPair operator()(__m256d x)
     {
         // === Constants ===
         const __m256d infPack = _mm256_set1_pd(std::numeric_limits<double>::infinity());
@@ -210,7 +234,7 @@ struct LambertW0Simd
         __m256d results = _mm256_blendv_pd(values, nbValues, isNearBranch);
         results = _mm256_blendv_pd(infPack, results, notInf);
 
-        return results;
+        return { results, GetErrors(x) };
     }
 };
 
@@ -227,11 +251,12 @@ Interval LambertW0(const Interval& x)
 
     // Compute lambert w values
     __m256d newInfs, newSups;
-    UnaryInterleave<LambertW0Simd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
+    __m256d infsError, supsError;
+    UnaryInterleave2<LambertW0Simd>(&newInfs, &infsError, &newSups, &supsError, x.infs, x.sups, x.intNum);
 
-    // Nudging - TODO
-    newInfs = MulPrevPZ(9.436895709313833e-16, newInfs);
-    newSups = MulNextPZ(9.436895709313833e-16, newSups);
+    // Nudging
+    newInfs = MulPrevPZ(infsError, newInfs);
+    newSups = MulNextPZ(supsError, newSups);
 
     // Blend in minus one
     __m256d mOne = _mm256_set1_pd(-1);
