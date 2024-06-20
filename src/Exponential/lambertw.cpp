@@ -142,7 +142,6 @@ static __m256d GeneralW0(__m256d x)
     static constexpr double rt2e = 2.3316439815971242034;
     static constexpr double c = 0.29289321881345247560;
     __m256d one = _mm256_set1_pd(1.0);
-    __m256d zero = _mm256_setzero_pd();
     // =================
 
     // First approximation
@@ -200,7 +199,8 @@ struct LambertW0Simd
         __m256d isNotNearBranch = _mm256_andnot_pd(isNearBranch, notInf);
 
         // Compute values
-        __m256d values, nbValues;
+        __m256d values = _mm256_setzero_pd();
+        __m256d nbValues = _mm256_setzero_pd();
         if (SIZED_ANY(isNearBranch, 4))
             nbValues = NearBranchW0(x);
         if (SIZED_ANY(isNotNearBranch, 4))
@@ -243,16 +243,15 @@ Interval LambertW0(const Interval& x)
 Interval LambertWM1(const Interval& x)
 {
     HANDLE_EMPTY(x);
+    return Interval::Empty();
 }
 
 Interval lambertw(int64_t branch, const Interval& x)
 {
-    if (branch == 0)
-        return LambertW0(x);
-    else if (branch == -1)
-        return LambertWM1(x);
-    else
-        return Interval::Empty();
+    if (branch == 0) return LambertW0(x);
+    if (branch == -1) return LambertWM1(x);
+
+    return Interval::Empty();
 }
 
 } // End namespace hotia
