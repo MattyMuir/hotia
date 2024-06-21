@@ -66,5 +66,8 @@ void ReductionTest()
 
 int main()
 {
-	SpeedTest();
+	hotia::Interval x{ -1, 0 };
+	hotia::Interval res = hotia::lambertw(-1, x);
+
+	std::cout << std::format("{}", res);
 }

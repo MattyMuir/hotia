@@ -25,7 +25,7 @@ Interval asin(const Interval& x)
 	HANDLE_EMPTY(x);
 
 	// Determine properties
-	auto [defInfs, defSups] = IntervalOverlaps(x.infs, x.sups, -1.0, 1.0);
+	auto [defInfs, defSups] = IntervalOverlapsEq(x.infs, x.sups, -1.0, 1.0);
 	auto newDef = PackToTrinaries(defInfs, defSups);
 	newDef = Trinary::AndArray(newDef, x.def);
 

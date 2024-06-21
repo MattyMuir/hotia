@@ -68,10 +68,10 @@ static inline __m256d AddEm(__m256d x)
     return _mm256_castsi256_pd(result);
 }
 
-static __m256d NearBranchW0(__m256d x)
+template <size_t MaxOrder>
+static __m256d NearBranchSeries(__m256d p)
 {
     // === Constants ===
-    static constexpr double s2e = 2.331643981597124;
     static constexpr double q[] = {
       -1,
       +1,
@@ -93,15 +93,13 @@ static __m256d NearBranchW0(__m256d x)
       +0.000194387276054539318,
       -0.000129574266852748819,
       +0.0000866503580520812717,
-      -0.0000581136075044138168
+      -0.0000581136075044138168,
+      +0.00003907668486743905163539558,
+      -0.00002633806474723109873858408,
+      +0.00001779034580507958540073628,
+      -0.00001204035273955997694227412
     };
-
-    //constexpr size_t MaxOrder = sizeof(q) / sizeof(q[0]) - 1;
-    constexpr size_t MaxOrder = 18;
     // =================
-
-    // Compute p = sqrt(2 e x + 2)
-    __m256d p = _mm256_mul_pd(_mm256_sqrt_pd(AddEm(x)), _mm256_set1_pd(s2e));
 
     // Evaluate polynomial using Horner's Method
     __m256d value = _mm256_fmadd_pd(p, _mm256_set1_pd(q[MaxOrder]), _mm256_set1_pd(q[MaxOrder - 1]));
@@ -110,6 +108,15 @@ static __m256d NearBranchW0(__m256d x)
         value = _mm256_fmadd_pd(p, value, _mm256_set1_pd(q[i]));
 
     return value;
+}
+
+static __m256d NearBranchW0(__m256d x)
+{
+    // Compute p = sqrt(2 e x + 2)
+    static constexpr double s2e = 2.331643981597124;
+    __m256d p = _mm256_mul_pd(_mm256_sqrt_pd(AddEm(x)), _mm256_set1_pd(s2e));
+
+    return NearBranchSeries<18>(p);
 }
 
 static inline __m256d Epi64ToPd(__m256i x)
@@ -134,34 +141,12 @@ static inline __m256d LogApprox(__m256d x)
     return _mm256_mul_pd(res, _mm256_set1_pd(ln2));
 }
 
-static __m256d GeneralW0(__m256d x)
+__m256d FritschIterations(__m256d x, __m256d value)
 {
-    // === Constants ===
+    // Constants
     static constexpr double c23 = 0.6666666666666666;
-    static constexpr double E = 2.7182818284590452353602874;
-    static constexpr double em = 0.36787944117144232160;
-    static constexpr double rt2e = 2.3316439815971242034;
-    static constexpr double c = 0.29289321881345247560;
     __m256d one = _mm256_set1_pd(1.0);
-    // =================
 
-    // First approximation
-    __m256d lx = LogApprox(_mm256_add_pd(x, _mm256_set1_pd(E)));
-    __m256d approx1 = _mm256_sub_pd(lx, LogApprox(lx));
-    approx1 = _mm256_mul_pd(_mm256_div_pd(x, _mm256_add_pd(x, one)), approx1);
-
-    // Second approximation
-    __m256d xpem = _mm256_add_pd(x, _mm256_set1_pd(em));
-    __m256d reta = _mm256_mul_pd(_mm256_sqrt_pd(xpem), _mm256_set1_pd(rt2e));
-    __m256d approx2 = _mm256_fmadd_pd(reta, _mm256_set1_pd(c), _mm256_set1_pd(3.0));
-    approx2 = _mm256_add_pd(_mm256_div_pd(reta, approx2), one);
-    approx2 = _mm256_sub_pd(_mm256_div_pd(reta, approx2), one);
-
-    // Blend approximations
-    __m256d useLarge = _mm256_cmp_pd(x, _mm256_set1_pd(-0.1049), GREATER);
-    __m256d value = _mm256_blendv_pd(approx2, approx1, useLarge);
-
-    // Iteration
     for (size_t i = 0; i < 2; i++)
     {
         __m256d xov = _mm256_div_pd(x, value);
@@ -186,7 +171,38 @@ static __m256d GeneralW0(__m256d x)
     return value;
 }
 
-static inline __m256d GetErrors(__m256d x)
+static __m256d GeneralW0(__m256d x)
+{
+    // === Constants ===
+    static constexpr double E = 2.7182818284590452353602874;
+    static constexpr double em = 0.36787944117144232160;
+    static constexpr double rt2e = 2.3316439815971242034;
+    static constexpr double c = 0.29289321881345247560;
+    __m256d one = _mm256_set1_pd(1.0);
+    __m256d zero = _mm256_setzero_pd();
+    // =================
+
+    // First approximation
+    __m256d lx = LogApprox(_mm256_add_pd(x, _mm256_set1_pd(E)));
+    __m256d approx1 = _mm256_sub_pd(lx, LogApprox(lx));
+    approx1 = _mm256_mul_pd(_mm256_div_pd(x, _mm256_add_pd(x, one)), approx1);
+
+    // Second approximation
+    __m256d xpem = _mm256_add_pd(x, _mm256_set1_pd(em));
+    __m256d reta = _mm256_mul_pd(_mm256_sqrt_pd(xpem), _mm256_set1_pd(rt2e));
+    __m256d approx2 = _mm256_fmadd_pd(reta, _mm256_set1_pd(c), _mm256_set1_pd(3.0));
+    approx2 = _mm256_add_pd(_mm256_div_pd(reta, approx2), one);
+    approx2 = _mm256_sub_pd(_mm256_div_pd(reta, approx2), one);
+
+    // Blend approximations
+    __m256d useLarge = _mm256_cmp_pd(x, _mm256_set1_pd(-0.1049), GREATER);
+    __m256d value = _mm256_blendv_pd(approx2, approx1, useLarge);
+
+    // Iteration
+    return FritschIterations(x, value);
+}
+
+static inline __m256d GetErrorsW0(__m256d x)
 {
     // Constants
     static constexpr double GeneralError    = 9.436895709313833e-16;
@@ -234,7 +250,7 @@ struct LambertW0Simd
         __m256d results = _mm256_blendv_pd(values, nbValues, isNearBranch);
         results = _mm256_blendv_pd(infPack, results, notInf);
 
-        return { results, GetErrors(x) };
+        return { results, GetErrorsW0(x) };
     }
 };
 
@@ -265,10 +281,131 @@ Interval LambertW0(const Interval& x)
     return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 
+static __m256d NearBranchWM1(__m256d x)
+{
+    static constexpr double s2e = 2.331643981597124;
+
+    // Compute p = -sqrt(2 e x + 2)
+    __m256d p = _mm256_mul_pd(_mm256_sqrt_pd(AddEm(x)), _mm256_set1_pd(-s2e));
+
+    return NearBranchSeries<22>(p);
+}
+
+static __m256d BetterLogApprox(__m256d x)
+{
+    // === Constants ===
+    __m256d ln2 = _mm256_set1_pd(0.693147180559945309417232121458);
+    __m256d c = _mm256_set1_pd(-0.238626940484713889774143051645);
+    __m256d one = _mm256_set1_pd(1.0);
+    __m256d two = _mm256_set1_pd(2.0);
+    // =================
+
+    // Extract exponent
+    __m256i punn = _mm256_castpd_si256(x);
+    __m256d exp = Epi64ToPd(_mm256_sub_epi64(_mm256_srli_epi64(punn, 52), _mm256_set1_epi64x(1023)));
+
+    // Extract mantissa
+    punn = _mm256_and_si256(punn, _mm256_set1_epi64x(0x3FFFFFFFFFFFFFFF));
+    punn = _mm256_or_si256(punn, _mm256_set1_epi64x(0x3FF0000000000000));
+    __m256d mantissa = _mm256_castsi256_pd(punn);
+
+    // Compute approximation
+    __m256d res = _mm256_sub_pd(_mm256_add_pd(exp, mantissa), _mm256_set1_pd(1.0));
+    res = _mm256_mul_pd(res, ln2);
+
+    __m256d mSubOne = _mm256_sub_pd(mantissa, one);
+    __m256d temp = _mm256_mul_pd(mSubOne, _mm256_sub_pd(mantissa, two));
+    res = _mm256_fmadd_pd(temp, c, res);
+    return res;
+}
+
+__m256d GeneralWM1(__m256d x)
+{
+    // Constants
+    __m256d one = _mm256_set1_pd(1.0);
+    __m256d negOne = _mm256_set1_pd(-1.0);
+    __m256d c = _mm256_set1_pd(0.3297);
+    __m256d tonc = _mm256_set1_pd(-6.0661207158022445);
+
+    // Approximation
+    __m256d t = BetterLogApprox(_mm256_sub_pd(_mm256_setzero_pd(), x));
+    t = _mm256_sub_pd(negOne, t);
+
+    __m256d approx = _mm256_sqrt_pd(_mm256_mul_pd(t, _mm256_set1_pd(0.5)));
+    approx = _mm256_fmadd_pd(approx, c, one);
+    approx = _mm256_div_pd(one, approx);
+    approx = _mm256_sub_pd(one, approx);
+    approx = _mm256_fmsub_pd(approx, tonc, t);
+    approx = _mm256_sub_pd(approx, one);
+
+    return FritschIterations(x, approx);
+}
+
+static inline __m256d GetErrorsWM1(__m256d x)
+{
+    // Constants
+    static constexpr double GeneralError = 7.771561172376096e-16;
+    static constexpr double NearBranchError = 1.1102230246251568e-16; // x < -0.356
+
+    // Booleans
+    __m256d nearBranch = _mm256_cmp_pd(x, _mm256_set1_pd(-0.356), LESS);
+
+    // Blend
+    __m256d error = _mm256_set1_pd(GeneralError);
+    error = _mm256_blendv_pd(error, _mm256_set1_pd(NearBranchError), nearBranch);
+
+    return error;
+}
+
+struct LambertWM1Simd
+{
+    PackPair operator()(__m256d x)
+    {
+        __m256d isNearBranch = _mm256_cmp_pd(x, _mm256_set1_pd(-0.345), LESS);
+
+        // Compute values
+        __m256d values, nbValues;
+        if (SIZED_ANY(isNearBranch, 4))
+            nbValues = NearBranchWM1(x);
+        if (SIZED_ANY(NOT(isNearBranch), 4))
+            values = GeneralWM1(x);
+
+        // Blend
+        __m256d results = _mm256_blendv_pd(values, nbValues, isNearBranch);
+
+        return { results, GetErrorsWM1(x) };
+    }
+};
+
 Interval LambertWM1(const Interval& x)
 {
     HANDLE_EMPTY(x);
-    return Interval::Empty();
+
+    // Determine properties
+    auto [defInfs, defSups] = IntervalOverlaps(x.infs, x.sups, EM_DOWN, 0);
+    auto newDef = PackToTrinaries(defInfs, defSups);
+    newDef = Trinary::AndArray(newDef, x.def);
+
+    bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
+
+    // Compute lambert w values
+    __m256d infVals, supVals;
+    __m256d infsError, supsError;
+    UnaryInterleave2<LambertWM1Simd>(&infVals, &infsError, &supVals, &supsError, x.infs, x.sups, x.intNum);
+
+    // Nudging
+    __m256d newInfs = MulPrevPZ(supsError, supVals);
+    __m256d newSups = MulNextPZ(infsError, infVals);
+
+    // Blend in -inf and -1
+    __m256d negInf = _mm256_set1_pd(-std::numeric_limits<double>::infinity());
+    __m256d negOne = _mm256_set1_pd(-1);
+    __m256d infOverBranch = _mm256_cmp_pd(x.infs, _mm256_set1_pd(EM_DOWN), GREATER);
+    __m256d supSubZero = _mm256_cmp_pd(x.sups, _mm256_setzero_pd(), LESS);
+    newInfs = _mm256_blendv_pd(negInf, newInfs, supSubZero);
+    newSups = _mm256_blendv_pd(negOne, newSups, infOverBranch);
+
+    return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 
 Interval lambertw(int64_t branch, const Interval& x)
