@@ -1,3 +1,4 @@
+#pragma once
 #include "../Interval/Interval.h"
 
 namespace hotia

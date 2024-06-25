@@ -179,7 +179,6 @@ static __m256d GeneralW0(__m256d x)
     static constexpr double rt2e = 2.3316439815971242034;
     static constexpr double c = 0.29289321881345247560;
     __m256d one = _mm256_set1_pd(1.0);
-    __m256d zero = _mm256_setzero_pd();
     // =================
 
     // First approximation
@@ -364,7 +363,8 @@ struct LambertWM1Simd
         __m256d isNearBranch = _mm256_cmp_pd(x, _mm256_set1_pd(-0.345), LESS);
 
         // Compute values
-        __m256d values, nbValues;
+        __m256d values = _mm256_setzero_pd();
+        __m256d nbValues = _mm256_setzero_pd();
         if (SIZED_ANY(isNearBranch, 4))
             nbValues = NearBranchWM1(x);
         if (SIZED_ANY(NOT(isNearBranch), 4))
