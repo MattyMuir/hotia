@@ -67,7 +67,7 @@ void ReductionTest()
 int main()
 {
 	hotia::Interval x{ -1, 0 };
-	hotia::Interval res = hotia::lambertw(-1, x);
+	Trinary t = (x < 0);
 
-	std::cout << std::format("{}", res);
+	std::cout << std::format("{}", t);
 }

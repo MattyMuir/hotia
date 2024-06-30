@@ -8,7 +8,7 @@ readability-*,
 -readability-isolate-declaration,
 -readability-braces-around-statements,
 -readability-implicit-bool-conversion,
--readability-uppercase-literal-suffix
+-readability-uppercase-literal-suffix,
 -readability-redundant-access-specifiers
 '
 

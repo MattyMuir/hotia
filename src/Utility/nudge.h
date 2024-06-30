@@ -1,6 +1,9 @@
 #pragma once
 #include <bit>
+#include <limits>
+
 #include <immintrin.h>
+
 #include "macros.h"
 
 namespace hotia
