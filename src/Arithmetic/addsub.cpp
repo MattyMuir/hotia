@@ -53,7 +53,7 @@ Interval operator+(const Interval& a, const Interval& b)
 			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), newDef.data(), allDef, allCont, a.intNum * b.intNum);
+	return Reduce(infs.data(), sups.data(), newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
 Interval operator-(const Interval& a, const Interval& b)
@@ -83,7 +83,7 @@ Interval operator-(const Interval& a, const Interval& b)
 			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), newDef.data(), allDef, allCont, a.intNum * b.intNum);
+	return Reduce(infs.data(), sups.data(), newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
 Interval operator+(const Interval& a, double d)

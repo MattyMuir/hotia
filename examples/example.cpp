@@ -55,7 +55,7 @@ void ReductionTest()
 		hotia::Interval naive = hotia::NaiveReduce(setVec, set.allDef, set.allCont);
 
 		// === Fast Reduce ===
-		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def.data(), set.allDef, set.allCont, set.intNum);
+		hotia::Interval fast = hotia::Reduce(set.infs, set.sups, set.def, set.allDef, set.allCont, set.intNum);
 
 		if (!hotia::EqualRepresentation(naive, fast))
 		{

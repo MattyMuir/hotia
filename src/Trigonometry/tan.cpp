@@ -60,8 +60,8 @@ Interval tan(const Interval& x)
 	newSups[0] = _mm256_blendv_pd(supTan, infinityPack, _mm256_or_pd(spanning, splitting));
 
 	// Copy over first four properties
-	Trinary def[16];
-	memcpy(def, x.def.data(), 4);
+	std::array<Trinary, 16> def;
+	memcpy(def.data(), x.def.data(), 4);
 
 	// Finish second-half of splitting intervals
 	size_t writeIdx = x.intNum;

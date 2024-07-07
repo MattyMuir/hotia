@@ -77,7 +77,7 @@ Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 	}
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), newDef.data(), allDef, allCont, a.intNum * b.intNum);
+	return Reduce(infs.data(), sups.data(), newDef, allDef, allCont, a.intNum * b.intNum);
 }
 Interval operator*(const Interval& a, const Interval& b)
 {

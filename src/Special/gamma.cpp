@@ -282,7 +282,7 @@ Interval gamma(const Interval& x)
 	_mm256_storeu_pd(newSupsMem, firstNewSups);
 
 	// Copy properties
-	std::array<Trinary, 8> newDef;
+	std::array<Trinary, 16> newDef;
 	memcpy(newDef.data(), intervalDef.data(), 4);
 
 	// Add remaining splitting intervals
@@ -307,7 +307,7 @@ Interval gamma(const Interval& x)
 		newInfs[i] = _mm256_loadu_pd(newInfsMem + i * 4);
 		newSups[i] = _mm256_loadu_pd(newSupsMem + i * 4);
 	}
-	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, writeIdx);
+	return Reduce(newInfs, newSups, newDef, newAllDef, newAllCont, writeIdx);
 }
 
 } // End namespace hotia

@@ -228,7 +228,7 @@ Interval log(const Interval& b, const Interval& x)
 		newDef[writeIdx + 1] = splitDef;
 	}
 
-	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, newNum);
+	return Reduce(newInfs, newSups, newDef, newAllDef, newAllCont, newNum);
 }
 
 Interval log(double b, const Interval& x)

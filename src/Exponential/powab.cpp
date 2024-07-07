@@ -737,7 +737,7 @@ Interval pow(const Interval& x, const Interval& y)
 		supsPacks[i] = _mm256_loadu_pd(newSupsMem.data() + i * 4);
 	}
 
-	return Reduce(infsPacks, supsPacks, newDef.data(), newAllDef, newAllCont, writeIdx);
+	return Reduce(infsPacks, supsPacks, newDef, newAllDef, newAllCont, writeIdx);
 }
 
 } // End namespace hotia

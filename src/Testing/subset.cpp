@@ -11,7 +11,7 @@ Interval Union(const Interval& a, const Interval& b)
 	bool newAllCont = a.allCont && b.allCont;
 
 	double newInfsMem[8], newSupsMem[8];
-	std::array<Trinary, 8> newDef;
+	std::array<Trinary, 16> newDef;
 
 	// Copy endpoints from 'a'
 	_mm256_storeu_pd(newInfsMem, a.infs);
@@ -31,7 +31,7 @@ Interval Union(const Interval& a, const Interval& b)
 		newSups[i] = _mm256_loadu_pd(newSupsMem + i * 4);
 	}
 
-	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, a.intNum + b.intNum);
+	return Reduce(newInfs, newSups, newDef, newAllDef, newAllCont, a.intNum + b.intNum);
 }
 
 bool IsSubset(const Interval& parent, const Interval& child)

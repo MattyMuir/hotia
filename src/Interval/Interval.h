@@ -55,7 +55,7 @@ protected:
 
 	// === Friends ===
 	// General internal
-	friend Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, bool allDef, bool allCont, size_t num);
+	friend Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def, bool allDef, bool allCont, size_t num);
 	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont);
 
 	// Arithmetic

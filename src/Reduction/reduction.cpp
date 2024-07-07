@@ -3,6 +3,7 @@
 #include <bit>
 #include <iostream>
 #include <cassert>
+#include <array>
 
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
@@ -74,7 +75,7 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 }
 
 static inline std::array<Trinary, 4> CalculateProperties(const __m256d* sups,
-	const double* newSups, const Trinary* def, size_t num)
+	const double* newSups, const std::array<Trinary, 16>& def, size_t num)
 {
 	uint32_t newDefInfs		= 0x01'01'01'01;
 	uint32_t newDefSups		= 0x00'00'00'00;
@@ -104,9 +105,9 @@ static inline std::array<Trinary, 4> CalculateProperties(const __m256d* sups,
 	return newDefArr;
 }
 
-uint32_t UndefinedNum(const Trinary* def, size_t num)
+uint32_t UndefinedNum(const std::array<Trinary, 16>& def, size_t num)
 {
-	__m128i defPack = _mm_loadu_si128((const __m128i*)def);
+	__m128i defPack = _mm_loadu_si128((const __m128i*)def.data());
 	__m128i zero = _mm_setzero_si128();
 	__m128i hasZero = _mm_cmpeq_epi8(defPack, zero);
 	uint32_t hasZeroMask = _mm_movemask_epi8(hasZero);
@@ -114,9 +115,9 @@ uint32_t UndefinedNum(const Trinary* def, size_t num)
 	return std::popcount(hasZeroMask & containerMask);
 }
 
-void InsertInfinity(__m256d* arr, const uint8_t* def, size_t num)
+void InsertInfinity(__m256d* arr, const std::array<Trinary, 16>& def, size_t num)
 {
-	__m128i defPack = _mm_loadu_si128((__m128i*)def);
+	__m128i defPack = _mm_loadu_si128((__m128i*)def.data());
 	__m128i defZero = _mm_cmpeq_epi8(defPack, _mm_setzero_si128());
 	__m256i isZeroExt = _mm256_cvtepi8_epi64(defZero);
 
@@ -146,7 +147,7 @@ void InsertInfinity(__m256d* arr, const uint8_t* def, size_t num)
 	arr[3] = _mm256_blendv_pd(arr[3], infinityPack, _mm256_castsi256_pd(isZeroExt));
 }
 
-Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, bool allDef, bool allCont, size_t num)
+Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def, bool allDef, bool allCont, size_t num)
 {
 #ifdef HOTIA_DEBUG
 	assert(num > 0);
@@ -155,7 +156,7 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, bool allDef, b
 	// === Small Intervals ===
 	if (num <= 4)
 	{
-		return Reduce4(infs[0], sups[0], def, allDef, allCont, num);
+		return Reduce4(infs[0], sups[0], def.data(), allDef, allCont, num);
 	}
 
 	// === Undefined Handling ===
@@ -164,8 +165,8 @@ Interval Reduce(__m256d* infs, __m256d* sups, const Trinary* def, bool allDef, b
 	if (undefinedNum)
 	{
 		allDef = false;
-		InsertInfinity(infs, (const uint8_t*)def, num);
-		InsertInfinity(sups, (const uint8_t*)def, num);
+		InsertInfinity(infs, def, num);
+		InsertInfinity(sups, def, num);
 	}
 
 	// == Sorting ==

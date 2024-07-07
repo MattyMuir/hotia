@@ -135,7 +135,7 @@ Interval NegPowExp(double x, const Interval& y)
 		newSups[i] = BigNext(newSups[i]);
 	}
 
-	return Reduce(newInfs, newSups, newDefExt.data(), newAllDef, newAllCont, writeIdx);
+	return Reduce(newInfs, newSups, newDefExt, newAllDef, newAllCont, writeIdx);
 }
 
 static inline __m256d IsEven(__m256d x)

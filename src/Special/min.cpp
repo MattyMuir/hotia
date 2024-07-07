@@ -35,7 +35,7 @@ Interval min(const Interval& a, const Interval& b)
 		for (size_t bIdx = 0; bIdx < b.intNum; bIdx++)
 			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
-	return Reduce(newInfs, newSups, newDef.data(), newAllDef, newAllCont, a.intNum * b.intNum);
+	return Reduce(newInfs, newSups, newDef, newAllDef, newAllCont, a.intNum * b.intNum);
 }
 
 Interval min(const Interval& a, double d)
