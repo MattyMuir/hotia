@@ -66,8 +66,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -1, 0 };
-	Trinary t = (x < 0);
+	hotia::Interval x{ 0.5, 4.5 };
+	hotia::Interval y = floor(x);
 
-	std::cout << std::format("{}", t);
+	std::cout << std::format("{}", y);
 }

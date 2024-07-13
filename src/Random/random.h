@@ -31,7 +31,8 @@ Interval Random(size_t num, DistType dist)
 
 	// Generate properties
 	std::array<Trinary, 4> newDef;
-	for (size_t i = 0; i < num; i++) newDef[i] = RandomTrinary();
+	for (size_t i = 0; i < num; i++)
+		newDef[i] = RandomTrinary();
 
 	bool couldBeAllDef = true;
 	for (size_t i = 0; i < num; i++)
@@ -76,7 +77,8 @@ Interval RandomClean(size_t num, DistType dist)
 
 	// Generate properties
 	std::array<Trinary, 4> newDef;
-	for (size_t i = 0; i < num; i++) newDef[i] = RandomTruthyTrinary();
+	for (size_t i = 0; i < num; i++)
+		newDef[i] = RandomTruthyTrinary();
 
 	bool newAllDef = gen() & 1;
 	bool newAllCont = (num < 2) && (gen() & 1);

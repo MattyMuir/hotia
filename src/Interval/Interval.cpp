@@ -145,7 +145,8 @@ void Interval::VerifyState() const
 	assert(SIZED_NONE(isInfinity, intNum));
 
 	// Verify state of all trinaries
-	for (size_t i = 0; i < intNum; i++) def[i].VerifyState();
+	for (size_t i = 0; i < intNum; i++)
+		def[i].VerifyState();
 }
 
 Interval::Interval()

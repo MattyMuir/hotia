@@ -9,7 +9,8 @@ template <size_t Pos>
 consteval int32_t GetRepPermute()
 {
     int32_t ret = 0;
-    for (size_t i = 0; i < 4; i++) ret = (ret << 2) | Pos;
+    for (size_t i = 0; i < 4; i++)
+        ret = (ret << 2) | Pos;
     return ret;
 }
 
