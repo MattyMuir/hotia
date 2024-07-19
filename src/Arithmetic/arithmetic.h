@@ -4,3 +4,4 @@
 #include "recip.h"
 #include "div.h"
 #include "minus.h"
+#include "plus.h"
