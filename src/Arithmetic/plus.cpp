@@ -3,7 +3,7 @@
 namespace hotia
 {
 
-Interval hotia::operator+(const Interval& x)
+Interval operator+(const Interval& x)
 {
 	return x;
 }

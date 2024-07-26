@@ -6,16 +6,11 @@
 namespace hotia
 {
 
-__m256d GetTwoSidedMask(__m256d infs, __m256d sups)
-{
-	return _mm256_xor_pd(infs, sups);
-}
-
 Interval abs(const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
-	__m256d twoSided = GetTwoSidedMask(x.infs, x.sups);
+	__m256d twoSided = _mm256_xor_pd(x.infs, x.sups);
 
 	__m256d absInfs = Abs(x.infs);
 	__m256d absSups = Abs(x.sups);

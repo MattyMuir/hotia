@@ -9,11 +9,6 @@
 namespace hotia
 {
 
-__m256d GetTwoSidedMask(__m256d infs, __m256d sups)
-{
-	return _mm256_xor_pd(infs, sups);
-}
-
 struct CoshSimd
 {
 	__m256d operator()(__m256d x) const
@@ -30,7 +25,7 @@ Interval cosh(const Interval& x)
 	UnaryInterleave<CoshSimd>(&infCosh, &supCosh, x.infs, x.sups, x.intNum);
 
 	// Check if interval is two-sided
-	__m256d twoSided = GetTwoSidedMask(x.infs, x.sups);
+	__m256d twoSided = _mm256_xor_pd(x.infs, x.sups);
 
 	// Calculate mins and maxes
 	__m256d newInfs = _mm256_min_pd(infCosh, supCosh);

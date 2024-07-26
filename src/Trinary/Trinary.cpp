@@ -3,6 +3,8 @@
 #include <cassert>
 #include <bit>
 
+#include "../Utility/unreachable.h"
+
 Trinary::Trinary() {}
 
 Trinary::Trinary(bool val)
@@ -53,6 +55,20 @@ Trinary Trinary::operator||(Trinary other) const
 Trinary Trinary::operator&&(Trinary other) const
 {
 	return (TrinaryImpl)(state & other.state);
+}
+
+Trinary Trinary::operator!() const
+{
+	switch (state)
+	{
+	case F:
+		return T;
+	case TF:
+		return TF;
+	case T:
+		return F;
+	default: unreachable;
+	}
 }
 
 Trinary Trinary::AndOr(Trinary a, Trinary b)

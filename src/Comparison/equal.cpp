@@ -27,6 +27,11 @@ Trinary operator==(const Interval& a, double d)
 	return areEqual && def;
 }
 
+Trinary operator!=(const Interval& a, double d)
+{
+	return !(a == d);
+}
+
 bool operator==(const SingleInterval& a, const SingleInterval& b)
 {
 	return (a.inf == b.inf) && (a.sup == b.sup) && (a.def == b.def);

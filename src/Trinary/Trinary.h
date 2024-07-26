@@ -29,6 +29,7 @@ public:
 	bool operator==(Trinary other) const;
 	Trinary operator||(Trinary other) const;
 	Trinary operator&&(Trinary other) const;
+	Trinary operator!() const;
 	static Trinary AndOr(Trinary a, Trinary b);
 	static std::array<Trinary, 4> AndArray(std::array<Trinary, 4> a, std::array<Trinary, 4> b);
 
