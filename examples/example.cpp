@@ -66,8 +66,8 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ 0.5, 4.5 };
-	hotia::Interval y = floor(x);
+	hotia::Interval x{ 740.5, 741 };
+	hotia::Interval y = log(erfc(sqrt(x)));
 
 	std::cout << std::format("{}", y);
 }
