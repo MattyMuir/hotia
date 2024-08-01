@@ -408,10 +408,22 @@ Interval LambertWM1(const Interval& x)
     return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
 }
 
-Interval lambertw(int64_t branch, const Interval& x)
+Interval lambertw(const Interval& branch, const Interval& x)
 {
-    if (branch == 0) return LambertW0(x);
-    if (branch == -1) return LambertWM1(x);
+    auto branchPoint = branch.GetPoint();
+    if (!branchPoint.has_value())
+        return Interval::Empty();
+
+    return lambertw(branchPoint.value(), x);
+}
+
+Interval lambertw(double branch, const Interval& x)
+{
+    if (round(branch) != branch)
+        return Interval::Empty();
+
+    if (branch == 0.0) return LambertW0(x);
+    if (branch == -1.0) return LambertWM1(x);
 
     return Interval::Empty();
 }

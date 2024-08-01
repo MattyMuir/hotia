@@ -125,6 +125,20 @@ Trinary Interval::Def() const
 	return ret;
 }
 
+std::optional<double> Interval::GetPoint() const
+{
+	if (!allCont || !allDef || intNum != 1)
+		return std::nullopt;
+
+	double inf = EXTRACT(infs, 0);
+	double sup = EXTRACT(sups, 0);
+
+	if (inf != sup)
+		return std::nullopt;
+
+	return inf;
+}
+
 void Interval::VerifyState() const
 {
 	// intNum is valid

@@ -3,6 +3,7 @@
 #include <array>
 #include <format>
 #include <immintrin.h>
+#include <optional>
 
 #include "../Trinary/Trinary.h"
 #include "../PackArray/PackArray.h"
@@ -35,6 +36,8 @@ public:
 	double Inf() const;
 	double Sup() const;
 	Trinary Def() const;
+
+	std::optional<double> GetPoint() const;
 
 	void VerifyState() const;
 

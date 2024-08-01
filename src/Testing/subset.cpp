@@ -8,7 +8,7 @@ namespace hotia
 Interval Union(const Interval& a, const Interval& b)
 {
 	bool newAllDef = a.allDef && b.allDef;
-	bool newAllCont = a.allCont && b.allCont;
+	bool newAllCont = false;
 
 	double newInfsMem[8], newSupsMem[8];
 	std::array<Trinary, 16> newDef;
