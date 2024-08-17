@@ -66,8 +66,21 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ 740.5, 741 };
-	hotia::Interval y = log(erfc(sqrt(x)));
+#if 1
+	std::mt19937_64 gen{ std::random_device{}() };
+	std::uniform_real_distribution<double> dist{ -0.36787944117144233, 0 };
 
-	std::cout << std::format("{}", y);
+	for (;;)
+	{
+		double x = dist(gen);
+
+		auto res1 = hotia::lambertw(-1, x);
+		auto res2 = hotia::lambertw(-1, hotia::Interval{ x });
+
+		std::cout << std::format("{}     {}    {:sn}\n", x, res1, res2);
+	}
+#endif
+
+	double x = -0.10880615307096612;
+	double res = hotia::lambertw(0, x);
 }

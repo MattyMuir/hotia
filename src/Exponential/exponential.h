@@ -9,3 +9,4 @@
 #include "powexp.h"
 #include "powab.h"
 #include "lambertw.h"
+#include "lambertwserial.h"

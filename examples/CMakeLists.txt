@@ -12,6 +12,6 @@ target_link_libraries(example PUBLIC hotia)
 target_include_directories(example PUBLIC "../include/")
 
 # === Feature Enables ===
-set_property(TARGET example PROPERTY CXX_STANDARD 20)
+target_compile_features(example PUBLIC cxx_std_20)
 enable_ipo(example)
 set_arch(example)
