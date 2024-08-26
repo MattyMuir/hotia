@@ -8,8 +8,18 @@
 namespace hotia
 {
 
+template<typename T>
+concept RandomNumberDistribution = requires(T dist, std::mt19937 gen) {
+	{ dist(gen) } -> std::convertible_to<typename T::result_type>;
+};
+
 Trinary RandomTrinary();
 Trinary RandomTruthyTrinary();
+double RandomDoubleFull(); // Returns a random double in the range [-infinity, infinity]
+double RandomDoubleSpecial(const std::vector<double>& special);
+Interval RandomSpecial(size_t maxNum, const std::vector<double>& special);
+double RandomFromRange(double inf, double sup);
+double RandomSample(const hotia::Interval& x);
 
 template <typename DistType>
 Interval Random(size_t num, DistType dist)
@@ -94,7 +104,5 @@ auto ChooseRandom(const auto& arr)
 
 	return arr[idx(gen)];
 }
-
-Interval Random(size_t maxNum, std::vector<double>& special);
 
 } // End namespace hotia

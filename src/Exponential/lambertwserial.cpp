@@ -9,6 +9,7 @@
 namespace hotia
 {
 
+static constexpr double Infinity = std::numeric_limits<double>::infinity();
 static constexpr double NaN = std::numeric_limits<double>::quiet_NaN();
 
 struct Int128
@@ -183,6 +184,9 @@ double LambertW0(double x)
 {
     if (x <= EM_DOWN)
         return NaN;
+
+    if (x == Infinity)
+        return Infinity;
 
     if (x < -0.3556)
         return NearBranchW0(x);

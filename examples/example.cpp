@@ -66,8 +66,32 @@ void ReductionTest()
 
 int main()
 {
-	std::vector<double> special{ -1, 0, 1 };
+	// Constants
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
-	for (;;)
-		std::cout << std::format("{:s}\n", hotia::Random(4, special));
+#if 0
+	/*
+	d: false c: false
+	[6.4457267923667e+154, 2.9412226047393045e+175] d:TF
+	[-inf, 2.8857360386447244e+269] d:F
+	*/
+
+	size_t intNum = 2;
+	__m256d infs = _mm256_setr_pd(6.4457267923667e+154, -Infinity, 0, 0);
+	__m256d sups = _mm256_setr_pd(2.9412226047393045e+175, 2.8857360386447244e+269, 0, 0);
+	std::array<Trinary, 4> def{ TF, F, TF, TF };
+	bool allDef = false;
+	bool allCont = false;
+
+	hotia::Interval parent{ infs, sups, intNum, def, allDef, allCont };
+	hotia::Interval range = acosh(parent);
+
+	std::cout << std::format("{}", range);
+#else
+
+	double x = std::numeric_limits<double>::max();
+	double res = hotia::LambertW0(x);
+	std::cout << res << '\n';
+
+#endif
 }

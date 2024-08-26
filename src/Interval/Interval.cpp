@@ -66,7 +66,9 @@ size_t Interval::Num() const
 
 bool Interval::IsEmpty() const
 {
-	return intNum == 0;
+	uint32_t mask = (1ULL << (intNum * 8)) - 1;
+	uint32_t defPack = std::bit_cast<uint32_t>(def);
+	return (mask & defPack) == 0;
 }
 
 bool Interval::Continuous() const

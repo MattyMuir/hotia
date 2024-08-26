@@ -6,7 +6,6 @@
 #include <optional>
 
 #include "../Trinary/Trinary.h"
-#include "../PackArray/PackArray.h"
 
 namespace hotia
 {
@@ -50,7 +49,7 @@ protected:
 	std::array<Trinary, 4> def;
 	bool allDef, allCont;
 
-protected:
+public: // TODO - make protected
 	// === Internal Constructors ===
 	Interval();
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
@@ -149,11 +148,14 @@ protected:
 	friend Interval NaiveReduce(const std::vector<SingleInterval>& intervals, bool allDef, bool allCont);
 	friend Interval Union(const Interval& a, const Interval& b);
 	friend bool IsSubset(const Interval& parent, const Interval& child);
-	friend Interval Random(size_t maxNum, std::vector<double>& special);
 	
-	// Utilities
+	// Random
+	friend Interval RandomSpecial(size_t maxNum, const std::vector<double>& special);
+	friend double RandomSample(const hotia::Interval& x);
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
 	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);
+
+	// IO
 	friend struct std::formatter<Interval>;
 };
 

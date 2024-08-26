@@ -1,9 +1,12 @@
 #include "random.h"
 
 #include "../Utility/unreachable.h"
+#include "../Utility/extract.h"
 
 namespace hotia
 {
+
+static constexpr float GenMax = (float)std::mt19937_64::max();
 
 Trinary RandomTrinary()
 {
@@ -29,45 +32,44 @@ Trinary RandomTruthyTrinary()
 static constexpr double MaxExp = 709.782712893384; // Largest value such that exp(MaxExp) is finite
 static constexpr double MinExp = -744.0346068132731; // Smallest value such that exp(MinExp) > 0
 
-// Returns a random double in the range [-infinity, infinity]
-static double RandomDoubleFull()
+double RandomDoubleFull()
 {
 	// Constants
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
-	// Declare generators
+	// Declare generator
 	static std::mt19937_64 gen{ std::random_device{}() };
 	static std::uniform_real_distribution<double> dist{ MinExp, MaxExp };
 
 	// Return -inf and inf 5% of the time respectively
 	uint64_t branch = gen();
-	if (branch < gen.max() * 0.05f)
+	if (branch < (uint64_t)(GenMax * 0.05f))
 		return -Infinity;
-	if (branch < gen.max() * 0.1f)
+	if (branch < (uint64_t)(GenMax * 0.1f))
 		return Infinity;
 
 	return std::exp(dist(gen));
 }
 
-static double RandomDoubleSpecial(std::vector<double>& special)
+double RandomDoubleSpecial(const std::vector<double>& special)
 {
 	// Declare generators
 	static std::mt19937_64 gen{ std::random_device{}() };
 
 	// Return a special value 20% of the time
 	uint64_t branch = gen();
-	if (branch < gen.max() * 0.2f)
+	if (branch < (uint64_t)(GenMax * 0.2f))
 		return ChooseRandom(special);
 
 	return RandomDoubleFull();
 }
 
-Interval Random(size_t maxNum, std::vector<double>& special)
+Interval RandomSpecial(size_t maxNum, const std::vector<double>& special)
 {
 	// Constants
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
-	// Declare generators
+	// Declare generator
 	static std::mt19937_64 gen{ std::random_device{}() };
 
 	// Choose random number of intervals
@@ -104,6 +106,59 @@ Interval Random(size_t maxNum, std::vector<double>& special)
 	}
 
 	return hotia::Interval{ _mm256_loadu_pd(infs), _mm256_loadu_pd(sups), intNum, def, allDef, allCont };
+}
+
+double RandomFromRange(double inf, double sup)
+{
+	// Constants
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
+	static constexpr double Lowest = std::numeric_limits<double>::lowest();
+	static constexpr double Highest = std::numeric_limits<double>::max();
+
+	// Declare generator
+	static std::mt19937_64 gen{ std::random_device{}() };
+
+	// Construct distribution
+	double distInf = (inf == -Infinity) ? Lowest : inf;
+	double distSup = (sup == Infinity) ? Highest : sup;
+	if (!(0 <= distInf || distSup <= distInf + Highest))
+		distSup = distInf + Highest;
+	std::uniform_real_distribution<double> dist{ distInf, distSup };
+
+	// Return endpoints 5% of the time respectively
+	uint64_t branch = gen();
+	if (branch < (uint64_t)(GenMax * 0.05f))
+		return inf;
+	if (branch > (uint64_t)(GenMax * 0.95f))
+		return sup;
+
+	return dist(gen);
+}
+
+double RandomSample(const hotia::Interval& x)
+{
+	// Declare generator
+	static std::mt19937_64 gen{ std::random_device{}() };
+
+	if (x.intNum == 0)
+		throw; // Cannot sample point from empty interval
+
+	// Find non-F intervals
+	static std::vector<size_t> nonFalse(4);
+	nonFalse.clear();
+	for (size_t i = 0; i < x.intNum; i++)
+		if (x.def[i] != F)
+			nonFalse.push_back(i);
+
+	if (nonFalse.size() == 0)
+		throw;
+
+	// Choose random sub-interval
+	size_t intIdx = nonFalse[gen() % nonFalse.size()];
+	double inf = EXTRACT(x.infs, intIdx);
+	double sup = EXTRACT(x.sups, intIdx);
+
+	return RandomFromRange(inf, sup);
 }
 
 } // End namespace hotia
