@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 #include <random>
 
 #include "../Interval/Interval.h"
@@ -85,5 +86,15 @@ Interval RandomClean(size_t num, DistType dist)
 
 	return Interval{ newInfs, newSups, num, newDef, newAllDef, newAllCont };
 }
+
+auto ChooseRandom(const auto& arr)
+{
+	static std::mt19937_64 gen{ std::random_device{}() };
+	std::uniform_int_distribution<size_t> idx{ 0, arr.size() - 1 };
+
+	return arr[idx(gen)];
+}
+
+Interval Random(size_t maxNum, std::vector<double>& special);
 
 } // End namespace hotia

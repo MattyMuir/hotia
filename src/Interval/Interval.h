@@ -141,6 +141,7 @@ protected:
 	friend Trinary operator<(const Interval& a, double d);
 	friend Trinary operator<=(const Interval& a, double d);
 	friend Trinary operator==(const Interval& a, double d);
+	friend Trinary operator!=(const Interval& a, double d);
 	friend Trinary operator>=(const Interval& a, double d);
 	friend Trinary operator>(const Interval& a, double d);
 
@@ -148,6 +149,7 @@ protected:
 	friend Interval NaiveReduce(const std::vector<SingleInterval>& intervals, bool allDef, bool allCont);
 	friend Interval Union(const Interval& a, const Interval& b);
 	friend bool IsSubset(const Interval& parent, const Interval& child);
+	friend Interval Random(size_t maxNum, std::vector<double>& special);
 	
 	// Utilities
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);

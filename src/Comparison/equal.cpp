@@ -29,7 +29,19 @@ Trinary operator==(const Interval& a, double d)
 
 Trinary operator!=(const Interval& a, double d)
 {
-	return !(a == d);
+	// Point interval logic
+	if (a.intNum == 1 && EXTRACT(a.infs, 0) == d && EXTRACT(a.sups, 0) == d)
+		return F;
+
+	// Perform comparisons
+	__m256d dPack = _mm256_set1_pd(d);
+	__m256d aboveInf = _mm256_cmp_pd(dPack, a.infs, GREATER_EQUAL);
+	__m256d belowSup = _mm256_cmp_pd(dPack, a.sups, LESS_EQUAL);
+
+	__m256d mask = _mm256_and_pd(aboveInf, belowSup);
+	Trinary areNotEqual = SIZED_ANY(mask, a.intNum) ? TF : T;
+
+	return areNotEqual && a.Def();
 }
 
 bool operator==(const SingleInterval& a, const SingleInterval& b)

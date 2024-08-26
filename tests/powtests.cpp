@@ -1,21 +1,10 @@
 #include <string>
 #include <vector>
-#include <charconv>
 #include <random>
 #include <limits>
 #include <span>
 
-#include <hotia.h>
-
-#define ERROR(msg) { std::cout << msg << '\n'; return 1; }
-
-auto ChooseRandom(const auto& arr)
-{
-	static std::mt19937_64 gen{ std::random_device{}() };
-	std::uniform_int_distribution<size_t> idx{ 0, arr.size() - 1 };
-
-	return arr[idx(gen)];
-}
+#include "testutil.h"
 
 double RandomBetween(double inf, double sup, const std::vector<double>& special)
 {
@@ -37,7 +26,7 @@ double RandomBetween(double inf, double sup, const std::vector<double>& special)
 
 	float c = chance(gen);
 	if (c < 0.1f) return (gen() & 1) ? inf : sup; // Return an endpoint 10% of the time
-	if (c < 0.2f && !specialIdx.empty()) return special[ChooseRandom(specialIdx)]; // Return special value another 10% of the time
+	if (c < 0.2f && !specialIdx.empty()) return special[hotia::ChooseRandom(specialIdx)]; // Return special value another 10% of the time
 	
 	return dist(gen);
 }
@@ -61,8 +50,8 @@ std::pair<double, double> RandomInterval(const std::vector<double>& special, std
 	static std::uniform_real_distribution<float> chance{ 0.0f, 1.0f };
 
 	// Generate endpoints
-	double v1 = (chance(gen) < 0.2f) ? ChooseRandom(special) : dist(gen);
-	double v2 = (chance(gen) < 0.2f) ? ChooseRandom(special) : dist(gen);
+	double v1 = (chance(gen) < 0.2f) ? hotia::ChooseRandom(special) : dist(gen);
+	double v2 = (chance(gen) < 0.2f) ? hotia::ChooseRandom(special) : dist(gen);
 
 	double newInf = std::min(v1, v2);
 	double newSup = std::max(v1, v2);
@@ -82,7 +71,7 @@ double MyPow(double x, double y)
 	return std::pow(x, y);
 }
 
-int SampleTest()
+int PowSampleTest()
 {
 	// === Parameters ===
 	static constexpr size_t NumIntervals = 100'000;
@@ -132,7 +121,7 @@ int SampleTest()
 	return 0;
 }
 
-int SubsetTest()
+int PowSubsetTest()
 {
 	// === Parameters ===
 	static constexpr size_t NumIntervals = 1'000;
@@ -186,26 +175,15 @@ int SubsetTest()
 
 int main(int argc, char** argv)
 {
-#if 1
-	// Check number of arguments is correct
-	if (argc != 2) ERROR("Invalid argument count");
-
-	// Get second argument
-	std::string arg{ argv[1] };
-
-	// Convert to integer
 	size_t testIdx;
-	auto convRes = std::from_chars(arg.data(), arg.data() + arg.size(), testIdx);
-	if (convRes.ec != std::errc()) ERROR("Argument could not be parsed");
-#else
-	size_t testIdx = 1;
-#endif
+	if (GetTestIndex(testIdx, argc, argv) == 1)
+		return 1;
 
 	// Run test
 	switch (testIdx)
 	{
-	case 0: return SampleTest();
-	case 1: return SubsetTest();
+	case 0: return PowSampleTest();
+	case 1: return PowSubsetTest();
 	default: ERROR("Invalid argument")
 	}
 }

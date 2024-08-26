@@ -194,7 +194,7 @@ Interval log(const Interval& b, const Interval& x)
 		CompressInterval(&splitBInfLog, &splitBSupLog, &splitBDef, bInfLog, bSupLog, bDef, splitBitMask);
 
 		// Compute splitting endpoints
-		std::tie(splitInf, splitSup) = PairwiseMinMax<SplitBoundsSimd>(bInfLog, bSupLog, xInfLog, xSupLog, splitNum, x.intNum);
+		std::tie(splitInf, splitSup) = PairwiseMinMax<SplitBoundsSimd>(splitBInfLog, splitBSupLog, xInfLog, xSupLog, splitNum, x.intNum);
 
 		// Insert splitting results into newInfs and newSups
 		static constexpr double Infinity = std::numeric_limits<double>::infinity();
