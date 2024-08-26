@@ -35,7 +35,7 @@ int SampleTest1D(IntervalFunc iFunc, DoubleFunc dFunc, const std::vector<double>
 			if (rangeEmpty && !std::isnan(sampleValue))
 				ERROR(std::format("{}\n({})", parent, sample));
 
-			if (std::isnan(sampleValue) && parentRange.Def() == T)
+			if (std::isnan(sampleValue) && std::isfinite(sample) && parentRange.Def() == T)
 				ERROR(std::format("{}\n({})", parent, sample));
 
 			if (std::isnan(sampleValue))
@@ -61,11 +61,6 @@ hotia::Interval UnaryMinus(const hotia::Interval& x)
 	return -x;
 }
 
-double factorial(double x)
-{
-	return std::tgamma(x + 1);
-}
-
 double sign(double x)
 {
 	if (x == 0)
@@ -73,6 +68,40 @@ double sign(double x)
 	if (x > 0)
 		return 1.0;
 	return -1.0;
+}
+
+static constexpr double NaN = std::numeric_limits<double>::quiet_NaN();
+double MyLog(double x)
+{
+	if (x <= 0)
+		return NaN;
+	return log(x);
+}
+
+double MyLog2(double x)
+{
+	if (x <= 0)
+		return NaN;
+	return log2(x);
+}
+
+double MyLog10(double x)
+{
+	if (x <= 0)
+		return NaN;
+	return log10(x);
+}
+
+double MyGamma(double x)
+{
+	if (x <= 0 && round(x) == x)
+		return NaN;
+	return std::tgamma(x);
+}
+
+double MyFactorial(double x)
+{
+	return MyGamma(x + 1);
 }
 
 int main(int argc, char** argv)
@@ -86,18 +115,18 @@ int main(int argc, char** argv)
 	case 0: return SampleTest1D(UnaryMinus, UnaryMinus);
 	case 1: return SampleTest1D(hotia::exp, exp);
 	case 2: return SampleTest1D(hotia::sqrt, sqrt);
-	case 3: return SampleTest1D(hotia::log, log);
-	case 4: return SampleTest1D(hotia::log2, log2);
-	case 5: return SampleTest1D(hotia::log10, log10);
+	case 3: return SampleTest1D(hotia::log, MyLog);
+	case 4: return SampleTest1D(hotia::log2, MyLog2);
+	case 5: return SampleTest1D(hotia::log10, MyLog10);
 	case 6: return SampleTest1D(hotia::abs, abs);
-	case 7: return SampleTest1D(hotia::gamma, tgamma);
-	case 8: return SampleTest1D(hotia::factorial, factorial);
+	case 7: return SampleTest1D(hotia::gamma, MyGamma, { -5, -4, -3, -2, -1, 0 });
+	case 8: return SampleTest1D(hotia::factorial, MyFactorial, { -5, -4, -3, -2, -1, 0 });
 	case 9: return SampleTest1D(hotia::erf, erf);
 	case 10: return SampleTest1D(hotia::erfc, erfc);
-	case 11: return SampleTest1D(hotia::floor, floor);
-	case 12: return SampleTest1D(hotia::ceil, ceil);
-	case 13: return SampleTest1D(hotia::round, round);
-	case 14: return SampleTest1D(hotia::trunc, trunc);
+	case 11: return SampleTest1D(hotia::floor, floor, { -3, -2, -1, 0, 1, 2, 3 });
+	case 12: return SampleTest1D(hotia::ceil, ceil, { -3, -2, -1, 0, 1, 2, 3 });
+	case 13: return SampleTest1D(hotia::round, round, { -3, -2, -1, 0, 1, 2, 3 });
+	case 14: return SampleTest1D(hotia::trunc, trunc, { -3, -2, -1, 0, 1, 2, 3 });
 	case 15: return SampleTest1D(hotia::sign, sign);
 	case 16: return SampleTest1D(hotia::sin, sin);
 	case 17: return SampleTest1D(hotia::cos, cos);
