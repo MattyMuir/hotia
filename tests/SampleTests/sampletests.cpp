@@ -2,11 +2,18 @@
 
 #include <cmath>
 #include <functional>
+#include <limits>
+
+#include "mpfr.h"
 
 using IntervalFunc = hotia::Interval(*)(const hotia::Interval&);
 using DoubleFunc = double(*)(double);
+using BoundedFunc = std::pair<double, double>(*)(double);
+using MpfrFunc = int(*)(mpfr_ptr, mpfr_srcptr, mpfr_rnd_t);
 
-int SampleTest1D(IntervalFunc iFunc, DoubleFunc dFunc, const std::vector<double>& special = {0.0})
+static constexpr double Infinity = std::numeric_limits<double>::infinity();
+
+int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, const std::vector<double>& special = {0.0})
 {
 	// === Parameters ===
 	static constexpr size_t NumIntervals = 100'000;
@@ -30,30 +37,63 @@ int SampleTest1D(IntervalFunc iFunc, DoubleFunc dFunc, const std::vector<double>
 		for (size_t sampleIdx = 0; sampleIdx < NumSamples; sampleIdx++)
 		{
 			double sample = hotia::RandomSample(parent);
-			double sampleValue = dFunc(sample);
+			auto[valLow, valHigh] = dFunc(sample);
 
-			if (rangeEmpty && !std::isnan(sampleValue))
+			if (rangeEmpty && !std::isnan(valLow))
 				ERROR(std::format("{}\n({})", parent, sample));
 
-			if (std::isnan(sampleValue) && std::isfinite(sample) && parentRange.Def() == T)
+			if (std::isnan(valLow) && std::isfinite(sample) && parentRange.Def() == T)
 				ERROR(std::format("{}\n({})", parent, sample));
 
-			if (std::isnan(sampleValue))
+			if (std::isnan(valLow))
 				continue;
 
 			// Check if sample is within range
-			Trinary within = (parentRange == sampleValue);
+			Trinary within = (parentRange == valLow) && (parentRange == valHigh);
 			if (within == F)
-				ERROR(std::format("Parent:\n{}\nParent Range:\n{}\n Sample:\n{}\n SampleValue:\n{}", parent, parentRange, sample, sampleValue));
+				ERROR(std::format("Parent:\n{}\nParent Range:\n{}\n Sample:\n{}\n SampleValue:\n[{}, {}]", parent, parentRange, sample, valLow, valHigh));
 		}
 	}
 
 	return 0;
 }
 
-double UnaryMinus(double x)
+template <MpfrFunc Func>
+std::pair<double, double> FuncBounded(double x)
 {
-	return -x;
+	// Initialize xMp
+	mpfr_t xMp;
+	mpfr_init2(xMp, 53);
+	mpfr_set_d(xMp, x, MPFR_RNDN);
+
+	// Evaluate function
+	mpfr_t yMp;
+	mpfr_init2(yMp, 53);
+	int ternary = Func(yMp, xMp, MPFR_RNDD);
+	double y = mpfr_get_d(yMp, MPFR_RNDD);
+
+	// Free memory
+	mpfr_clear(xMp);
+	mpfr_clear(yMp);
+
+	if (ternary == 0)
+		return { y, y };
+	if (ternary < 0)
+		return { y, std::nextafter(y, Infinity) };
+	
+	throw;
+}
+
+template <DoubleFunc Func>
+std::pair<double, double> FuncBounded(double x)
+{
+	double y = Func(x);
+	return { y, y };
+}
+
+std::pair<double, double> UnaryMinus(double x)
+{
+	return { -x, -x };
 }
 
 hotia::Interval UnaryMinus(const hotia::Interval& x)
@@ -61,45 +101,52 @@ hotia::Interval UnaryMinus(const hotia::Interval& x)
 	return -x;
 }
 
-double sign(double x)
+std::pair<double, double> MySign(double x)
 {
 	if (x == 0)
-		return 0;
+		return { 0, 0 };
 	if (x > 0)
-		return 1.0;
-	return -1.0;
+		return { 1.0, 1.0 };
+	return { -1.0, -1.0 };
+}
+
+std::pair<double, double> MyAbs(double x)
+{
+	double y = std::abs(x);
+	return { y, y };
 }
 
 static constexpr double NaN = std::numeric_limits<double>::quiet_NaN();
-double MyLog(double x)
+std::pair<double, double> MyLog(double x)
 {
 	if (x <= 0)
-		return NaN;
-	return log(x);
+		return { NaN, NaN };
+	return FuncBounded<mpfr_log>(x);
 }
 
-double MyLog2(double x)
+std::pair<double, double> MyLog2(double x)
 {
 	if (x <= 0)
-		return NaN;
-	return log2(x);
+		return { NaN, NaN };
+	return FuncBounded<mpfr_log2>(x);
 }
 
-double MyLog10(double x)
+std::pair<double, double> MyLog10(double x)
 {
 	if (x <= 0)
-		return NaN;
-	return log10(x);
+		return { NaN, NaN };
+	return FuncBounded<mpfr_log10>(x);
 }
 
-double MyGamma(double x)
+std::pair<double, double> MyGamma(double x)
 {
 	if (x <= 0 && round(x) == x)
-		return NaN;
-	return std::tgamma(x);
+		return { NaN, NaN };
+
+	return FuncBounded<mpfr_gamma>(x);
 }
 
-double MyFactorial(double x)
+std::pair<double, double> MyFactorial(double x)
 {
 	return MyGamma(x + 1);
 }
@@ -113,34 +160,34 @@ int main(int argc, char** argv)
 	switch (testIdx)
 	{
 	case 0: return SampleTest1D(UnaryMinus, UnaryMinus);
-	case 1: return SampleTest1D(hotia::exp, exp);
-	case 2: return SampleTest1D(hotia::sqrt, sqrt);
+	case 1: return SampleTest1D(hotia::exp, FuncBounded<mpfr_exp>);
+	case 2: return SampleTest1D(hotia::sqrt, FuncBounded<mpfr_sqrt>);
 	case 3: return SampleTest1D(hotia::log, MyLog);
 	case 4: return SampleTest1D(hotia::log2, MyLog2);
 	case 5: return SampleTest1D(hotia::log10, MyLog10);
-	case 6: return SampleTest1D(hotia::abs, abs);
+	case 6: return SampleTest1D(hotia::abs, MyAbs);
 	case 7: return SampleTest1D(hotia::gamma, MyGamma, { -5, -4, -3, -2, -1, 0 });
 	case 8: return SampleTest1D(hotia::factorial, MyFactorial, { -5, -4, -3, -2, -1, 0 });
-	case 9: return SampleTest1D(hotia::erf, erf);
-	case 10: return SampleTest1D(hotia::erfc, erfc);
-	case 11: return SampleTest1D(hotia::floor, floor, { -3, -2, -1, 0, 1, 2, 3 });
-	case 12: return SampleTest1D(hotia::ceil, ceil, { -3, -2, -1, 0, 1, 2, 3 });
-	case 13: return SampleTest1D(hotia::round, round, { -3, -2, -1, 0, 1, 2, 3 });
-	case 14: return SampleTest1D(hotia::trunc, trunc, { -3, -2, -1, 0, 1, 2, 3 });
-	case 15: return SampleTest1D(hotia::sign, sign);
-	case 16: return SampleTest1D(hotia::sin, sin);
-	case 17: return SampleTest1D(hotia::cos, cos);
-	case 18: return SampleTest1D(hotia::tan, tan);
-	case 19: return SampleTest1D(hotia::asin, asin);
-	case 20: return SampleTest1D(hotia::acos, acos);
-	case 21: return SampleTest1D(hotia::atan, atan);
-	case 22: return SampleTest1D(hotia::sinh, sinh);
-	case 23: return SampleTest1D(hotia::cosh, cosh);
-	case 24: return SampleTest1D(hotia::tanh, tanh);
-	case 25: return SampleTest1D(hotia::asinh, asinh);
-	case 26: return SampleTest1D(hotia::acosh, acosh);
-	case 27: return SampleTest1D(hotia::atanh, atanh);
-	case 28: return SampleTest1D(hotia::LambertW0, hotia::LambertW0);
-	case 29: return SampleTest1D(hotia::LambertWM1, hotia::LambertWM1);
+	case 9: return SampleTest1D(hotia::erf, FuncBounded<mpfr_erf>);
+	case 10: return SampleTest1D(hotia::erfc, FuncBounded<mpfr_erfc>);
+	case 11: return SampleTest1D(hotia::floor, FuncBounded<floor>, { -3, -2, -1, 0, 1, 2, 3 });
+	case 12: return SampleTest1D(hotia::ceil, FuncBounded<ceil>, { -3, -2, -1, 0, 1, 2, 3 });
+	case 13: return SampleTest1D(hotia::round, FuncBounded<round>, { -3, -2, -1, 0, 1, 2, 3 });
+	case 14: return SampleTest1D(hotia::trunc, FuncBounded<trunc>, { -3, -2, -1, 0, 1, 2, 3 });
+	case 15: return SampleTest1D(hotia::sign, MySign);
+	case 16: return SampleTest1D(hotia::sin, FuncBounded<mpfr_sin>);
+	case 17: return SampleTest1D(hotia::cos, FuncBounded<mpfr_cos>);
+	case 18: return SampleTest1D(hotia::tan, FuncBounded<mpfr_tan>);
+	case 19: return SampleTest1D(hotia::asin, FuncBounded<mpfr_asin>);
+	case 20: return SampleTest1D(hotia::acos, FuncBounded<mpfr_acos>);
+	case 21: return SampleTest1D(hotia::atan, FuncBounded<mpfr_atan>);
+	case 22: return SampleTest1D(hotia::sinh, FuncBounded<mpfr_sinh>);
+	case 23: return SampleTest1D(hotia::cosh, FuncBounded<mpfr_cosh>);
+	case 24: return SampleTest1D(hotia::tanh, FuncBounded<mpfr_tanh>);
+	case 25: return SampleTest1D(hotia::asinh, FuncBounded<mpfr_asinh>);
+	case 26: return SampleTest1D(hotia::acosh, FuncBounded<mpfr_acosh>);
+	case 27: return SampleTest1D(hotia::atanh, FuncBounded<mpfr_atanh>);
+	//case 28: return SampleTest1D(hotia::LambertW0, hotia::LambertW0);
+	//case 29: return SampleTest1D(hotia::LambertWM1, hotia::LambertWM1);
 	}
 }

@@ -5,8 +5,6 @@
 - Fix functions with discontinuous singularities
 - Special case for *0 (broken with infinite intervals)
 - Specialized implementation for pow-ab with single interval inputs.
-- Fix multiplicative nudging for denormalized values
-- Definitely looks like logab has bugs (`splitBInfLog` and `splitBSupLog` are unused)
 - Remove `PackArray`
 
 ## Completed
@@ -18,3 +16,5 @@
 - Properly handle division by zero point interval
 - Fix comparison to consider undefined and empty intervals
 - Pass arguments with memory conditions by `std::array&`
+- Definitely looks like logab has bugs (`splitBInfLog` and `splitBSupLog` are unused)
+- Fix multiplicative nudging for denormalized values

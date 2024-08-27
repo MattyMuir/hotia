@@ -36,9 +36,9 @@ Interval asin(const Interval& x)
 	UnaryInterleave<AsinSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 
 	// Nudging
-	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	newInfs = MulPrevPZ<nudgeFactor>(newInfs);
-	newSups = MulNextPZ<nudgeFactor>(newSups);
+	static constexpr double NudgeFactor = 3.885780586188048e-16;
+	newInfs = MulPrevPZ(NudgeFactor, newInfs);
+	newSups = MulNextPZ(NudgeFactor, newSups);
 
 	// Blend in -pi/2 and pi/2
 	__m256d negPiHalf = _mm256_set1_pd(-PI_HALF_UP);

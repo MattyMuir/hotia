@@ -18,7 +18,10 @@ struct TanSimd
 {
 	__m256d operator()(__m256d x) const
 	{
-		return Sleef_tand4_u35avx2(x);
+		static constexpr double LinearThreshold = 2.1491193328908206e-08;
+		__m256d y = Sleef_tand4_u35avx2(x);
+		__m256d isLinear = _mm256_cmp_pd(x, _mm256_set1_pd(LinearThreshold), LESS_EQUAL);
+		return _mm256_blendv_pd(y, x, isLinear);
 	}
 };
 
@@ -50,9 +53,9 @@ Interval tan(const Interval& x)
 	__m256d infinityPack = _mm256_set1_pd(Inf);
 
 	// Nudging
-	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	infTan = MulPrevPZ<nudgeFactor>(infTan);
-	supTan = MulNextPZ<nudgeFactor>(supTan);
+	static constexpr double NudgeFactor = 3.885780586188048e-16;
+	infTan = MulPrevPZ(NudgeFactor, infTan);
+	supTan = MulNextPZ(NudgeFactor, supTan);
 
 	// Compute newInfs and newSups for non-splitting intervals
 	__m256d newInfs[2], newSups[2];

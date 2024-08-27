@@ -66,32 +66,19 @@ void ReductionTest()
 
 int main()
 {
-	// Constants
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-
-#if 0
 	/*
-	d: false c: false
-	[6.4457267923667e+154, 2.9412226047393045e+175] d:TF
-	[-inf, 2.8857360386447244e+269] d:F
+	Parent:
+	d: true c: false
+	[0, 8.1122e-319] d:T
+	Parent Range:
+	d: true c: false
+	[0, 8.1122e-319] d:T
+	 Sample:
+	8.1122e-319
+	 SampleValue:
+	[8.1122e-319, 8.11226e-319]
 	*/
 
-	size_t intNum = 2;
-	__m256d infs = _mm256_setr_pd(6.4457267923667e+154, -Infinity, 0, 0);
-	__m256d sups = _mm256_setr_pd(2.9412226047393045e+175, 2.8857360386447244e+269, 0, 0);
-	std::array<Trinary, 4> def{ TF, F, TF, TF };
-	bool allDef = false;
-	bool allCont = false;
-
-	hotia::Interval parent{ infs, sups, intNum, def, allDef, allCont };
-	hotia::Interval range = acosh(parent);
-
-	std::cout << std::format("{}", range);
-#else
-
-	double x = std::numeric_limits<double>::max();
-	double res = hotia::LambertW0(x);
-	std::cout << res << '\n';
-
-#endif
+	hotia::Interval parent{ 0, 8.1122e-319 };
+	hotia::Interval parentRange = sinh(parent);
 }

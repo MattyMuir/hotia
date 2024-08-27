@@ -102,7 +102,7 @@ Interval NegIntPow(const Interval& x, int64_t y)
 		__m256d one = _mm256_set1_pd(1.0);
 
 		// Nudge info
-		double nudgeFactor = 0.0;
+		double NudgeFactor = 0.0;
 		bool smallNudge = false;
 
 		// Compute powers
@@ -114,22 +114,22 @@ Interval NegIntPow(const Interval& x, int64_t y)
 		case -2:
 			infsPow = _mm256_div_pd(one, PackIntPow<2>(x.infs));
 			supsPow = _mm256_div_pd(one, PackIntPow<2>(x.sups));
-			nudgeFactor = 3.3306690738754696e-16;
+			NudgeFactor = 3.3306690738754696e-16;
 			break;
 		case -4:
 			infsPow = _mm256_div_pd(one, PackIntPow<4>(x.infs));
 			supsPow = _mm256_div_pd(one, PackIntPow<4>(x.sups));
-			nudgeFactor = 3.885780586188048e-16;
+			NudgeFactor = 3.885780586188048e-16;
 			break;
 		case -6:
 			infsPow = _mm256_div_pd(one, PackIntPow<6>(x.infs));
 			supsPow = _mm256_div_pd(one, PackIntPow<6>(x.sups));
-			nudgeFactor = 6.106226635438361e-16;
+			NudgeFactor = 6.106226635438361e-16;
 			break;
 		case -8:
 			infsPow = _mm256_div_pd(one, PackIntPow<8>(x.infs));
 			supsPow = _mm256_div_pd(one, PackIntPow<8>(x.sups));
-			nudgeFactor = 8.326672684688674e-16;
+			NudgeFactor = 8.326672684688674e-16;
 			break;
 		default:
 			UnaryInterleave(PowBaseSimd{ (double)y }, &infsPow, &supsPow, x.infs, x.sups, x.intNum);
@@ -147,8 +147,8 @@ Interval NegIntPow(const Interval& x, int64_t y)
 		}
 		else
 		{
-			newInfs = MulPrevPZ(nudgeFactor, newInfs);
-			newSups = MulNextPZ(nudgeFactor, newSups);
+			newInfs = MulPrevPZ(NudgeFactor, newInfs);
+			newSups = MulNextPZ(NudgeFactor, newSups);
 		}
 
 		// Blend in x = 0
@@ -188,7 +188,7 @@ Interval PosIntPow(const Interval& x, int64_t y)
 	HANDLE_EMPTY(x);
 
 	// Nudge info
-	double nudgeFactor = 0.0;
+	double NudgeFactor = 0.0;
 	bool smallNudge = false;
 
 	// Compute powers
@@ -207,27 +207,27 @@ Interval PosIntPow(const Interval& x, int64_t y)
 	case 3:
 		infsPow = PackIntPow<3>(x.infs);
 		supsPow = PackIntPow<3>(x.sups);
-		nudgeFactor = 3.3306690738754696e-16;
+		NudgeFactor = 3.3306690738754696e-16;
 		break;
 	case 4:
 		infsPow = PackIntPow<4>(x.infs);
 		supsPow = PackIntPow<4>(x.sups);
-		nudgeFactor = 3.3306690738754696e-16;
+		NudgeFactor = 3.3306690738754696e-16;
 		break;
 	case 5:
 		infsPow = PackIntPow<5>(x.infs);
 		supsPow = PackIntPow<5>(x.sups);
-		nudgeFactor = 5.551115123125784e-16;
+		NudgeFactor = 5.551115123125784e-16;
 		break;
 	case 6:
 		infsPow = PackIntPow<6>(x.infs);
 		supsPow = PackIntPow<6>(x.sups);
-		nudgeFactor = 5.551115123125784e-16;
+		NudgeFactor = 5.551115123125784e-16;
 		break;
 	case 8:
 		infsPow = PackIntPow<8>(x.infs);
 		supsPow = PackIntPow<8>(x.sups);
-		nudgeFactor = 7.771561172376096e-16;
+		NudgeFactor = 7.771561172376096e-16;
 		break;
 	default:
 		UnaryInterleave(PowBaseSimd{ (double)y }, &infsPow, &supsPow, x.infs, x.sups, x.intNum);
@@ -246,8 +246,8 @@ Interval PosIntPow(const Interval& x, int64_t y)
 	}
 	else
 	{
-		newInfs = MulPrevPZ(nudgeFactor, newInfs);
-		newSups = MulNextPZ(nudgeFactor, newSups);
+		newInfs = MulPrevPZ(NudgeFactor, newInfs);
+		newSups = MulNextPZ(NudgeFactor, newSups);
 	}
 
 	// Add zero for even exponents

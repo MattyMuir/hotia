@@ -12,7 +12,10 @@ struct SinhSimd
 {
 	__m256d operator()(__m256d x) const
 	{
-		return Sleef_sinhd4_u35avx2(x);
+		static constexpr double LinearThreshold = 3.411514289836084e-08;
+		__m256d y = Sleef_sinhd4_u35avx2(x);
+		__m256d isLinear = _mm256_cmp_pd(x, _mm256_set1_pd(LinearThreshold), LESS_EQUAL);
+		return _mm256_blendv_pd(y, x, isLinear);
 	}
 };
 
@@ -23,9 +26,9 @@ Interval sinh(const Interval& x)
 	__m256d newInfs, newSups;
 	UnaryInterleave<SinhSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 
-	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	newInfs = MulPrevPZ<nudgeFactor>(newInfs);
-	newSups = MulNextPZ<nudgeFactor>(newSups);
+	static constexpr double NudgeFactor = 3.885780586188048e-16;
+	newInfs = MulPrevPZ(NudgeFactor, newInfs);
+	newSups = MulNextPZ(NudgeFactor, newSups);
 	return Interval{ newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
 }
 

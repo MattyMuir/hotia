@@ -121,7 +121,7 @@ double RandomFromRange(double inf, double sup)
 	// Construct distribution
 	double distInf = (inf == -Infinity) ? Lowest : inf;
 	double distSup = (sup == Infinity) ? Highest : sup;
-	if (!(0 <= distInf || distSup <= distInf + Highest))
+	if (0 > distInf && distSup > distInf + Highest)
 		distSup = distInf + Highest;
 	std::uniform_real_distribution<double> dist{ distInf, distSup };
 
@@ -150,7 +150,7 @@ double RandomSample(const hotia::Interval& x)
 		if (x.def[i] != F)
 			nonFalse.push_back(i);
 
-	if (nonFalse.size() == 0)
+	if (nonFalse.empty())
 		throw;
 
 	// Choose random sub-interval

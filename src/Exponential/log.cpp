@@ -42,9 +42,9 @@ Interval LogImpl(const Interval& x, bool nudge)
 	// Nudging
 	if (nudge)
 	{
-		static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-		newInfs = MulPrevPZ<nudgeFactor>(newInfs);
-		newSups = MulNextPZ<nudgeFactor>(newSups);
+		static constexpr double NudgeFactor = 3.885780586188048e-16;
+		newInfs = MulPrevPZ(NudgeFactor, newInfs);
+		newSups = MulNextPZ(NudgeFactor, newSups);
 	}
 
 	// Blend in x = 0

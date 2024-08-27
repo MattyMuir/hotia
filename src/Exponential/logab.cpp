@@ -84,9 +84,9 @@ struct LogBoundsSimd
 		newSups = _mm256_blendv_pd(newSups, zero, supZero);
 
 		// Nudging
-		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-		newInfs = MulPrevPZ<NudgeFactor>(newInfs);
-		newSups = MulNextPZ<NudgeFactor>(newSups);
+		static constexpr double NudgeFactor = 7.771561172376096e-16;
+		newInfs = MulPrevPZ(NudgeFactor, newInfs);
+		newSups = MulNextPZ(NudgeFactor, newSups);
 
 		return { newInfs, newSups };
 	}
@@ -119,9 +119,9 @@ struct SplitBoundsSimd
 		splitInfs = _mm256_blendv_pd(splitInfs, zero, noSplit);
 
 		// Nudging
-		static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-		splitInfs = MulPrevPZ<NudgeFactor>(splitInfs);
-		splitSups = MulNextPZ<NudgeFactor>(splitSups);
+		static constexpr double NudgeFactor = 7.771561172376096e-16;
+		splitInfs = MulPrevPZ(NudgeFactor, splitInfs);
+		splitSups = MulNextPZ(NudgeFactor, splitSups);
 
 		return { splitInfs, splitSups };
 	}
@@ -261,9 +261,9 @@ Interval log(double b, const Interval& x)
 	newSups = _mm256_div_pd(newSups, logBPack);
 
 	// Nudging
-	static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-	newInfs = MulPrevPZ<NudgeFactor>(newInfs);
-	newSups = MulNextPZ<NudgeFactor>(newSups);
+	static constexpr double NudgeFactor = 7.771561172376096e-16;
+	newInfs = MulPrevPZ(NudgeFactor, newInfs);
+	newSups = MulNextPZ(NudgeFactor, newSups);
 
 	bool newAllDef = x.allDef && SIZED_ALL(defInfs, x.intNum);
 	return Reduce4(newInfs, newSups, newDef.data(), newAllDef, x.allCont, x.intNum);
@@ -288,9 +288,9 @@ Interval log(const Interval& b, double x)
 	res.sups = _mm256_mul_pd(res.sups, logXPack);
 
 	// Nudging
-	static constexpr uint64_t NudgeFactor = std::bit_cast<uint64_t>(7.771561172376096e-16);
-	res.infs = MulPrevPZ<NudgeFactor>(res.infs);
-	res.sups = MulNextPZ<NudgeFactor>(res.sups);
+	static constexpr double NudgeFactor = 7.771561172376096e-16;
+	res.infs = MulPrevPZ(NudgeFactor, res.infs);
+	res.sups = MulNextPZ(NudgeFactor, res.sups);
 
 	return res;
 }

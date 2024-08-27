@@ -36,9 +36,9 @@ Interval acos(const Interval& x)
 	UnaryInterleave<AcosSimd>(&newSups, &newInfs, x.infs, x.sups, x.intNum);
 
 	// Nudging
-	static constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.885780586188048e-16);
-	newInfs = MulPrevPZ<nudgeFactor>(newInfs);
-	newSups = MulNextPZ<nudgeFactor>(newSups);
+	static constexpr double NudgeFactor = 3.885780586188048e-16;
+	newInfs = MulPrevPZ(NudgeFactor, newInfs);
+	newSups = MulNextPZ(NudgeFactor, newSups);
 
 	// Blend in 0 and pi
 	__m256d zero = _mm256_setzero_pd();

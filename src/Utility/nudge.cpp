@@ -45,13 +45,21 @@ __m256d IsNaN(__m256d x)
     return _mm256_cmp_pd(x, x, UNORDERED);
 }
 
+__m256d IsDenorm(__m256d x)
+{
+    static constexpr double min = std::numeric_limits<double>::min();
+    __m256d isDenorm = _mm256_cmp_pd(Abs(x), _mm256_set1_pd(min), LESS);
+    isDenorm = _mm256_and_pd(isDenorm, _mm256_cmp_pd(x, _mm256_setzero_pd(), NOT_EQUAL));
+    return isDenorm;
+}
+
 __m256d Next(__m256d x)
 {
     __m256i one = _mm256_set1_epi64x(1);
 
     // Prepare increment
-    __m256d isNegative = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
-    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isNegative));
+    __m256d isNeg = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isNeg));
     incr = _mm256_andnot_si256(DBL_TO_INT(IsInfinity(x)), incr);
 
     // Sign flip for -0.0
@@ -68,8 +76,8 @@ __m256d Prev(__m256d x)
     __m256i one = _mm256_set1_epi64x(1);
 
     // Prepare increment
-    __m256d isPositive = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
-    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isPositive));
+    __m256d isPos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isPos));
     incr = _mm256_andnot_si256(DBL_TO_INT(IsNegInfinity(x)), incr);
 
     // Sign flip for 0.0
@@ -86,8 +94,8 @@ __m256d NextPZ(__m256d x)
     __m256i one = _mm256_set1_epi64x(1);
 
     // Prepare increment
-    __m256d isNegative = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
-    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isNegative));
+    __m256d isNeg = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isNeg));
     incr = _mm256_andnot_si256(DBL_TO_INT(IsInfinity(x)), incr);
 
     // Zero increment for zero
@@ -103,8 +111,8 @@ __m256d PrevPZ(__m256d x)
     __m256i one = _mm256_set1_epi64x(1);
 
     // Prepare increment
-    __m256d isPositive = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
-    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isPositive));
+    __m256d isPos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isPos));
     incr = _mm256_andnot_si256(DBL_TO_INT(IsNegInfinity(x)), incr);
 
     // Zero increment for zero
@@ -118,27 +126,37 @@ __m256d PrevPZ(__m256d x)
 __m256d BigNext(__m256d x)
 {
     __m256d nudged = Next(x);
-    constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.331e-16);
-    return MulNextPZ<nudgeFactor>(nudged);
+    static constexpr double NudgeFactor = 3.3306690738754696e-16;
+    return MulNextPZ(NudgeFactor, nudged);
 }
 
 __m256d BigPrev(__m256d x)
 {
     __m256d nudged = Prev(x);
-    constexpr uint64_t nudgeFactor = std::bit_cast<uint64_t>(3.331e-16);
-    return MulPrevPZ<nudgeFactor>(nudged);
+    static constexpr double NudgeFactor = 3.3306690738754696e-16;
+    return MulPrevPZ(NudgeFactor, nudged);
 }
 
-__m256d MulNextPZ(double nudgeFactor, __m256d x)
+__m256d MulNextPZ(double NudgeFactor, __m256d x)
 {
-    double posFac = 1.0 + nudgeFactor;
-    double negFac = 1.0 - nudgeFactor;
+    double posFac = 1.0 + NudgeFactor;
+    double negFac = 1.0 - NudgeFactor;
 
+    // Multiplicative nudging
     __m256d posPack = _mm256_set1_pd(posFac);
     __m256d negPack = _mm256_set1_pd(negFac);
-    __m256d pos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
-    __m256d scale = _mm256_blendv_pd(negPack, posPack, pos);
-    __m256d nudged = _mm256_mul_pd(x, scale);
+    __m256d isNeg = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
+    __m256d scale = _mm256_blendv_pd(posPack, negPack, isNeg);
+    __m256d nudged0 = _mm256_mul_pd(x, scale);
+
+    // Regular nudging
+    __m256d isDenorm = IsDenorm(x);
+    __m256i one = _mm256_set1_epi64x(1);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isNeg));
+    __m256d nudged1 = INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
+
+    // Blend nudging
+    __m256d nudged = _mm256_blendv_pd(nudged0, nudged1, isDenorm);
 
     // Deal with -Infinity
     static constexpr double Lowest = std::numeric_limits<double>::lowest();
@@ -147,16 +165,26 @@ __m256d MulNextPZ(double nudgeFactor, __m256d x)
     return nudged;
 }
 
-__m256d MulPrevPZ(double nudgeFactor, __m256d x)
+__m256d MulPrevPZ(double NudgeFactor, __m256d x)
 {
-    double posFac = 1.0 - nudgeFactor;
-    double negFac = 1.0 + nudgeFactor;
+    double posFac = 1.0 - NudgeFactor;
+    double negFac = 1.0 + NudgeFactor;
 
+    // Multiplicative nudging
     __m256d posPack = _mm256_set1_pd(posFac);
     __m256d negPack = _mm256_set1_pd(negFac);
-    __m256d pos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
-    __m256d scale = _mm256_blendv_pd(negPack, posPack, pos);
-    __m256d nudged = _mm256_mul_pd(x, scale);
+    __m256d isPos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256d scale = _mm256_blendv_pd(negPack, posPack, isPos);
+    __m256d nudged0 = _mm256_mul_pd(x, scale);
+
+    // Regular nudging
+    __m256d isDenorm = IsDenorm(x);
+    __m256i one = _mm256_set1_epi64x(1);
+    __m256i incr = _mm256_or_si256(one, DBL_TO_INT(isPos));
+    __m256d nudged1 = INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
+
+    // Blend nudging
+    __m256d nudged = _mm256_blendv_pd(nudged0, nudged1, isDenorm);
 
     // Deal with Infinity
     static constexpr double Highest = std::numeric_limits<double>::max();
@@ -165,15 +193,25 @@ __m256d MulPrevPZ(double nudgeFactor, __m256d x)
     return nudged;
 }
 
-__m256d MulNextPZ(__m256d nudgeFactor, __m256d x)
+__m256d MulNextPZ(__m256d NudgeFactor, __m256d x)
 {
     __m256d one = _mm256_set1_pd(1.0);
 
-    __m256d posPack = _mm256_add_pd(one, nudgeFactor);
-    __m256d negPack = _mm256_sub_pd(one, nudgeFactor);
-    __m256d pos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
-    __m256d scale = _mm256_blendv_pd(negPack, posPack, pos);
-    __m256d nudged = _mm256_mul_pd(x, scale);
+    // Multiplicative nudging
+    __m256d posPack = _mm256_add_pd(one, NudgeFactor);
+    __m256d negPack = _mm256_sub_pd(one, NudgeFactor);
+    __m256d isNeg = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
+    __m256d scale = _mm256_blendv_pd(posPack, negPack, isNeg);
+    __m256d nudged0 = _mm256_mul_pd(x, scale);
+
+    // Regular nudging
+    __m256d isDenorm = IsDenorm(x);
+    __m256i oneI = _mm256_set1_epi64x(1);
+    __m256i incr = _mm256_or_si256(oneI, DBL_TO_INT(isNeg));
+    __m256d nudged1 = INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
+
+    // Blend nudging
+    __m256d nudged = _mm256_blendv_pd(nudged0, nudged1, isDenorm);
 
     // Deal with -Infinity
     static constexpr double Lowest = std::numeric_limits<double>::lowest();
@@ -182,15 +220,25 @@ __m256d MulNextPZ(__m256d nudgeFactor, __m256d x)
     return nudged;
 }
 
-__m256d MulPrevPZ(__m256d nudgeFactor, __m256d x)
+__m256d MulPrevPZ(__m256d NudgeFactor, __m256d x)
 {
     __m256d one = _mm256_set1_pd(1.0);
 
-    __m256d posPack = _mm256_sub_pd(one, nudgeFactor);
-    __m256d negPack = _mm256_add_pd(one, nudgeFactor);
-    __m256d pos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
-    __m256d scale = _mm256_blendv_pd(negPack, posPack, pos);
-    __m256d nudged = _mm256_mul_pd(x, scale);
+    // Multiplicative nudging
+    __m256d posPack = _mm256_sub_pd(one, NudgeFactor);
+    __m256d negPack = _mm256_add_pd(one, NudgeFactor);
+    __m256d isPos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
+    __m256d scale = _mm256_blendv_pd(negPack, posPack, isPos);
+    __m256d nudged0 = _mm256_mul_pd(x, scale);
+
+    // Regular nudging
+    __m256d isDenorm = IsDenorm(x);
+    __m256i oneI = _mm256_set1_epi64x(1);
+    __m256i incr = _mm256_or_si256(oneI, DBL_TO_INT(isPos));
+    __m256d nudged1 = INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
+
+    // Blend nudging
+    __m256d nudged = _mm256_blendv_pd(nudged0, nudged1, isDenorm);
 
     // Deal with Infinity
     static constexpr double Highest = std::numeric_limits<double>::max();
