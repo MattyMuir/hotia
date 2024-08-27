@@ -12,7 +12,10 @@ struct ASinhSimd
 {
 	__m256d operator()(__m256d x) const
 	{
-		return Sleef_asinhd4_u10avx2(x);
+		static constexpr double LinearThreshold = 2.7077206862451727e-08;
+		__m256d y = Sleef_asinhd4_u10avx2(x);
+		__m256d isLinear = _mm256_cmp_pd(Abs(x), _mm256_set1_pd(LinearThreshold), LESS_EQUAL);
+		return _mm256_blendv_pd(y, x, isLinear);
 	}
 };
 

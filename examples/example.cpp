@@ -67,18 +67,13 @@ void ReductionTest()
 int main()
 {
 	/*
-	Parent:
-	d: true c: false
-	[0, 8.1122e-319] d:T
-	Parent Range:
-	d: true c: false
-	[0, 8.1122e-319] d:T
-	 Sample:
-	8.1122e-319
-	 SampleValue:
-	[8.1122e-319, 8.11226e-319]
+	[-7.440712706615307e-205, 6.034326097162757e-222] d:TF
 	*/
 
-	hotia::Interval parent{ 0, 8.1122e-319 };
-	hotia::Interval parentRange = sinh(parent);
+	for (;;)
+	{
+		hotia::Interval x = hotia::RandomSpecial(1, { 0 });
+		std::cout << std::format("{}\n", x);
+		hotia::Interval y = asinh(x);
+	}
 }

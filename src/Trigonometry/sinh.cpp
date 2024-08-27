@@ -14,7 +14,7 @@ struct SinhSimd
 	{
 		static constexpr double LinearThreshold = 3.411514289836084e-08;
 		__m256d y = Sleef_sinhd4_u35avx2(x);
-		__m256d isLinear = _mm256_cmp_pd(x, _mm256_set1_pd(LinearThreshold), LESS_EQUAL);
+		__m256d isLinear = _mm256_cmp_pd(Abs(x), _mm256_set1_pd(LinearThreshold), LESS_EQUAL);
 		return _mm256_blendv_pd(y, x, isLinear);
 	}
 };

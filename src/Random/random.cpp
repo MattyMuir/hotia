@@ -48,7 +48,9 @@ double RandomDoubleFull()
 	if (branch < (uint64_t)(GenMax * 0.1f))
 		return Infinity;
 
-	return std::exp(dist(gen));
+	double val = std::exp(dist(gen));
+
+	return gen() & 1 ? -val : val;
 }
 
 double RandomDoubleSpecial(const std::vector<double>& special)
