@@ -67,13 +67,23 @@ void ReductionTest()
 int main()
 {
 	/*
-	[-7.440712706615307e-205, 6.034326097162757e-222] d:TF
+	Parent:
+	d: false c: false
+	[-1.786212417281713e+167, -3] d:F
+	[-6.316419977790466e+112, -1.5786113468982071e+88] d:F
+	[-174.09512910482542, 5.608931506479918e+226] d:TF
+	Parent Range:
+	d: false c: false
+	[-inf, -1.01624309e-315] d:TF
+	[2.30904289e-315, inf] d:TF
+	 Sample:
+	-174.09512910482542
+	 SampleValue:
+	[-1.016243083e-315, -1.01624308e-315]
 	*/
 
-	for (;;)
-	{
-		hotia::Interval x = hotia::RandomSpecial(1, { 0 });
-		std::cout << std::format("{}\n", x);
-		hotia::Interval y = asinh(x);
-	}
+	hotia::Interval x{ -174.09512910482542, 5.608931506479918e+226 };
+	hotia::Interval y = gamma(x);
+
+	std::cout << std::format("{}\n", y);
 }

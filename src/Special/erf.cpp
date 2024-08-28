@@ -43,8 +43,8 @@ Interval erfc(const Interval& x)
 	__m256d newInfs, newSups;
 	UnaryInterleave<ErfcSimd>(&newSups, &newInfs, x.infs, x.sups, x.intNum);
 
-	newInfs = MulPrevPZ(1.6653345369377348e-16, newInfs);
-	newSups = MulNextPZ(1.6653345369377348e-16, newSups);
+	newInfs = MulPrev(1.6653345369377348e-16, newInfs);
+	newSups = MulNext(1.6653345369377348e-16, newSups);
 	return Interval{ newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
 }
 

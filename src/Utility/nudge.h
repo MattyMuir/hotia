@@ -17,10 +17,13 @@ __m256d IsInfinity(__m256d x);
 __m256d IsNegInfinity(__m256d x);
 __m256d IsNaN(__m256d x);
 __m256d IsDenorm(__m256d x);
+__m256d IsDenormOrZero(__m256d x);
 
 // Nudging
 __m256d Next(__m256d x);
 __m256d Prev(__m256d x);
+__m256d MulNext(double NudgeFactor, __m256d x);
+__m256d MulPrev(double NudgeFactor, __m256d x);
 __m256d BigNext(__m256d x);
 __m256d BigPrev(__m256d x);
 
