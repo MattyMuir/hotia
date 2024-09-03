@@ -5,7 +5,6 @@
 #include "../Utility/nudge.h"
 #include "../Reduction/reduction.h"
 #include "../Pairwise/pairwise.h"
-#include "../PackArray/PackArray.h"
 
 namespace hotia
 {
@@ -31,9 +30,9 @@ Interval operator+(const Interval& a, const Interval& b)
 	HANDLE_EMPTY2(a, b);
 
 	// Addition
-	PackArray<4> infs, sups;
-	PairwiseCombine<AddSimd>(infs.data(), a.infs, b.infs, a.intNum, b.intNum);
-	PairwiseCombine<AddSimd>(sups.data(), a.sups, b.sups, a.intNum, b.intNum);
+	__m256d infs[4], sups[4];
+	PairwiseCombine<AddSimd>(infs, a.infs, b.infs, a.intNum, b.intNum);
+	PairwiseCombine<AddSimd>(sups, a.sups, b.sups, a.intNum, b.intNum);
 
 	// Nudging
 	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
@@ -53,7 +52,7 @@ Interval operator+(const Interval& a, const Interval& b)
 			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), newDef, allDef, allCont, a.intNum * b.intNum);
+	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
 Interval operator-(const Interval& a, const Interval& b)
@@ -61,9 +60,9 @@ Interval operator-(const Interval& a, const Interval& b)
 	HANDLE_EMPTY2(a, b);
 
 	// Subtraction
-	PackArray<4> infs, sups;
-	PairwiseCombine<SubSimd>(infs.data(), a.infs, b.sups, a.intNum, b.intNum);
-	PairwiseCombine<SubSimd>(sups.data(), a.sups, b.infs, a.intNum, b.intNum);
+	__m256d infs[4], sups[4];
+	PairwiseCombine<SubSimd>(infs, a.infs, b.sups, a.intNum, b.intNum);
+	PairwiseCombine<SubSimd>(sups, a.sups, b.infs, a.intNum, b.intNum);
 
 	// Nudging
 	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
@@ -83,7 +82,7 @@ Interval operator-(const Interval& a, const Interval& b)
 			newDef[idx++] = a.def[aIdx] && b.def[bIdx];
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), newDef, allDef, allCont, a.intNum * b.intNum);
+	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
 Interval operator+(const Interval& a, double d)

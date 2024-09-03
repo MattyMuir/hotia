@@ -86,7 +86,4 @@ int main()
 	hotia::Interval parentRange = asin(parent);
 
 	std::cout << std::format("{}\n", parentRange);
-
-	double x = -0.53132829263174775;
-	double xn = -0.53132829263174797;
 }

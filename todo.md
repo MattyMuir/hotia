@@ -6,6 +6,7 @@
 - Sample tests with normal distribution
 - 2D sample tests
 - Subset tests
+- Clean up code in `random` to use another distribution class
 
 #### Other
 - Small interval set optimizations
@@ -13,7 +14,6 @@
 - Fix functions with discontinuous singularities
 - Special case for `x*0` (broken with infinite intervals)
 - Specialized implementation for pow-ab with single interval inputs.
-- Remove `PackArray`
 - Remove multiplicative nudging in logab
 
 ## Completed
@@ -27,3 +27,4 @@
 - Pass arguments with memory conditions by `std::array&`
 - Definitely looks like logab has bugs (`splitBInfLog` and `splitBSupLog` are unused)
 - Fix multiplicative nudging for denormalized values
+- Remove `PackArray`

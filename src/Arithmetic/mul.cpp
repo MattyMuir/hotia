@@ -3,7 +3,6 @@
 #include "../Utility/nudge.h"
 #include "../Reduction/reduction.h"
 #include "../Pairwise/pairwise4.h"
-#include "../PackArray/PackArray.h"
 #include "../Utility/PackPair.h"
 
 namespace hotia
@@ -40,8 +39,8 @@ Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 	HANDLE_EMPTY(b);
 
 	// Multiplication
-	PackArray<4> infs, sups;
-	Pairwise4<MulSimd>(infs.data(), sups.data(), a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
+	__m256d infs[4], sups[4];
+	Pairwise4<MulSimd>(infs, sups, a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
 
 	// Nudging
 	if (bigNudge)
@@ -77,7 +76,7 @@ Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 	}
 
 	// Reduction
-	return Reduce(infs.data(), sups.data(), newDef, allDef, allCont, a.intNum * b.intNum);
+	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 Interval operator*(const Interval& a, const Interval& b)
 {
