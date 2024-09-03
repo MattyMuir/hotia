@@ -1,5 +1,8 @@
 #include "random.h"
 
+#include <cmath>
+
+#include "ReciprocalDistribution.h"
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
 
@@ -7,6 +10,9 @@ namespace hotia
 {
 
 static constexpr float GenMax = (float)std::mt19937_64::max();
+static constexpr double MaxExp = 709.782712893384; // Largest value such that exp(MaxExp) is finite
+static constexpr double MinExp = -744.0346068132731; // Smallest value such that exp(MinExp) > 0
+static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
 Trinary RandomTrinary()
 {
@@ -29,13 +35,8 @@ Trinary RandomTruthyTrinary()
 	return (gen() & 1) ? TF : T;
 }
 
-static constexpr double MaxExp = 709.782712893384; // Largest value such that exp(MaxExp) is finite
-static constexpr double MinExp = -744.0346068132731; // Smallest value such that exp(MinExp) > 0
-
 double RandomDoubleFull()
 {
-	// Constants
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
 	// Declare generator
 	static std::mt19937_64 gen{ std::random_device{}() };
@@ -53,7 +54,7 @@ double RandomDoubleFull()
 	return gen() & 1 ? -val : val;
 }
 
-double RandomDoubleSpecial(const std::vector<double>& special)
+double RandomDoubleSpecial(double inf, double sup, const std::vector<double>& special)
 {
 	// Declare generators
 	static std::mt19937_64 gen{ std::random_device{}() };
@@ -63,14 +64,11 @@ double RandomDoubleSpecial(const std::vector<double>& special)
 	if (branch < (uint64_t)(GenMax * 0.2f))
 		return ChooseRandom(special);
 
-	return RandomDoubleFull();
+	return RandomFromRangeExp(inf, sup);
 }
 
-Interval RandomSpecial(size_t maxNum, const std::vector<double>& special)
+Interval RandomSpecial(size_t maxNum, double inf, double sup, const std::vector<double>& special)
 {
-	// Constants
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-
 	// Declare generator
 	static std::mt19937_64 gen{ std::random_device{}() };
 
@@ -85,8 +83,8 @@ Interval RandomSpecial(size_t maxNum, const std::vector<double>& special)
 	for (size_t i = 0; i < intNum; i++)
 	{
 		// Generate random endpoints
-		double val0 = RandomDoubleSpecial(special);
-		double val1 = RandomDoubleSpecial(special);
+		double val0 = RandomDoubleSpecial(inf, sup, special);
+		double val1 = RandomDoubleSpecial(inf, sup, special);
 		double inf = std::min(val0, val1);
 		double sup = std::max(val0, val1);
 
@@ -113,7 +111,6 @@ Interval RandomSpecial(size_t maxNum, const std::vector<double>& special)
 double RandomFromRange(double inf, double sup)
 {
 	// Constants
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 	static constexpr double Lowest = std::numeric_limits<double>::lowest();
 	static constexpr double Highest = std::numeric_limits<double>::max();
 
@@ -135,6 +132,71 @@ double RandomFromRange(double inf, double sup)
 		return sup;
 
 	return dist(gen);
+}
+
+static double SanitizeEndpoint(double endpoint)
+{
+	endpoint = std::abs(endpoint);
+
+	if (endpoint == 0)
+		return std::numeric_limits<double>::min();
+	if (endpoint == Infinity)
+		return std::numeric_limits<double>::max();
+
+	return endpoint;
+}
+
+double RandomFromRangeExp(double inf, double sup)
+{
+	enum RangeType : uint8_t { JustNeg, PosNeg, JustPos };
+
+	// Declare generator
+	static std::mt19937_64 gen{ std::random_device{}() };
+
+	// Work out range type
+	RangeType rangeType;
+	if (inf < 0 && sup > 0)
+		rangeType = PosNeg;
+	else if (inf < 0)
+		rangeType = JustNeg;
+	else if (sup > 0)
+		rangeType = JustPos;
+	else
+		return 0.0;
+
+	// Return endpoints 5% of the time respectively
+	uint64_t branch = gen();
+	if (branch < (uint64_t)(GenMax * 0.05f))
+		return inf;
+	if (branch > (uint64_t)(GenMax * 0.95f))
+		return sup;
+
+	switch (rangeType)
+	{
+	case JustNeg:
+	{
+		ReciprocalDistribution dist{ SanitizeEndpoint(sup), SanitizeEndpoint(inf) };
+		return -dist(gen);
+	}
+	case PosNeg:
+	{
+		if (branch % 2)
+		{
+			// Return negative value
+			ReciprocalDistribution dist{ std::numeric_limits<double>::min(), SanitizeEndpoint(inf)};
+			return -dist(gen);
+		}
+
+		// Return positive value
+		ReciprocalDistribution dist{ std::numeric_limits<double>::min(), SanitizeEndpoint(sup)};
+		return dist(gen);
+	}
+	case JustPos:
+	{
+		ReciprocalDistribution dist{ SanitizeEndpoint(inf), SanitizeEndpoint(sup) };
+		return dist(gen);
+	}
+	}
 }
 
 double RandomSample(const hotia::Interval& x)
@@ -160,7 +222,7 @@ double RandomSample(const hotia::Interval& x)
 	double inf = EXTRACT(x.infs, intIdx);
 	double sup = EXTRACT(x.sups, intIdx);
 
-	return RandomFromRange(inf, sup);
+	return RandomFromRangeExp(inf, sup);
 }
 
 } // End namespace hotia

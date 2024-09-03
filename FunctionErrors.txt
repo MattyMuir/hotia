@@ -1,0 +1,12 @@
+Sleef_logd4_u35avx2: 3
+Sleef_erfcd4_u15avx2: 2
+Sleef_acosd4_u35avx2: 2
+Sleef_asind4_u35avx2: 3
+Sleef_atand4_u35avx2: 2
+Sleef_cosd4_u35avx2: 4
+Sleef_coshd4_u35avx2: 2
+Sleef_sind4_u35avx2: 3
+Sleef_sinhd4_u35avx2: 4
+Sleef_tand4_u35avx2: 4
+Sleef_tanhd4_u35avx2: 3
+Sleef_atanhd4_u10avx2: 2

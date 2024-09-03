@@ -1,11 +1,20 @@
 # Hotia TODO list
 ## Not Completed
+
+#### Testing
+- Tests for LambertW
+- Sample tests with normal distribution
+- 2D sample tests
+- Subset tests
+
+#### Other
 - Small interval set optimizations
 - Don't compute trig functions if interval is definitely spanning
 - Fix functions with discontinuous singularities
-- Special case for *0 (broken with infinite intervals)
+- Special case for `x*0` (broken with infinite intervals)
 - Specialized implementation for pow-ab with single interval inputs.
 - Remove `PackArray`
+- Remove multiplicative nudging in logab
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions

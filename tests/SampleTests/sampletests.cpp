@@ -13,17 +13,21 @@ using MpfrFunc = int(*)(mpfr_ptr, mpfr_srcptr, mpfr_rnd_t);
 
 static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
-int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, const std::vector<double>& special = {0.0})
+int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infinity, double domainSup = Infinity, const std::vector<double>& special = {0.0})
 {
 	// === Parameters ===
 	static constexpr size_t NumIntervals = 100'000;
 	static constexpr size_t NumSamples = 100;
 	// ==================
 
+	// Extend domain to check boundaries
+	domainInf -= 1;
+	domainSup += 1;
+
 	for (size_t intIdx = 0; intIdx < NumIntervals; intIdx++)
 	{
 		// Generate random parent interval
-		hotia::Interval parent = hotia::RandomSpecial(4, special);
+		hotia::Interval parent = hotia::RandomSpecial(4, domainInf, domainSup, special);
 		hotia::Interval parentRange = iFunc(parent);
 		bool rangeEmpty = parentRange.IsEmpty();
 
@@ -162,31 +166,31 @@ int main(int argc, char** argv)
 	case 0: return SampleTest1D(UnaryMinus, UnaryMinus);
 	case 1: return SampleTest1D(hotia::exp, FuncBounded<mpfr_exp>);
 	case 2: return SampleTest1D(hotia::sqrt, FuncBounded<mpfr_sqrt>);
-	case 3: return SampleTest1D(hotia::log, MyLog);
-	case 4: return SampleTest1D(hotia::log2, MyLog2);
-	case 5: return SampleTest1D(hotia::log10, MyLog10);
+	case 3: return SampleTest1D(hotia::log, MyLog, 0, Infinity);
+	case 4: return SampleTest1D(hotia::log2, MyLog2, 0, Infinity);
+	case 5: return SampleTest1D(hotia::log10, MyLog10, 0, Infinity);
 	case 6: return SampleTest1D(hotia::abs, MyAbs);
-	case 7: return SampleTest1D(hotia::gamma, MyGamma, { -5, -4, -3, -2, -1, 0 });
-	case 8: return SampleTest1D(hotia::factorial, MyFactorial, { -5, -4, -3, -2, -1, 0 });
+	case 7: return SampleTest1D(hotia::gamma, MyGamma, -200, Infinity, { -5, -4, -3, -2, -1, 0 });
+	case 8: return SampleTest1D(hotia::factorial, MyFactorial, -200, Infinity, { -5, -4, -3, -2, -1, 0 });
 	case 9: return SampleTest1D(hotia::erf, FuncBounded<mpfr_erf>);
 	case 10: return SampleTest1D(hotia::erfc, FuncBounded<mpfr_erfc>);
-	case 11: return SampleTest1D(hotia::floor, FuncBounded<floor>, { -3, -2, -1, 0, 1, 2, 3 });
-	case 12: return SampleTest1D(hotia::ceil, FuncBounded<ceil>, { -3, -2, -1, 0, 1, 2, 3 });
-	case 13: return SampleTest1D(hotia::round, FuncBounded<round>, { -3, -2, -1, 0, 1, 2, 3 });
-	case 14: return SampleTest1D(hotia::trunc, FuncBounded<trunc>, { -3, -2, -1, 0, 1, 2, 3 });
+	case 11: return SampleTest1D(hotia::floor, FuncBounded<floor>, -Infinity, Infinity, { -3, -2, -1, 0, 1, 2, 3 });
+	case 12: return SampleTest1D(hotia::ceil, FuncBounded<ceil>, -Infinity, Infinity, { -3, -2, -1, 0, 1, 2, 3 });
+	case 13: return SampleTest1D(hotia::round, FuncBounded<round>, -Infinity, Infinity, { -3, -2, -1, 0, 1, 2, 3 });
+	case 14: return SampleTest1D(hotia::trunc, FuncBounded<trunc>, -Infinity, Infinity, { -3, -2, -1, 0, 1, 2, 3 });
 	case 15: return SampleTest1D(hotia::sign, MySign);
 	case 16: return SampleTest1D(hotia::sin, FuncBounded<mpfr_sin>);
 	case 17: return SampleTest1D(hotia::cos, FuncBounded<mpfr_cos>);
 	case 18: return SampleTest1D(hotia::tan, FuncBounded<mpfr_tan>);
-	case 19: return SampleTest1D(hotia::asin, FuncBounded<mpfr_asin>);
-	case 20: return SampleTest1D(hotia::acos, FuncBounded<mpfr_acos>);
+	case 19: return SampleTest1D(hotia::asin, FuncBounded<mpfr_asin>, -1, 1);
+	case 20: return SampleTest1D(hotia::acos, FuncBounded<mpfr_acos>, -1, 1);
 	case 21: return SampleTest1D(hotia::atan, FuncBounded<mpfr_atan>);
 	case 22: return SampleTest1D(hotia::sinh, FuncBounded<mpfr_sinh>);
 	case 23: return SampleTest1D(hotia::cosh, FuncBounded<mpfr_cosh>);
 	case 24: return SampleTest1D(hotia::tanh, FuncBounded<mpfr_tanh>);
 	case 25: return SampleTest1D(hotia::asinh, FuncBounded<mpfr_asinh>);
-	case 26: return SampleTest1D(hotia::acosh, FuncBounded<mpfr_acosh>);
-	case 27: return SampleTest1D(hotia::atanh, FuncBounded<mpfr_atanh>);
+	case 26: return SampleTest1D(hotia::acosh, FuncBounded<mpfr_acosh>, 1, Infinity);
+	case 27: return SampleTest1D(hotia::atanh, FuncBounded<mpfr_atanh>, -1, 1);
 	//case 28: return SampleTest1D(hotia::LambertW0, hotia::LambertW0);
 	//case 29: return SampleTest1D(hotia::LambertWM1, hotia::LambertWM1);
 	}

@@ -96,58 +96,6 @@ __m256d Prev(__m256d x)
     return INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
 }
 
-__m256d MulNext(double NudgeFactor, __m256d x)
-{
-    double posFac = 1.0 + NudgeFactor;
-    double negFac = 1.0 - NudgeFactor;
-
-    // Multiplicative nudging
-    __m256d posPack = _mm256_set1_pd(posFac);
-    __m256d negPack = _mm256_set1_pd(negFac);
-    __m256d isNeg = _mm256_cmp_pd(x, _mm256_setzero_pd(), LESS);
-    __m256d scale = _mm256_blendv_pd(posPack, negPack, isNeg);
-    __m256d nudged0 = _mm256_mul_pd(x, scale);
-
-    // Regular nudging
-    __m256d nudged1 = Next(x);
-
-    // Blend nudging
-    __m256d isDenorm = IsDenormOrZero(x);
-    __m256d nudged = _mm256_blendv_pd(nudged0, nudged1, isDenorm);
-
-    // Deal with -Infinity
-    static constexpr double Lowest = std::numeric_limits<double>::lowest();
-    nudged = _mm256_blendv_pd(nudged, _mm256_set1_pd(Lowest), IsNegInfinity(x));
-
-    return nudged;
-}
-
-__m256d MulPrev(double NudgeFactor, __m256d x)
-{
-    double posFac = 1.0 - NudgeFactor;
-    double negFac = 1.0 + NudgeFactor;
-
-    // Multiplicative nudging
-    __m256d posPack = _mm256_set1_pd(posFac);
-    __m256d negPack = _mm256_set1_pd(negFac);
-    __m256d isPos = _mm256_cmp_pd(x, _mm256_setzero_pd(), GREATER);
-    __m256d scale = _mm256_blendv_pd(negPack, posPack, isPos);
-    __m256d nudged0 = _mm256_mul_pd(x, scale);
-
-    // Regular nudging
-    __m256d nudged1 = Prev(x);
-
-    // Blend nudging
-    __m256d isDenorm = IsDenormOrZero(x);
-    __m256d nudged = _mm256_blendv_pd(nudged0, nudged1, isDenorm);
-
-    // Deal with Infinity
-    static constexpr double Highest = std::numeric_limits<double>::max();
-    nudged = _mm256_blendv_pd(nudged, _mm256_set1_pd(Highest), IsInfinity(x));
-
-    return nudged;
-}
-
 __m256d NextPZ(__m256d x)
 {
     __m256i one = _mm256_set1_epi64x(1);

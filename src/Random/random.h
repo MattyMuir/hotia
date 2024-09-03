@@ -16,9 +16,10 @@ concept RandomNumberDistribution = requires(T dist, std::mt19937 gen) {
 Trinary RandomTrinary();
 Trinary RandomTruthyTrinary();
 double RandomDoubleFull(); // Returns a random double in the range [-infinity, infinity]
-double RandomDoubleSpecial(const std::vector<double>& special);
-Interval RandomSpecial(size_t maxNum, const std::vector<double>& special);
+double RandomDoubleSpecial(double inf, double sup, const std::vector<double>& special);
+Interval RandomSpecial(size_t maxNum, double inf, double sup, const std::vector<double>& special);
 double RandomFromRange(double inf, double sup);
+double RandomFromRangeExp(double inf, double sup);
 double RandomSample(const hotia::Interval& x);
 
 template <typename DistType>

@@ -150,7 +150,7 @@ public: // TODO - make protected
 	friend bool IsSubset(const Interval& parent, const Interval& child);
 	
 	// Random
-	friend Interval RandomSpecial(size_t maxNum, const std::vector<double>& special);
+	friend Interval RandomSpecial(size_t maxNum, double inf, double sup, const std::vector<double>& special);
 	friend double RandomSample(const hotia::Interval& x);
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
 	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);

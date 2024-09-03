@@ -36,9 +36,8 @@ Interval acos(const Interval& x)
 	UnaryInterleave<AcosSimd>(&newSups, &newInfs, x.infs, x.sups, x.intNum);
 
 	// Nudging
-	static constexpr double NudgeFactor = 3.885780586188048e-16;
-	newInfs = MulPrevPZ(NudgeFactor, newInfs);
-	newSups = MulNextPZ(NudgeFactor, newSups);
+	newInfs = PrevN<2>(newInfs);
+	newSups = NextN<2>(newSups);
 
 	// Blend in 0 and pi
 	__m256d zero = _mm256_setzero_pd();

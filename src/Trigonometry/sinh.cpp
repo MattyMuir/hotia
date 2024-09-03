@@ -26,9 +26,8 @@ Interval sinh(const Interval& x)
 	__m256d newInfs, newSups;
 	UnaryInterleave<SinhSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 
-	static constexpr double NudgeFactor = 3.885780586188048e-16;
-	newInfs = MulPrevPZ(NudgeFactor, newInfs);
-	newSups = MulNextPZ(NudgeFactor, newSups);
+	newInfs = PrevN<4>(newInfs);
+	newSups = NextN<4>(newSups);
 	return Interval{ newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
 }
 

@@ -67,9 +67,8 @@ Interval sin(const Interval& x)
 	__m256d newSups = _mm256_max_pd(infSin, supSin);
 
 	// Nudging
-	static constexpr double NudgeFactor = 3.885780586188048e-16;
-	newInfs = MulPrevPZ(NudgeFactor, newInfs);
-	newSups = MulNextPZ(NudgeFactor, newSups);
+	newInfs = PrevN<3>(newInfs);
+	newSups = NextN<3>(newSups);
 
 	newInfs = _mm256_blendv_pd(newInfs, _mm256_set1_pd(-1.0), INT_TO_DBL(bottomInf));
 	newSups = _mm256_blendv_pd(newSups, _mm256_set1_pd(1.0), INT_TO_DBL(topSups));

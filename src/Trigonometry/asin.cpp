@@ -36,9 +36,8 @@ Interval asin(const Interval& x)
 	UnaryInterleave<AsinSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
 
 	// Nudging
-	static constexpr double NudgeFactor = 3.885780586188048e-16;
-	newInfs = MulPrevPZ(NudgeFactor, newInfs);
-	newSups = MulNextPZ(NudgeFactor, newSups);
+	newInfs = PrevN<3>(newInfs);
+	newSups = NextN<3>(newSups);
 
 	// Blend in -pi/2 and pi/2
 	__m256d negPiHalf = _mm256_set1_pd(-PI_HALF_UP);

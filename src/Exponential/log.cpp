@@ -42,9 +42,8 @@ Interval LogImpl(const Interval& x, bool nudge)
 	// Nudging
 	if (nudge)
 	{
-		static constexpr double NudgeFactor = 3.885780586188048e-16;
-		newInfs = MulPrevPZ(NudgeFactor, newInfs);
-		newSups = MulNextPZ(NudgeFactor, newSups);
+		newInfs = PrevN<3>(newInfs);
+		newSups = NextN<3>(newSups);
 	}
 
 	// Blend in x = 0

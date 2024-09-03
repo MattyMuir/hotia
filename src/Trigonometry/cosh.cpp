@@ -32,9 +32,8 @@ Interval cosh(const Interval& x)
 	__m256d newSups = _mm256_max_pd(infCosh, supCosh);
 
 	// Nudging
-	static constexpr double NudgeFactor = 3.885780586188048e-16;
-	newInfs = MulPrevPZ(NudgeFactor, newInfs);
-	newSups = MulNextPZ(NudgeFactor, newSups);
+	newInfs = PrevN<2>(newInfs);
+	newSups = NextN<2>(newSups);
 
 	// Blend in minima
 	__m256d one = _mm256_set1_pd(1.0);

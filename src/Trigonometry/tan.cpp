@@ -53,9 +53,8 @@ Interval tan(const Interval& x)
 	__m256d infinityPack = _mm256_set1_pd(Inf);
 
 	// Nudging
-	static constexpr double NudgeFactor = 3.885780586188048e-16;
-	infTan = MulPrevPZ(NudgeFactor, infTan);
-	supTan = MulNextPZ(NudgeFactor, supTan);
+	infTan = PrevN<4>(infTan);
+	supTan = NextN<4>(supTan);
 
 	// Compute newInfs and newSups for non-splitting intervals
 	__m256d newInfs[2], newSups[2];
