@@ -11,13 +11,13 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 8'000;
+	static constexpr size_t Iter = 50'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ -0.3678794411, 10 };
+	std::uniform_real_distribution<double> dist{ -1, 1 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
-		data.push_back(hotia::RandomClean(4, dist));
+		data.push_back(hotia::RandomClean(1, dist));
 
 	// Test
 	hotia::Interval c{ 0.0, 0.0 };
@@ -25,8 +25,8 @@ void SpeedTest()
 	TIMER(t);
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
-		for (size_t i = 0; i < DataNum - 1; i++)
-			c = hotia::lambertw(0, data[i]);
+		for (size_t i = 0; i < DataNum; i++)
+			c = hotia::log(data[i]);
 	}
 	STOP_LOG(t);
 
@@ -66,24 +66,5 @@ void ReductionTest()
 
 int main()
 {
-	/*
-	Parent:
-	d: false c: false
-	[-3.9394147476832074e-39, 1.5386634031335546e-192] d:TF
-	[-1.3654086167230982e-291, 1.6691352461630312e-92] d:F
-	[-0.5066789551705512, -6.793202328895605e-30] d:TF
-	Parent Range:
-	d: false c: false
-	[-0.531328292631748, -6.793202328895603e-30] d:TF
-	[-3.9394147476832093e-39, 1.5386634031335554e-192] d:TF
-	 Sample:
-	-0.5066789551705512
-	 SampleValue:
-	[-0.5313282926317481, -0.531328292631748]
-	*/
-
-	hotia::Interval parent{ -0.5066789551705512, -6.793202328895605e-30 };
-	hotia::Interval parentRange = asin(parent);
-
-	std::cout << std::format("{}\n", parentRange);
+	SpeedTest();
 }

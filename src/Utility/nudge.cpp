@@ -53,13 +53,6 @@ __m256d IsDenorm(__m256d x)
     return isDenorm;
 }
 
-__m256d IsDenormOrZero(__m256d x)
-{
-    static constexpr double min = std::numeric_limits<double>::min();
-    __m256d isDenorm = _mm256_cmp_pd(Abs(x), _mm256_set1_pd(min), LESS);
-    return isDenorm;
-}
-
 __m256d Next(__m256d x)
 {
     __m256i one = _mm256_set1_epi64x(1);

@@ -236,9 +236,9 @@ Interval log(double b, const Interval& x)
 	// Special values
 	if (b == 2.0) return log2(x);
 	if (b == 10.0) return log10(x);
+	if (b <= 0.0) return Interval::Empty();
 
 	HANDLE_EMPTY(x);
-	if (b <= 0.0) return Interval::Empty();
 
 	// Determine properties
 	__m256d zero = _mm256_setzero_pd();

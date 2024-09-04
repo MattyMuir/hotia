@@ -17,7 +17,6 @@ __m256d IsInfinity(__m256d x);
 __m256d IsNegInfinity(__m256d x);
 __m256d IsNaN(__m256d x);
 __m256d IsDenorm(__m256d x);
-__m256d IsDenormOrZero(__m256d x);
 
 // Nudging
 __m256d Next(__m256d x);

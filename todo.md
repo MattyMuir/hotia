@@ -15,6 +15,7 @@
 - Special case for `x*0` (broken with infinite intervals)
 - Specialized implementation for pow-ab with single interval inputs.
 - Remove multiplicative nudging in logab
+- Get quadrant from `sin` and `cos` more efficiently
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions
