@@ -7,6 +7,7 @@
 #include "../src/Testing/ReductionSet.h"
 #include "../src/Testing/naivereduce.h"
 #include "../src/Utility/nudge.h"
+#include "../src/Random/ReciprocalDistribution.h"
 
 void SpeedTest()
 {
@@ -66,6 +67,16 @@ void ReductionTest()
 
 int main()
 {
-	hotia::Interval x{ -7.6269858590233276e-115, -6.620479654273e-322 };
-	hotia::Interval y = hotia::lambertw(-1, x);
+	/*
+	Parent:
+	d: false c: false
+	[-1.2638130621504975e+72, -710.2656435401851] d:T
+	Parent Range:
+	d: false c: false
+	[-inf, -1.7976931348623151e+308] d:T
+	 Sample:
+	-710.2656435401851
+	 SampleValue:
+	[-1.456866239328842e+308, -1.4568662393288417e+308]
+	*/
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include <iostream> // TODO - remove
 #include <random>
 
 namespace hotia
@@ -7,21 +8,27 @@ namespace hotia
 class ReciprocalDistribution
 {
 public:
-	ReciprocalDistribution(double low_, double high_);
+	ReciprocalDistribution(double min_, double max_);
+
+	double Min() const;
+	double Max() const;
 
 	template <typename Engine>
 	double operator()(Engine& eng)
 	{
 		double val = dist(eng);
 
-		if (val < 0.5)
-			return low * std::exp(val * logWidth);
+		if (useMean && val > 0.25 && val < 0.75)
+			return geometricMean * std::exp((val - 0.5) * logWidth);
 
-		return high / std::exp((1 - val) * logWidth);
+		if (val < 0.5)
+			return min * std::exp(val * logWidth);
+		return max / std::exp((1 - val) * logWidth);
 	}
 
 protected:
-	double low, high, logWidth;
+	double min, max, logWidth, geometricMean;
+	bool useMean;
 	std::uniform_real_distribution<double> dist;
 };
 

@@ -1,22 +1,41 @@
 #include "ReciprocalDistribution.h"
 
+#include <numeric>
+
 namespace hotia
 {
 
-ReciprocalDistribution::ReciprocalDistribution(double low_, double high_)
-	: low(low_), high(high_), dist(0, 1)
+ReciprocalDistribution::ReciprocalDistribution(double min_, double max_)
+	: min(min_), max(max_), dist(0, 1)
 {
-	int lowExp, highExp;
-	std::frexp(low, &lowExp);
-	if (std::isfinite(high))
-		std::frexp(high, &highExp);
-	else
-		highExp = 1024;
+	int minExp, maxExp;
+	double minMan = std::frexp(min, &minExp);
+	double maxMan = std::frexp(max, &maxExp);
 
-	if (highExp - lowExp > 10)
-		logWidth = std::log(high) - std::log(low);
+	// Compute logWidth
+	if (maxExp - minExp > 10)
+		logWidth = std::log(max) - std::log(min);
 	else
-		logWidth = std::log1p((high - low) / low);
+		logWidth = std::log1p((max - min) / min);
+
+	// Compute geometricMean
+	double meanMan = sqrt(minMan * maxMan);
+	double meanExp = std::midpoint(minExp, maxExp);
+	geometricMean = meanMan * std::pow(2.0, meanExp);
+
+	// Check if mean is needed
+	double expMidpoint = exp(logWidth / 2);
+	useMean = !std::isfinite(min * expMidpoint) || !std::isfinite(max / expMidpoint);
+}
+
+double ReciprocalDistribution::Min() const
+{
+	return min;
+}
+
+double ReciprocalDistribution::Max() const
+{
+	return max;
 }
 
 } // End namespace hotia

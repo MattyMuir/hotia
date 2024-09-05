@@ -20,7 +20,7 @@ int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infi
 {
 	// === Parameters ===
 	static constexpr size_t NumSamples = 100;
-	static constexpr size_t MaxSetSize = 1;
+	static constexpr size_t MaxSetSize = 4;
 	// ==================
 
 	// Extend domain to check boundaries
@@ -161,7 +161,7 @@ std::pair<double, double> MyFactorial(double x)
 int main(int argc, char** argv)
 {
 	size_t testIdx;
-	if (GetTestIndex(testIdx, argc, argv) == 1)
+	if (GetTestIndex(testIdx, argc, argv))
 		return 1;
 
 	switch (testIdx)

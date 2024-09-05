@@ -139,7 +139,7 @@ static double SanitizeEndpoint(double endpoint)
 	endpoint = std::abs(endpoint);
 
 	if (endpoint == 0)
-		return std::numeric_limits<double>::min();
+		return std::numeric_limits<double>::denorm_min();
 	if (endpoint == Infinity)
 		return std::numeric_limits<double>::max();
 
@@ -183,12 +183,12 @@ double RandomFromRangeExp(double inf, double sup)
 		if (branch % 2)
 		{
 			// Return negative value
-			ReciprocalDistribution dist{ std::numeric_limits<double>::min(), SanitizeEndpoint(inf)};
+			ReciprocalDistribution dist{ std::numeric_limits<double>::denorm_min(), SanitizeEndpoint(inf)};
 			return -dist(gen);
 		}
 
 		// Return positive value
-		ReciprocalDistribution dist{ std::numeric_limits<double>::min(), SanitizeEndpoint(sup)};
+		ReciprocalDistribution dist{ std::numeric_limits<double>::denorm_min(), SanitizeEndpoint(sup)};
 		return dist(gen);
 	}
 	case JustPos:
