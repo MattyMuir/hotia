@@ -1,10 +1,10 @@
 #pragma once
-#include <iostream> // TODO - remove
 #include <random>
 
 namespace hotia
 {
 
+// Reciprocal distribution between two positive, finite endpoints
 class ReciprocalDistribution
 {
 public:
@@ -30,6 +30,10 @@ protected:
 	double min, max, logWidth, geometricMean;
 	bool useMean;
 	std::uniform_real_distribution<double> dist;
+
+	ReciprocalDistribution() = default;
+
+	friend class ReciprocalDistributionEx;
 };
 
 } // End namespace hotia

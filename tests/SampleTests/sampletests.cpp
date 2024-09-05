@@ -16,21 +16,24 @@ using MpfrFunc = int(*)(mpfr_ptr, mpfr_srcptr, mpfr_rnd_t);
 static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
 int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infinity, double domainSup = Infinity,
-	const std::vector<double>& special = {0.0}, size_t numIntervals = 100'000)
+	const std::vector<double>& special = { 0.0 }, size_t numIntervals = 100'000)
 {
 	// === Parameters ===
 	static constexpr size_t NumSamples = 100;
 	static constexpr size_t MaxSetSize = 4;
 	// ==================
 
+	static std::mt19937_64 gen{ std::random_device{}() };
+
 	// Extend domain to check boundaries
 	domainInf -= 1;
 	domainSup += 1;
 
+	hotia::SpecialDistribution parentDist{ domainInf, domainSup, special };
 	for (size_t intIdx = 0; intIdx < numIntervals; intIdx++)
 	{
 		// Generate random parent interval
-		hotia::Interval parent = hotia::RandomSpecial(MaxSetSize, domainInf, domainSup, special);
+		hotia::Interval parent = hotia::Random(MaxSetSize, parentDist);
 		hotia::Interval parentRange = iFunc(parent);
 		bool rangeEmpty = parentRange.IsEmpty();
 
@@ -41,9 +44,11 @@ int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infi
 			continue;
 		}
 
+		hotia::SampleDistribution sampleDist{ parent };
+
 		for (size_t sampleIdx = 0; sampleIdx < NumSamples; sampleIdx++)
 		{
-			double sample = hotia::RandomSample(parent);
+			double sample = sampleDist(gen);
 			auto[valLow, valHigh] = dFunc(sample);
 
 			if (rangeEmpty && !std::isnan(valLow))

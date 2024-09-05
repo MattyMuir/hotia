@@ -2,11 +2,10 @@
 ## Not Completed
 
 #### Testing
-- Tests for LambertW
-- Sample tests with normal distribution
+- Sample tests with uniform distribution
 - 2D sample tests
 - Subset tests
-- Clean up code in `random` to use another distribution class
+- Refactor pow tests to use distribution classes
 
 #### Other
 - Small interval set optimizations
@@ -16,6 +15,9 @@
 - Specialized implementation for pow-ab with single interval inputs.
 - Remove multiplicative nudging in logab
 - Get quadrant from `sin` and `cos` more efficiently
+- Bug with gamma near poles
+- Bug with sinh and cosh above 709
+- Bug with W(-1,x) for denormalized arguments
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions
@@ -29,3 +31,5 @@
 - Definitely looks like logab has bugs (`splitBInfLog` and `splitBSupLog` are unused)
 - Fix multiplicative nudging for denormalized values
 - Remove `PackArray`
+- Tests for LambertW
+- Clean up code in `random` to use another distribution class

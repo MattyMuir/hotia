@@ -4,28 +4,25 @@
 
 #include "../Interval/Interval.h"
 #include "../Reduction/simdsort.h"
+#include "../Utility/nudge.h"
+
+#include "ReciprocalDistribution.h"
+#include "ReciprocalDistributionEx.h"
+#include "SpecialDistribution.h"
+#include "SampleDistribution.h"
 
 namespace hotia
 {
 
-template<typename T>
-concept RandomNumberDistribution = requires(T dist, std::mt19937 gen) {
-	{ dist(gen) } -> std::convertible_to<typename T::result_type>;
-};
-
 Trinary RandomTrinary();
 Trinary RandomTruthyTrinary();
-double RandomDoubleFull(); // Returns a random double in the range [-infinity, infinity]
-double RandomDoubleSpecial(double inf, double sup, const std::vector<double>& special);
-Interval RandomSpecial(size_t maxNum, double inf, double sup, const std::vector<double>& special);
-double RandomFromRange(double inf, double sup);
-double RandomFromRangeExp(double inf, double sup);
-double RandomSample(const hotia::Interval& x);
 
 template <typename DistType>
-Interval Random(size_t num, DistType dist)
+Interval Random(size_t maxNum, DistType dist)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
+
+	size_t num = gen() % maxNum + 1;
 
 	// Generate random values
 	double aMem[4], bMem[4];
@@ -40,6 +37,12 @@ Interval Random(size_t num, DistType dist)
 	__m256d b = _mm256_loadu_pd(bMem);
 	__m256d newInfs = _mm256_min_pd(a, b);
 	__m256d newSups = _mm256_max_pd(a, b);
+
+	// Remove infinity point intervals
+	__m256d dblMax = _mm256_set1_pd(std::numeric_limits<double>::max());
+	__m256d dblMin = _mm256_set1_pd(std::numeric_limits<double>::lowest());
+	newInfs = _mm256_blendv_pd(newInfs, dblMax, IsInfinity(newInfs));
+	newSups = _mm256_blendv_pd(newSups, dblMin, IsNegInfinity(newSups));
 
 	// Generate properties
 	std::array<Trinary, 4> newDef;
