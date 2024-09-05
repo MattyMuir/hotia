@@ -11,7 +11,7 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 50'000;
+	static constexpr size_t Iter = 150'000;
 
 	// Prepare data
 	std::uniform_real_distribution<double> dist{ -1, 1 };
@@ -66,5 +66,6 @@ void ReductionTest()
 
 int main()
 {
-	SpeedTest();
+	hotia::Interval x{ -7.6269858590233276e-115, -6.620479654273e-322 };
+	hotia::Interval y = hotia::lambertw(-1, x);
 }

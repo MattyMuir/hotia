@@ -4,7 +4,9 @@
 #include <functional>
 #include <limits>
 
-#include "mpfr.h"
+#include <mpfr.h>
+#include "ReferenceLambertW.h"
+#include "../src/Utility/constants.h"
 
 using IntervalFunc = hotia::Interval(*)(const hotia::Interval&);
 using DoubleFunc = double(*)(double);
@@ -13,21 +15,22 @@ using MpfrFunc = int(*)(mpfr_ptr, mpfr_srcptr, mpfr_rnd_t);
 
 static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
-int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infinity, double domainSup = Infinity, const std::vector<double>& special = {0.0})
+int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infinity, double domainSup = Infinity,
+	const std::vector<double>& special = {0.0}, size_t numIntervals = 100'000)
 {
 	// === Parameters ===
-	static constexpr size_t NumIntervals = 100'000;
 	static constexpr size_t NumSamples = 100;
+	static constexpr size_t MaxSetSize = 1;
 	// ==================
 
 	// Extend domain to check boundaries
 	domainInf -= 1;
 	domainSup += 1;
 
-	for (size_t intIdx = 0; intIdx < NumIntervals; intIdx++)
+	for (size_t intIdx = 0; intIdx < numIntervals; intIdx++)
 	{
 		// Generate random parent interval
-		hotia::Interval parent = hotia::RandomSpecial(4, domainInf, domainSup, special);
+		hotia::Interval parent = hotia::RandomSpecial(MaxSetSize, domainInf, domainSup, special);
 		hotia::Interval parentRange = iFunc(parent);
 		bool rangeEmpty = parentRange.IsEmpty();
 
@@ -191,7 +194,7 @@ int main(int argc, char** argv)
 	case 25: return SampleTest1D(hotia::asinh, FuncBounded<mpfr_asinh>);
 	case 26: return SampleTest1D(hotia::acosh, FuncBounded<mpfr_acosh>, 1, Infinity);
 	case 27: return SampleTest1D(hotia::atanh, FuncBounded<mpfr_atanh>, -1, 1);
-	//case 28: return SampleTest1D(hotia::LambertW0, hotia::LambertW0);
-	//case 29: return SampleTest1D(hotia::LambertWM1, hotia::LambertWM1);
+	case 28: return SampleTest1D(hotia::LambertW0, ReferenceLambertW0, EM_UP, Infinity, { 0.0 }, 10000);
+	case 29: return SampleTest1D(hotia::LambertWM1, ReferenceLambertWM1, EM_UP, 0, { 0.0 }, 10000);
 	}
 }

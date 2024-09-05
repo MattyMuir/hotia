@@ -5,7 +5,7 @@ cmake_policy(SET CMP0069 NEW)
 include(../../macros.cmake)
 
 # === Create Executable ===
-add_executable(sampletests "sampletests.cpp")
+add_executable(sampletests "sampletests.cpp" "ReferenceLambertW.cpp" "ReferenceLambertW.h")
 
 # === Libraries ===
 target_link_libraries(sampletests PUBLIC hotia)
