@@ -59,8 +59,8 @@ std::pair<double, double> Bisection(double x, mpfr_t low, mpfr_t high, bool incr
 		}
 	}
 
-	double lowD = mpfr_get_d(low, MPFR_RNDN);
-	double highD = mpfr_get_d(high, MPFR_RNDN);
+	double lowD = mpfr_get_d(low, MPFR_RNDD);
+	double highD = mpfr_get_d(high, MPFR_RNDU);
 
 	mpfr_clear(m);
 	mpfr_clear(yLow);

@@ -16,7 +16,6 @@
 - Remove multiplicative nudging in logab
 - Get quadrant from `sin` and `cos` more efficiently
 - Bug with gamma near poles
-- Bug with sinh and cosh above 709
 - Bug with W(-1,x) for denormalized arguments
 
 ## Completed
@@ -33,3 +32,4 @@
 - Remove `PackArray`
 - Tests for LambertW
 - Clean up code in `random` to use another distribution class
+- Bug with sinh and cosh above 709

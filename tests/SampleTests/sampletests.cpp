@@ -5,6 +5,7 @@
 #include <limits>
 
 #include <mpfr.h>
+
 #include "ReferenceLambertW.h"
 #include "../src/Utility/constants.h"
 

@@ -20,8 +20,10 @@ ReciprocalDistribution::ReciprocalDistribution(double min_, double max_)
 
 	// Compute geometricMean
 	double meanMan = sqrt(minMan * maxMan);
-	double meanExp = std::midpoint(minExp, maxExp);
-	geometricMean = meanMan * std::pow(2.0, meanExp);
+	int expSum = minExp + maxExp;
+	geometricMean = std::ldexp(meanMan, expSum / 2);
+	if (expSum % 2)
+		geometricMean *= 1.4142135623730950488;
 
 	// Check if mean is needed
 	double expMidpoint = exp(logWidth / 2);
