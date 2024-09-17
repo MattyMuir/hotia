@@ -21,8 +21,13 @@ target_include_directories(${PROJECT_NAME}
 
 # === Link Libraries ===
 find_package(sleef REQUIRED)
-target_link_libraries(hotia PRIVATE sleef::sleef)
+target_link_libraries(hotia PUBLIC sleef::sleef)
 target_include_directories(hotia PRIVATE ${SLEEF_INCLUDE_DIR})
+
+find_package(MuirLambertW)
+target_link_libraries(hotia PUBLIC MuirLambertW::MuirLambertW)
+get_target_property(MUIRLAMBERTW_INCLUDE_DIR MuirLambertW::MuirLambertW INTERFACE_INCLUDE_DIRECTORIES)
+target_include_directories(hotia PRIVATE "${MUIRLAMBERTW_INCLUDE_DIR}")
 
 # === Feature Enables ===
 if (CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -33,12 +38,11 @@ enable_ipo(hotia)
 set_arch(hotia)
 
 # === Install ===
-# paths for binaries and headers
+# Paths for binaries and headers
 install(TARGETS ${PROJECT_NAME}
     EXPORT "${PROJECT_NAME}Config"
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} # lib
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} # lib
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} # bin
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} # include
     PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME} # include/SomeLibrary
 )

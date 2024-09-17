@@ -1,5 +1,5 @@
 #pragma once
-#ifndef __AVX2__
+#ifndef __AVX__
 #define __AVX__
 #endif
 #ifndef __AVX2__
