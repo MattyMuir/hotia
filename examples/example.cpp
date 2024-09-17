@@ -81,4 +81,8 @@ int main()
 	 SampleValue:
 	[inf, inf]
 	*/
+
+	hotia::Interval x{ -INFINITY, INFINITY };
+	hotia::Interval zero{ 0, 0.000000000001 };
+	std::cout << std::format("{}\n", x * zero);
 }

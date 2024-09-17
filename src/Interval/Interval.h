@@ -66,6 +66,7 @@ public: // TODO - make protected
 	friend Interval operator-(const Interval& x);
 	friend Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge);
 	friend Interval Reciprocal(const Interval& x, bool nudge);
+	friend Interval MulZero(const Interval& a);
 
 	// Scalar Arithmetic
 	friend Interval operator+(const Interval& a, double d);

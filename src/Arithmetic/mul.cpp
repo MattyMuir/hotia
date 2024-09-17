@@ -84,11 +84,20 @@ Interval operator*(const Interval& a, const Interval& b)
 	return MulImpl(a, b, false);
 }
 
+Interval MulZero(const Interval& a)
+{
+	size_t intNum = (a.Num() > 0) ? 1 : 0;
+	return Interval{ _mm256_setzero_pd(), _mm256_setzero_pd(), intNum, { a.Def(), F, F, F }, a.allDef, a.allCont };
+}
+
 Interval operator*(const Interval& a, double d)
 {
-	HANDLE_EMPTY(a);
-	__m256d dPack = _mm256_set1_pd(d);
+	if (d == 0)
+		return MulZero(a);
 
+	HANDLE_EMPTY(a);
+
+	__m256d dPack = _mm256_set1_pd(d);
 	__m256d newInfs, newSups;
 	if (d < 0)
 	{

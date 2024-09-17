@@ -11,11 +11,11 @@
 - Small interval set optimizations
 - Don't compute trig functions if interval is definitely spanning
 - Fix functions with discontinuous singularities
-- Special case for `x*0` (broken with infinite intervals)
 - Specialized implementation for pow-ab with single interval inputs.
 - Remove multiplicative nudging in logab
 - Get quadrant from `sin` and `cos` more efficiently
 - Bug with gamma near poles
+- Bug with sleef `exp` and `pow` returning infinity too soon
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions
@@ -33,3 +33,4 @@
 - Clean up code in `random` to use another distribution class
 - Bug with sinh and cosh above 709
 - Bug with W(-1,x) for denormalized arguments
+- Special case for `x*0` (broken with infinite intervals)
