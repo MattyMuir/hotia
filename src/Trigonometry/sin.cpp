@@ -29,6 +29,14 @@ Interval sin(const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
+	// Find definitely spanning intervals
+	__m256d del = _mm256_sub_pd(x.sups, x.infs);
+	__m256i spanning = DBL_TO_INT(_mm256_cmp_pd(del, _mm256_set1_pd(PI2_DOWN), GREATER_EQUAL));
+
+	// Early exit if all intervals are spanning
+	if (SIZED_ALL(_mm256_castsi256_pd(spanning), x.intNum))
+		return Interval{ _mm256_set1_pd(-1), _mm256_set1_pd(1), 1, { x.Def() }, x.allDef, x.allCont };
+
 	// Compute sincos
 	__m256d infSin, infCos, supSin, supCos;
 	UnaryInterleave2<SincosSimd>(&infSin, &infCos, &supSin, &supCos, x.infs, x.sups, x.intNum);
@@ -37,14 +45,10 @@ Interval sin(const Interval& x)
 	__m256i infQuad = Quadrant(infSin, infCos);
 	__m256i supQuad = Quadrant(supSin, supCos);
 
-	// Find spanning intervals
-	__m256d del = _mm256_sub_pd(x.sups, x.infs);
-	__m256i spanning = DBL_TO_INT(_mm256_cmp_pd(del, _mm256_set1_pd(PI2_DOWN), GREATER_EQUAL));
-	__m256i sameQuad = _mm256_cmpeq_epi64(infQuad, supQuad);
+	// Update spanning intervals with quadrant information
 	__m256i delAbovePi = DBL_TO_INT(_mm256_cmp_pd(del, _mm256_set1_pd(PI_DOWN), GREATER_EQUAL));
+	__m256i sameQuad = _mm256_cmpeq_epi64(infQuad, supQuad);
 	spanning = _mm256_or_si256(spanning, _mm256_and_si256(sameQuad, delAbovePi));
-	spanning = _mm256_or_si256(spanning, DBL_TO_INT(IsNotFinite(x.infs)));
-	spanning = _mm256_or_si256(spanning, DBL_TO_INT(IsNotFinite(x.sups)));
 
 	// Find bottom infs
 	__m256i bottomInf = IsQuad(supQuad, QUADRANT_0);

@@ -29,14 +29,18 @@ Interval tan(const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
-	// Compute tan of infs and sups
-	__m256d infTan, supTan;
-	UnaryInterleave<TanSimd>(&infTan, &supTan, x.infs, x.sups, x.intNum);
+	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
 	// Find spanning intervals
 	__m256d del = _mm256_sub_pd(x.sups, x.infs);
 	__m256d spanning = _mm256_cmp_pd(del, _mm256_set1_pd(PI_DOWN), GREATER_EQUAL);
-	spanning = _mm256_or_pd(spanning, IsNotFinite(x.infs)); // Infinity point interval is still spanning
+
+	if (SIZED_ALL(spanning, x.intNum))
+		return Interval{ _mm256_set1_pd(-Infinity), _mm256_set1_pd(Infinity), 1, { x.Def() && TF }, false, false };
+
+	// Compute tan of infs and sups
+	__m256d infTan, supTan;
+	UnaryInterleave<TanSimd>(&infTan, &supTan, x.infs, x.sups, x.intNum);
 
 	// Find spliting intervals
 	__m256d splitting = _mm256_cmp_pd(supTan, infTan, LESS);
@@ -48,9 +52,8 @@ Interval tan(const Interval& x)
 	discontMask &= (1 << x.intNum) - 1;
 	bool allCont = x.allCont && (discontMask == 0);
 
-	static constexpr double Inf = std::numeric_limits<double>::infinity();
-	__m256d negInfinityPack = _mm256_set1_pd(-Inf);
-	__m256d infinityPack = _mm256_set1_pd(Inf);
+	__m256d negInfinityPack = _mm256_set1_pd(-Infinity);
+	__m256d infinityPack = _mm256_set1_pd(Infinity);
 
 	// Nudging
 	infTan = PrevN<4>(infTan);
@@ -71,7 +74,7 @@ Interval tan(const Interval& x)
 	{
 		if (splitMask & 1)
 		{
-			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = -Inf;
+			EXTRACT(newInfs[writeIdx / 4], writeIdx % 4) = -Infinity;
 			EXTRACT(newSups[writeIdx / 4], writeIdx % 4) = EXTRACT(supTan, i);
 			def[writeIdx] = x.def[i];
 			writeIdx++;

@@ -15,7 +15,7 @@ void SpeedTest()
 	static constexpr size_t Iter = 150'000;
 
 	// Prepare data
-	std::uniform_real_distribution<double> dist{ -1, 1 };
+	std::uniform_real_distribution<double> dist{ -200, 200 };
 	std::vector<hotia::Interval> data;
 	for (size_t i = 0; i < DataNum; i++)
 		data.push_back(hotia::RandomClean(1, dist));
@@ -27,7 +27,7 @@ void SpeedTest()
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
 		for (size_t i = 0; i < DataNum; i++)
-			c = hotia::log(data[i]);
+			c = hotia::sin(data[i]);
 	}
 	STOP_LOG(t);
 
@@ -82,7 +82,5 @@ int main()
 	[inf, inf]
 	*/
 
-	hotia::Interval x{ -INFINITY, INFINITY };
-	hotia::Interval zero{ 0, 0.000000000001 };
-	std::cout << std::format("{}\n", x * zero);
+	SpeedTest();
 }

@@ -9,11 +9,9 @@
 
 #### Other
 - Small interval set optimizations
-- Don't compute trig functions if interval is definitely spanning
 - Fix functions with discontinuous singularities
 - Specialized implementation for pow-ab with single interval inputs.
 - Remove multiplicative nudging in logab
-- Get quadrant from `sin` and `cos` more efficiently
 - Bug with gamma near poles
 - Bug with sleef `exp` and `pow` returning infinity too soon
 
@@ -34,3 +32,5 @@
 - Bug with sinh and cosh above 709
 - Bug with W(-1,x) for denormalized arguments
 - Special case for `x*0` (broken with infinite intervals)
+- Don't compute trig functions if interval is definitely spanning
+- Get quadrant from `sin` and `cos` more efficiently
