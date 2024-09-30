@@ -4,19 +4,29 @@
 include(macros.cmake)
 
 # === Configuration ===
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.21)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Enable multi-processor build
 enable_mp()
 
 # Options
-option(WARNINGS "Enables warnings" OFF)
+set(WARNINGS OFF CACHE BOOL "Enables warnings" )
 if (WARNINGS)
 	add_compile_options("-Wall")
     add_compile_options("-Wextra")
     add_compile_options("-Wpedantic")
     enable_clangtidy()
+endif()
+
+set(HOTIA_NO_ITERATOR_DEBUGGING OFF CACHE BOOL "Disable iterator debugging")
+if (HOTIA_NO_ITERATOR_DEBUGGING)
+    add_compile_definitions(_HAS_ITERATOR_DEBUGGING=0)
+endif()
+
+set(HOTIA_MSVC_STATIC_RUNTIME OFF CACHE BOOL "Use static C runtime library when taregting MSVC ABI")
+if (MUIRW_MSVC_STATIC_RUNTIME)
+    use_static_msvc_crt()
 endif()
 
 # === Projects ===

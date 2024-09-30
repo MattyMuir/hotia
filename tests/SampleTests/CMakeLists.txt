@@ -16,6 +16,9 @@ target_link_libraries(sampletests PUBLIC "C:/vcpkg/installed/x64-windows-static/
 target_include_directories(sampletests PUBLIC "C:/vcpkg/installed/x64-windows-static/include")
 
 # === Feature Enables ===
+if (HOTIA_MSVC_STATIC_RUNTIME)
+	set_property(TARGET sampletests PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
 set_property(TARGET sampletests PROPERTY CXX_STANDARD 20)
 enable_ipo(sampletests)
 set_arch(sampletests)

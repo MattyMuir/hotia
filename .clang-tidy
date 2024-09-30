@@ -9,7 +9,8 @@ readability-*,
 -readability-braces-around-statements,
 -readability-implicit-bool-conversion,
 -readability-uppercase-literal-suffix,
--readability-redundant-access-specifiers
+-readability-redundant-access-specifiers,
+-readability-math-missing-parentheses
 '
 
 WarningsAsErrors: ''
