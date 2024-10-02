@@ -25,7 +25,7 @@ if (HOTIA_NO_ITERATOR_DEBUGGING)
 endif()
 
 set(HOTIA_MSVC_STATIC_RUNTIME OFF CACHE BOOL "Use static C runtime library when taregting MSVC ABI")
-if (MUIRW_MSVC_STATIC_RUNTIME)
+if (HOTIA_MSVC_STATIC_RUNTIME)
     use_static_msvc_crt()
 endif()
 
