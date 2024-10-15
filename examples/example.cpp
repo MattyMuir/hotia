@@ -12,7 +12,7 @@
 void SpeedTest()
 {
 	static constexpr size_t DataNum = 1'000;
-	static constexpr size_t Iter = 150'000;
+	static constexpr size_t Iter = 50'000;
 
 	// Prepare data
 	std::uniform_real_distribution<double> dist{ -200, 200 };
@@ -26,8 +26,8 @@ void SpeedTest()
 	TIMER(t);
 	for (size_t iter = 0; iter < Iter; iter++)
 	{
-		for (size_t i = 0; i < DataNum; i++)
-			c = hotia::sin(data[i]);
+		for (size_t i = 0; i < DataNum - 1; i++)
+			c = data[i] / data[i + 1];
 	}
 	STOP_LOG(t);
 
@@ -67,20 +67,12 @@ void ReductionTest()
 
 int main()
 {
-	/*
-	Parent:
-	d: false c: false
-	[-9.060648036444665e-173, 1] d:T
-	[-3.52084826194443e-260, 1.7976931348623157e+308] d:T
-	[3, 1.7976931348623157e+308] d:TF
-	Parent Range:
-	d: false c: false
-	[-1, 1.7976931348623157e+308] d:TF
-	 Sample:
-	inf
-	 SampleValue:
-	[inf, inf]
-	*/
+	//SpeedTest();
+	
+	hotia::Interval x{ -0.91999991159999950, -0.27999991159999948 };
+	hotia::Interval y{ -0.74999993489999972, -0.10999993489999982 };
+	hotia::Interval ret = cos(x) * sinh(y - tan(x) / tan(floor(x - y * exp(abs(pow(x, 2.0) + pow(y, 2.0)))))) - floor(tan(exp(y) / x));
 
-	SpeedTest();
+	//hotia::Interval t{ -1.976262583365e-323, 1.976262583365e-323 };
+	//hotia::Interval recip = hotia::Reciprocal(t);
 }

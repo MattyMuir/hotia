@@ -51,7 +51,7 @@ void ThreeReduce(__m256d& infs, __m256d& sups, std::array<Trinary, 4>& def)
 	EXTRACT(sups, 1) = std::max(EXTRACT(sups, 1), EXTRACT(sups, 2));
 }
 
-Interval Reciprocal(const Interval& x, bool nudge)
+Interval Reciprocal(const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
@@ -121,11 +121,8 @@ Interval Reciprocal(const Interval& x, bool nudge)
 	}
 
 	// Nudging
-	if (nudge)
-	{
-		noSplitInfs = Prev(noSplitInfs);
-		noSplitSups = Next(noSplitSups);
-	}
+	noSplitInfs = Prev(noSplitInfs);
+	noSplitSups = Next(noSplitSups);
 
 	return Interval{ noSplitInfs, noSplitSups, newNum, noSplitDef, newAllDef, newAllCont };
 }

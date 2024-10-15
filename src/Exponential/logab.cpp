@@ -279,7 +279,7 @@ Interval log(const Interval& b, double x)
 	__m256d logXPack = _mm256_set1_pd(logX);
 
 	// Compute 1 / log(b)
-	Interval res = Reciprocal(LogImpl(b, false), false);
+	Interval res = Reciprocal(LogImpl(b, false));
 
 	// Multiply
 	if (x < 1.0) std::swap(res.infs, res.sups);

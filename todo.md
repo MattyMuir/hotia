@@ -14,6 +14,8 @@
 - Remove multiplicative nudging in logab
 - Bug with gamma near poles
 - Bug with sleef `exp` and `pow` returning infinity too soon
+- Revisit multiplicative constant in logab
+- Does powexp need BigNudges?
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions

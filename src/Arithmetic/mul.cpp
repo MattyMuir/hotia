@@ -34,30 +34,19 @@ struct MulSimd
 	}
 };
 
-Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
+Interval operator*(const Interval& a, const Interval& b)
 {
-	HANDLE_EMPTY(b);
+	HANDLE_EMPTY2(a, b);
 
 	// Multiplication
 	__m256d infs[4], sups[4];
 	Pairwise4<MulSimd>(infs, sups, a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
 
 	// Nudging
-	if (bigNudge)
+	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
 	{
-		for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
-		{
-			infs[pi] = BigPrev(infs[pi]);
-			sups[pi] = BigNext(sups[pi]);
-		}
-	}
-	else
-	{
-		for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
-		{
-			infs[pi] = Prev(infs[pi]);
-			sups[pi] = Next(sups[pi]);
-		}
+		infs[pi] = Prev(infs[pi]);
+		sups[pi] = Next(sups[pi]);
 	}
 
 	// Property tracking
@@ -77,11 +66,6 @@ Interval MulImpl(const Interval& a, const Interval& b, bool bigNudge)
 
 	// Reduction
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
-}
-Interval operator*(const Interval& a, const Interval& b)
-{
-	HANDLE_EMPTY2(a, b);
-	return MulImpl(a, b, false);
 }
 
 Interval MulZero(const Interval& a)

@@ -9,8 +9,7 @@ namespace hotia
 Interval operator/(const Interval& a, const Interval& b)
 {
 	HANDLE_EMPTY2(a, b);
-	Interval ret = MulImpl(a, Reciprocal(b, false), true);
-	return ret;
+	return a * Reciprocal(b);
 }
 
 Interval operator/(const Interval& a, double d)
@@ -36,9 +35,9 @@ Interval operator/(const Interval& a, double d)
 Interval operator/(double d, const Interval& a)
 {
 	HANDLE_EMPTY(a);
-	Interval ret = d * Reciprocal(a, false);
-	ret.infs = BigPrev(ret.infs);
-	ret.sups = BigNext(ret.sups);
+	Interval ret = d * Reciprocal(a);
+	ret.infs = Prev(ret.infs);
+	ret.sups = Next(ret.sups);
 	return ret;
 }
 
