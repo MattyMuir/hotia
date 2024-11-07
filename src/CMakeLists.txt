@@ -24,7 +24,7 @@ find_package(sleef REQUIRED)
 target_link_libraries(hotia PUBLIC sleef::sleef)
 target_include_directories(hotia PRIVATE ${SLEEF_INCLUDE_DIR})
 
-find_package(MuirLambertW)
+find_package(MuirLambertW REQUIRED)
 target_link_libraries(hotia PUBLIC MuirLambertW::MuirLambertW)
 get_target_property(MUIRLAMBERTW_INCLUDE_DIR MuirLambertW::MuirLambertW INTERFACE_INCLUDE_DIRECTORIES)
 target_include_directories(hotia PRIVATE "${MUIRLAMBERTW_INCLUDE_DIR}")
