@@ -2,6 +2,9 @@
 
 #include <functional>
 
+#include "../Reduction/reduce4.h"
+#include "macros.h"
+
 namespace hotia
 {
 
@@ -23,6 +26,25 @@ size_t SingleIntervalHasher::operator()(const SingleInterval& interval) const
 	HashCombine(hash, interval.inf);
 	HashCombine(hash, interval.sup);
 	HashCombine<Trinary, TrinaryHasher>(hash, interval.def);
+	return hash;
+}
+
+size_t IntervalHasher::operator()(const hotia::Interval& interval) const
+{
+	hotia::Interval reduced = Reduce4(interval.infs, interval.sups, interval.def.data(), interval.allDef, interval.allCont, interval.intNum);
+	STOREN(reduced.infs, infs);
+	STOREN(reduced.sups, sups);
+
+	size_t hash = 0;
+	for (size_t i = 0; i < reduced.intNum; i++)
+	{
+		HashCombine(hash, infsMem[i]);
+		HashCombine(hash, supsMem[i]);
+		HashCombine<Trinary, TrinaryHasher>(hash, reduced.def[i]);
+	}
+	HashCombine(hash, reduced.allDef);
+	HashCombine(hash, reduced.allCont);
+
 	return hash;
 }
 

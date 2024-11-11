@@ -13,4 +13,9 @@ struct SingleIntervalHasher
 	size_t operator()(const SingleInterval& interval) const;
 };
 
+struct IntervalHasher
+{
+	size_t operator()(const hotia::Interval& interval) const;
+};
+
 } // End namespace hotia

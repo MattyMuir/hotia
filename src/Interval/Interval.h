@@ -155,7 +155,8 @@ public: // TODO - make protected
 	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);
 	friend class SampleDistribution;
 
-	// IO
+	// Utility and IO
+	friend struct IntervalHasher;
 	friend struct std::formatter<Interval>;
 };
 
