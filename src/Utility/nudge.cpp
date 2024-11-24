@@ -1,12 +1,13 @@
 #include "nudge.h"
 
-#include <limits>
 #include <cstdint>
+#include <cmath>
+#include <limits>
 
 namespace hotia
 {
 
-static constexpr double Inf = std::numeric_limits<double>::infinity();
+static constexpr double Infinity = std::numeric_limits<double>::infinity();
 
 __m256d Abs(__m256d x)
 {
@@ -17,26 +18,24 @@ __m256d Abs(__m256d x)
 __m256d IsFinite(__m256d x)
 {
     __m256d absP = Abs(x);
-    __m256d infPack = _mm256_set1_pd(Inf);
+    __m256d infPack = _mm256_set1_pd(Infinity);
     return _mm256_cmp_pd(absP, infPack, NOT_EQUAL);
 }
 
 __m256d IsNotFinite(__m256d x)
 {
     __m256d absP = Abs(x);
-    __m256d infPack = _mm256_set1_pd(Inf);
+    __m256d infPack = _mm256_set1_pd(Infinity);
     return _mm256_cmp_pd(absP, infPack, EQUAL_NAN_TRUE);
 }
 
 __m256d IsInfinity(__m256d x)
 {
-    static constexpr double Infinity = std::numeric_limits<double>::infinity();
     return _mm256_cmp_pd(x, _mm256_set1_pd(Infinity), EQUAL);
 }
 
 __m256d IsNegInfinity(__m256d x)
 {
-    static constexpr double Infinity = std::numeric_limits<double>::infinity();
     return _mm256_cmp_pd(x, _mm256_set1_pd(-Infinity), EQUAL);
 }
 
@@ -51,6 +50,16 @@ __m256d IsDenorm(__m256d x)
     __m256d isDenorm = _mm256_cmp_pd(Abs(x), _mm256_set1_pd(min), LESS);
     isDenorm = _mm256_and_pd(isDenorm, _mm256_cmp_pd(x, _mm256_setzero_pd(), NOT_EQUAL));
     return isDenorm;
+}
+
+double Next(double x)
+{
+    return std::nextafter(x, Infinity);
+}
+
+double Prev(double x)
+{
+    return std::nextafter(x, -Infinity);
 }
 
 __m256d Next(__m256d x)

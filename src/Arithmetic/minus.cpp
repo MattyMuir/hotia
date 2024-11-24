@@ -16,4 +16,9 @@ Interval operator-(const Interval& x)
 	return { newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
 }
 
+Interval minus(const Interval& x)
+{
+	return -x;
+}
+
 } // End namespace hotia

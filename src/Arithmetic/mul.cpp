@@ -68,6 +68,11 @@ Interval operator*(const Interval& a, const Interval& b)
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
+Interval mul(const Interval& a, const Interval& b)
+{
+	return a * b;
+}
+
 Interval MulZero(const Interval& a)
 {
 	size_t intNum = (a.Num() > 0) ? 1 : 0;
@@ -100,6 +105,16 @@ Interval operator*(const Interval& a, double d)
 Interval operator*(double d, const Interval& a)
 {
 	return a * d;
+}
+
+Interval mul(const Interval& a, double d)
+{
+	return a * d;
+}
+
+Interval mul(double d, const Interval& a)
+{
+	return d * a;
 }
 
 } // End namespace hotia

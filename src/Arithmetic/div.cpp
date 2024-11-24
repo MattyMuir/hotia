@@ -41,4 +41,19 @@ Interval operator/(double d, const Interval& a)
 	return ret;
 }
 
+Interval div(const Interval& a, const Interval& b)
+{
+	return a / b;
+}
+
+Interval div(const Interval& a, double d)
+{
+	return a / d;
+}
+
+Interval div(double d, const Interval& a)
+{
+	return d / a;
+}
+
 } // End namespace hotia

@@ -6,6 +6,7 @@
 - 2D sample tests
 - Subset tests
 - Refactor pow tests to use distribution classes
+- Link with ReferenceLambertW
 
 #### Other
 - Small interval set optimizations
@@ -16,6 +17,7 @@
 - Bug with sleef `exp` and `pow` returning infinity too soon
 - Revisit multiplicative constant in logab
 - Does powexp need BigNudges?
+- Double overloads for all functions
 
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions

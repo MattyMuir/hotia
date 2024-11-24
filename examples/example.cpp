@@ -17,6 +17,7 @@ void SpeedTest()
 	// Prepare data
 	std::uniform_real_distribution<double> dist{ -200, 200 };
 	std::vector<hotia::Interval> data;
+	data.reserve(DataNum);
 	for (size_t i = 0; i < DataNum; i++)
 		data.push_back(hotia::RandomClean(1, dist));
 

@@ -6,6 +6,7 @@
 #include "../src/Trigonometry/trig.h"
 #include "../src/Exponential/exponential.h"
 #include "../src/Special/special.h"
+#include "../src/Double/dbl.h"
 
 // Comparison
 #include "../src/Comparison/comparison.h"
@@ -17,3 +18,4 @@
 #include "../src/Random/random.h"
 #include "../src/Testing/subset.h"
 #include "../src/Trinary/Trinary.h"
+#include "../src/Utility/hash.h"

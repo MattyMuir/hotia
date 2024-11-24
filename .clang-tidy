@@ -10,7 +10,8 @@ readability-*,
 -readability-implicit-bool-conversion,
 -readability-uppercase-literal-suffix,
 -readability-redundant-access-specifiers,
--readability-math-missing-parentheses
+-readability-math-missing-parentheses,
+-readability-avoid-nested-conditional-operator
 '
 
 WarningsAsErrors: ''

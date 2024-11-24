@@ -9,6 +9,8 @@
 #include "../Interleave/interleave.h"
 #include "../Reduction/reduce4.h"
 
+#include "../Double/dbl.h"
+
 namespace hotia
 {
 
@@ -102,6 +104,15 @@ Interval lambertw(double branch, const Interval& x)
     if (branch == -1.0) return LambertWM1(x);
 
     return Interval::Empty();
+}
+
+Interval lambertw(const Interval& branch, double x)
+{
+    auto branchPoint = branch.GetPoint();
+    if (!branchPoint.has_value())
+        return Interval::Empty();
+
+    return dbldbl::lambertw(branchPoint.value(), x);
 }
 
 } // End namespace hotia

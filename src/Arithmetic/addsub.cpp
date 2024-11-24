@@ -85,6 +85,16 @@ Interval operator-(const Interval& a, const Interval& b)
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
+Interval add(const Interval& a, const Interval& b)
+{
+	return a + b;
+}
+
+Interval sub(const Interval& a, const Interval& b)
+{
+	return a - b;
+}
+
 Interval operator+(const Interval& a, double d)
 {
 	HANDLE_EMPTY(a);
@@ -119,6 +129,26 @@ Interval operator-(double d, const Interval& a)
 	__m256d newSups = NextPZ(_mm256_sub_pd(dPack, a.infs));
 
 	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
+}
+
+Interval add(const Interval& a, double d)
+{
+	return a + d;
+}
+
+Interval add(double d, const Interval& a)
+{
+	return d + a;
+}
+
+Interval sub(const Interval& a, double d)
+{
+	return a - d;
+}
+
+Interval sub(double d, const Interval& a)
+{
+	return d - a;
 }
 
 } // End namespace hotia

@@ -19,6 +19,8 @@ __m256d IsNaN(__m256d x);
 __m256d IsDenorm(__m256d x);
 
 // Nudging
+double Next(double x);
+double Prev(double x);
 __m256d Next(__m256d x);
 __m256d Prev(__m256d x);
 __m256d BigNext(__m256d x);
@@ -33,6 +35,56 @@ __m256d MulNextPZ(__m256d NudgeFactor, __m256d x);
 __m256d MulPrevPZ(__m256d NudgeFactor, __m256d x);
 
 // Templates
+template <int64_t Num>
+double NextN(double x)
+{
+	// Constants
+	static constexpr int64_t SignMask = (1LL << 63);
+
+	if (x == std::numeric_limits<double>::infinity())
+		return x;
+
+	// Cast x to integers
+	int64_t punn = std::bit_cast<int64_t>(x);
+
+	// Determine increment based on sign of x
+	int64_t incr = (std::bit_cast<int64_t>(x) & (1LL << 63)) ? -Num : Num;
+
+	// Add incr to punn
+	int64_t incremented = punn + incr;
+
+	// If sign bit changed, flip bits (except sign bit)
+	if ((punn ^ incremented) & (1LL << 63))
+		incremented = (-incremented) & ~SignMask;
+
+	return std::bit_cast<double>(incremented);
+}
+
+template <int64_t Num>
+double PrevN(double x)
+{
+	// Constants
+	static constexpr int64_t SignMask = (1LL << 63);
+
+	if (x == std::numeric_limits<double>::infinity())
+		return x;
+
+	// Cast x to integers
+	int64_t punn = std::bit_cast<int64_t>(x);
+
+	// Determine increment based on sign of x
+	int64_t incr = (std::bit_cast<int64_t>(x) & (1LL << 63)) ? Num : -Num;
+
+	// Add incr to punn
+	int64_t incremented = punn + incr;
+
+	// If sign bit changed, flip bits (except sign bit)
+	if ((punn ^ incremented) & (1LL << 63))
+		incremented = (-incremented) | SignMask;
+
+	return std::bit_cast<double>(incremented);
+}
+
 template <int64_t Num>
 __m256d NextN(__m256d x)
 {
@@ -50,7 +102,7 @@ __m256d NextN(__m256d x)
 	// Add incr to punn
 	__m256i incremented = _mm256_add_epi64(punn, incr);
 
-	// If sign bit changed, flip bits (except sign bit) and add 1 
+	// If sign bit changed, flip bits (except sign bit)
 	__m256i zero = _mm256_setzero_si256();
 	__m256i flipped = _mm256_sub_epi64(zero, incremented);
 	flipped = _mm256_and_si256(flipped, _mm256_set1_epi64x(~SignMask));
