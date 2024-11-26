@@ -31,7 +31,7 @@ Interval LambertWm1(double x)
 
 Interval lambertw(double branch, double x)
 {
-	if (round(branch) != branch)
+	if (std::round(branch) != branch)
 		return Interval::Empty();
 
 	if (branch == 0)

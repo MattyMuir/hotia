@@ -12,6 +12,7 @@ double add(double a, double b) { return a + b; }
 double sub(double a, double b) { return a - b; }
 double mul(double a, double b) { return a * b; }
 double div(double a, double b) { return a / b; }
+double plus(double x) { return x; }
 double minus(double x) { return -x; }
 
 double sin(double x) { return std::sin(x); }
@@ -56,6 +57,7 @@ double floor(double x) { return std::floor(x); }
 double ceil(double x) { return std::ceil(x); }
 double trunc(double x) { return std::trunc(x); }
 double gamma(double x) { return std::tgamma(x); }
+double factorial(double x) { return std::tgamma(x + 1); }
 double min(double x, double y) { return std::min(x, y); }
 double max(double x, double y) { return std::max(x, y); }
 double erf(double x) { return std::erf(x); }

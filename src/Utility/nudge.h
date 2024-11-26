@@ -27,6 +27,8 @@ __m256d BigNext(__m256d x);
 __m256d BigPrev(__m256d x);
 
 // Versions of next and prev which preserve zero
+double NextPZ(double x);
+double PrevPZ(double x);
 __m256d NextPZ(__m256d x);
 __m256d PrevPZ(__m256d x);
 __m256d MulNextPZ(double NudgeFactor, __m256d x);

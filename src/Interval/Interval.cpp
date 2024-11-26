@@ -13,9 +13,16 @@ namespace hotia
 Interval::Interval(double x)
 	: infs(PACK(x, 0, 0, 0)), sups(PACK(x, 0, 0, 0)), intNum(1), def({ T, T, T, T }), allDef(true), allCont(true)
 {
-#ifdef HOTIA_DEBUG
-	VerifyState();
-#endif
+	// === Constants ===
+	__m256d inf = _mm256_set1_pd(std::numeric_limits<double>::infinity());
+	__m256d negInf = _mm256_set1_pd(-std::numeric_limits<double>::infinity());
+	__m256d dblMin = _mm256_set1_pd(std::numeric_limits<double>::lowest());
+	__m256d dblMax = _mm256_set1_pd(std::numeric_limits<double>::max());
+	// =================
+
+	// Fix infinity point intervals
+	infs = _mm256_blendv_pd(infs, dblMax, _mm256_cmp_pd(infs, inf, EQUAL));
+	sups = _mm256_blendv_pd(sups, dblMin, _mm256_cmp_pd(sups, negInf, EQUAL));
 }
 
 Interval::Interval(double inf, double sup)

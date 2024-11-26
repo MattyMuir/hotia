@@ -98,6 +98,20 @@ __m256d Prev(__m256d x)
     return INT_TO_DBL(_mm256_add_epi64(DBL_TO_INT(x), incr));
 }
 
+double NextPZ(double x)
+{
+    if (x == 0) return x;
+
+    return Next(x);
+}
+
+double PrevPZ(double x)
+{
+    if (x == 0) return x;
+
+    return Prev(x);
+}
+
 __m256d NextPZ(__m256d x)
 {
     __m256i one = _mm256_set1_epi64x(1);

@@ -14,16 +14,45 @@ Interval add(double a, double b);
 Interval sub(double a, double b);
 Interval mul(double a, double b);
 Interval div(double a, double b);
+Interval plus(double x);
 Interval minus(double x);
 
+Interval sin(double x);
+Interval cos(double x);
+Interval tan(double x);
+Interval asin(double x);
+Interval acos(double x);
+Interval atan(double x);
+Interval sinh(double x);
+Interval cosh(double x);
+Interval tanh(double x);
+Interval asinh(double x);
+Interval acosh(double x);
+Interval atanh(double x);
+
+Interval sqrt(double x);
+Interval exp(double x);
+Interval log(double x);
+Interval log2(double x);
+Interval log10(double x);
 Interval log(double b, double x);
 Interval pow(double a, double b);
 Interval LambertW0(double x);
 Interval LambertWm1(double x);
 Interval lambertw(double branch, double x);
 
+Interval abs(double x);
+Interval sign(double x);
+Interval round(double x);
+Interval floor(double x);
+Interval ceil(double x);
+Interval trunc(double x);
+Interval gamma(double x);
+Interval factorial(double x);
 Interval min(double x, double y);
 Interval max(double x, double y);
+Interval erf(double x);
+Interval erfc(double x);
 
 }
 
@@ -37,6 +66,7 @@ double add(double a, double b);
 double sub(double a, double b);
 double mul(double a, double b);
 double div(double a, double b);
+double plus(double x);
 double minus(double x);
 
 double sin(double x);
@@ -70,6 +100,7 @@ double floor(double x);
 double ceil(double x);
 double trunc(double x);
 double gamma(double x);
+double factorial(double x);
 double min(double x, double y);
 double max(double x, double y);
 double erf(double x);
