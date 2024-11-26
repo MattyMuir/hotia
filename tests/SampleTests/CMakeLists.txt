@@ -5,15 +5,22 @@ cmake_policy(SET CMP0069 NEW)
 include(../../macros.cmake)
 
 # === Create Executable ===
-add_executable(sampletests "sampletests.cpp" "ReferenceLambertW.cpp" "ReferenceLambertW.h")
+add_executable(sampletests "sampletests.cpp"  )
 
 # === Libraries ===
 target_link_libraries(sampletests PUBLIC hotia)
 target_include_directories(sampletests PUBLIC "../../include/")
 
-target_link_libraries(sampletests PUBLIC "C:/vcpkg/installed/x64-windows-static/lib/gmp.lib")
-target_link_libraries(sampletests PUBLIC "C:/vcpkg/installed/x64-windows-static/lib/mpfr.lib")
-target_include_directories(sampletests PUBLIC "C:/vcpkg/installed/x64-windows-static/include")
+find_package(PkgConfig)
+pkg_check_modules(mpfr REQUIRED IMPORTED_TARGET mpfr)
+target_link_libraries(sampletests PRIVATE PkgConfig::mpfr)
+
+find_package(sleef REQUIRED)
+target_link_libraries(sampletests PUBLIC sleef::sleef)
+target_include_directories(sampletests PRIVATE ${SLEEF_INCLUDE_DIR})
+
+find_package(ReferenceLambertW)
+target_link_libraries(sampletests PRIVATE ReferenceLambertW::ReferenceLambertW)
 
 # === Feature Enables ===
 if (HOTIA_MSVC_STATIC_RUNTIME)

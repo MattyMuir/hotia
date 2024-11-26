@@ -6,7 +6,7 @@
 
 #include <mpfr.h>
 
-#include "ReferenceLambertW.h"
+#include <ReferenceLambertW.h>
 #include "../src/Utility/constants.h"
 
 using IntervalFunc = hotia::Interval(*)(const hotia::Interval&);
@@ -164,6 +164,20 @@ std::pair<double, double> MyFactorial(double x)
 	return MyGamma(x + 1);
 }
 
+std::pair<double, double> ReferenceLambertW0(double x)
+{
+	thread_local ReferenceW evaluator;
+	Interval res = evaluator.W0(x);
+	return { res.inf, res.sup };
+}
+
+std::pair<double, double> ReferenceLambertWm1(double x)
+{
+	thread_local ReferenceW evaluator;
+	Interval res = evaluator.Wm1(x);
+	return { res.inf, res.sup };
+}
+
 int main(int argc, char** argv)
 {
 	size_t testIdx;
@@ -201,6 +215,6 @@ int main(int argc, char** argv)
 	case 26: return SampleTest1D(hotia::acosh, FuncBounded<mpfr_acosh>, 1, Infinity);
 	case 27: return SampleTest1D(hotia::atanh, FuncBounded<mpfr_atanh>, -1, 1);
 	case 28: return SampleTest1D(hotia::LambertW0, ReferenceLambertW0, EM_UP, Infinity, { 0.0 }, 10000);
-	case 29: return SampleTest1D(hotia::LambertWM1, ReferenceLambertWM1, EM_UP, 0, { 0.0 }, 10000);
+	case 29: return SampleTest1D(hotia::LambertWM1, ReferenceLambertWm1, EM_UP, 0, { 0.0 }, 10000);
 	}
 }
