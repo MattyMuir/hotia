@@ -1,7 +1,6 @@
 ﻿# LIBRARY PROJECT - hotia
 
 # === Includes ===
-include(../cmake/macros.cmake)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 

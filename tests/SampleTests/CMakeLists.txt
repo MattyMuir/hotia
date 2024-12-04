@@ -1,8 +1,5 @@
 # EXECUTABLE PROJECT - sampletests
 
-# === Includes ===
-include(../../cmake/macros.cmake)
-
 # === Create Executable ===
 add_executable(sampletests "sampletests.cpp"  )
 

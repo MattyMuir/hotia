@@ -1,8 +1,5 @@
 # EXECUTABLE PROJECT - powtests
 
-# === Includes ===
-include(../../cmake/macros.cmake)
-
 # === Create Executable ===
 add_executable(powtests "powtests.cpp")
 
