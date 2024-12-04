@@ -31,6 +31,9 @@ size_t SingleIntervalHasher::operator()(const SingleInterval& interval) const
 
 size_t IntervalHasher::operator()(const hotia::Interval& interval) const
 {
+	if (interval.IsEmpty())
+		return 0;
+
 	hotia::Interval reduced = Reduce4(interval.infs, interval.sups, interval.def.data(), interval.allDef, interval.allCont, interval.intNum);
 	STOREN(reduced.infs, infs);
 	STOREN(reduced.sups, sups);

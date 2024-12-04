@@ -155,9 +155,7 @@ Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def
 
 	// === Small Intervals ===
 	if (num <= 4)
-	{
 		return Reduce4(infs[0], sups[0], def.data(), allDef, allCont, num);
-	}
 
 	// === Undefined Handling ===
 	uint32_t undefinedNum = UndefinedNum(def, num);
@@ -184,7 +182,8 @@ Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def
 
 	// == Property Tracking ==
 	auto newDef = CalculateProperties(sups, newSups, def, num);
-	if (lossyReduction || newNum > 1) allCont = false;
+	if (lossyReduction || newNum > 1)
+		allCont = false;
 
 	// Return
 	return Interval{ _mm256_loadu_pd(newInfs), _mm256_loadu_pd(newSups), newNum, newDef, allDef, allCont };
