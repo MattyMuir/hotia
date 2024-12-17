@@ -2,7 +2,6 @@
 
 #include <cmath>
 
-#include "ReciprocalDistribution.h"
 #include "../Utility/unreachable.h"
 #include "../Utility/extract.h"
 

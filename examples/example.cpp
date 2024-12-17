@@ -7,7 +7,6 @@
 #include "../src/Testing/ReductionSet.h"
 #include "../src/Testing/naivereduce.h"
 #include "../src/Utility/nudge.h"
-#include "../src/Random/ReciprocalDistribution.h"
 
 void SpeedTest()
 {

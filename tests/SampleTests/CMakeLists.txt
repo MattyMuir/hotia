@@ -15,6 +15,9 @@ find_package(sleef REQUIRED)
 target_link_libraries(sampletests PUBLIC sleef::sleef)
 target_include_directories(sampletests PRIVATE ${SLEEF_INCLUDE_DIR})
 
+find_package(flttestlib REQUIRED)
+target_link_libraries(sampletests PRIVATE flttestlib::flttestlib)
+
 find_package(ReferenceLambertW)
 target_link_libraries(sampletests PRIVATE ReferenceLambertW::ReferenceLambertW)
 

@@ -5,6 +5,7 @@
 #include <limits>
 
 #include <mpfr.h>
+#include <flttestlib.h>
 
 #include <ReferenceLambertW.h>
 #include "../src/Utility/constants.h"
@@ -30,7 +31,7 @@ int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infi
 	domainInf -= 1;
 	domainSup += 1;
 
-	hotia::SpecialDistribution parentDist{ domainInf, domainSup, special };
+	SpecialDistribution<double> parentDist{ domainInf, domainSup, special, true };
 	for (size_t intIdx = 0; intIdx < numIntervals; intIdx++)
 	{
 		// Generate random parent interval
@@ -45,7 +46,7 @@ int SampleTest1D(IntervalFunc iFunc, BoundedFunc dFunc, double domainInf = -Infi
 			continue;
 		}
 
-		hotia::SampleDistribution sampleDist{ parent };
+		hotia::SampleDistribution<ReciprocalDistributionEx> sampleDist{ parent };
 
 		for (size_t sampleIdx = 0; sampleIdx < NumSamples; sampleIdx++)
 		{

@@ -6,9 +6,6 @@
 #include "../Reduction/simdsort.h"
 #include "../Utility/nudge.h"
 
-#include "ReciprocalDistribution.h"
-#include "ReciprocalDistributionEx.h"
-#include "SpecialDistribution.h"
 #include "SampleDistribution.h"
 
 namespace hotia

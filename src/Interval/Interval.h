@@ -153,7 +153,7 @@ public: // TODO - make protected
 	// Random
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
 	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);
-	friend class SampleDistribution;
+	template <template<typename> class DistTy> friend class SampleDistribution;
 
 	// Utility and IO
 	friend struct IntervalHasher;
