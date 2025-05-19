@@ -10,3 +10,4 @@
 #include "max.h"
 #include "erf.h"
 #include "trunc.h"
+#include "gcd.h"

@@ -7,6 +7,7 @@
 #include "../Utility/nudge.h"
 
 #include "SampleDistribution.h"
+#include "IntSampleDistribution.h"
 
 namespace hotia
 {

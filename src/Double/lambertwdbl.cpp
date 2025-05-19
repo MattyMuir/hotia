@@ -42,6 +42,6 @@ Interval lambertw(double branch, double x)
 	return Interval::Empty();
 }
 
-}
+} // End namespace intdbl
 
 } // End namespace hotia

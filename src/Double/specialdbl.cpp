@@ -1,5 +1,7 @@
 #include "dbl.h"
 
+#include <numeric>
+
 #include "../Utility/nudge.h"
 #include "../Sleef/hotiasleef.h"
 
@@ -50,6 +52,11 @@ Interval erfc(double x)
 	return { PrevN<2>(res), NextN<2>(res) };
 }
 
+Interval gcd(double x, double y)
+{
+	return hotia::dbldbl::gcd(x, y);
 }
+
+} // End namespace intdbl
 
 } // End namespace hotia

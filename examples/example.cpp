@@ -67,12 +67,13 @@ void ReductionTest()
 
 int main()
 {
-	//SpeedTest();
-	
-	hotia::Interval x{ -0.91999991159999950, -0.27999991159999948 };
-	hotia::Interval y{ -0.74999993489999972, -0.10999993489999982 };
-	hotia::Interval ret = cos(x) * sinh(y - tan(x) / tan(floor(x - y * exp(abs(pow(x, 2.0) + pow(y, 2.0)))))) - floor(tan(exp(y) / x));
+	std::uniform_real_distribution<double> dist{ -40, 40 };
 
-	//hotia::Interval t{ -1.976262583365e-323, 1.976262583365e-323 };
-	//hotia::Interval recip = hotia::Reciprocal(t);
+	for (;;)
+	{
+		hotia::Interval x = hotia::Random(1, dist);
+		hotia::Interval y = hotia::Random(1, dist);
+		std::cout << std::format("gcd({:sn}, {:sn})\n", x, y);
+		hotia::Interval ret = hotia::gcd(x, y);
+	}
 }

@@ -17,6 +17,7 @@
 - Revisit multiplicative constant in logab
 - Does `powexp` need BigNudges?
 - Fix sleef overflow in `log1p`, `sinh`, `cosh`, `exp`, and `pow` for serial arguments
+- Vectorize GCD
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions
 - Scalar overloads for arithmetic operations

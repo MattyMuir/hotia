@@ -59,6 +59,7 @@ public: // TODO - make protected
 	// General internal
 	friend Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def, bool allDef, bool allCont, size_t num);
 	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont);
+	friend void PreReduction(Interval& x, Interval& y);
 
 	// Arithmetic
 	friend Interval operator+(const Interval& a, const Interval& b);
@@ -116,7 +117,6 @@ public: // TODO - make protected
 	friend Interval PosPowExp(double x, const Interval& y);
 
 	// Pow AB
-	friend void PowPreReduction(Interval& x, Interval& y);
 	friend Interval pow(const Interval& x, const Interval& y);
 
 	// Lambert W
@@ -135,6 +135,7 @@ public: // TODO - make protected
 	friend Interval max(const Interval& a, double d);
 	friend Interval erf(const Interval& x);
 	friend Interval erfc(const Interval& x);
+	friend Interval gcd(const Interval& a, const Interval& b);
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);
@@ -154,6 +155,7 @@ public: // TODO - make protected
 	template <typename DistType> friend Interval Random(size_t num, DistType dist);
 	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);
 	template <template<typename> class DistTy> friend class SampleDistribution;
+	template <template<typename> class DistTy> friend class IntSampleDistribution;
 
 	// Utility and IO
 	friend struct IntervalHasher;

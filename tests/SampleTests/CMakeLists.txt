@@ -11,10 +11,6 @@ find_package(PkgConfig)
 pkg_check_modules(mpfr REQUIRED IMPORTED_TARGET mpfr)
 target_link_libraries(sampletests PRIVATE PkgConfig::mpfr)
 
-find_package(sleef REQUIRED)
-target_link_libraries(sampletests PUBLIC sleef::sleef)
-target_include_directories(sampletests PRIVATE ${SLEEF_INCLUDE_DIR})
-
 find_package(flttestlib REQUIRED)
 target_link_libraries(sampletests PRIVATE flttestlib::flttestlib)
 

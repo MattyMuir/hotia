@@ -7,6 +7,9 @@ add_executable(powtests "powtests.cpp")
 target_link_libraries(powtests PUBLIC hotia)
 target_include_directories(powtests PUBLIC "../../include/")
 
+find_package(flttestlib REQUIRED)
+target_link_libraries(powtests PRIVATE flttestlib::flttestlib)
+
 # === Feature Enables ===
 if (HOTIA_MSVC_STATIC_RUNTIME)
 	set_property(TARGET powtests PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")

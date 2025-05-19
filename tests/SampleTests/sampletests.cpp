@@ -5,6 +5,7 @@
 #include <limits>
 
 #include <mpfr.h>
+#define FTL_NO_MPFR
 #include <flttestlib.h>
 
 #include <ReferenceLambertW.h>

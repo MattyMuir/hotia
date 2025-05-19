@@ -24,6 +24,7 @@ Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval A
 | $\log_a(b)$     | 🔵     | $\max(a, b)$        | 🔵     | $\text{artanh}(x)$ | 🔵     | $\text{arccoth}(x)$ | 🔴     |
 | $\vert x \vert$ | 🔵     | $\sin(x)$           | 🔵     | $\csc(x)$          | 🔴     | $\arctan_2(a,b)$    | 🔴     |
 | $x!$            | 🔵     | $\cos(x)$           | 🔵     | $\sec(x)$          | 🔴     | $W(x)$              | 🔵     |
+|                 |        |                     |        |                    |        | $\gcd(a,b)$         | 🔵     |
 ## Double
 
 | Feature         | Status | Feature             | Status | Feature            | Status | Feature             | Status |
@@ -40,3 +41,4 @@ Hotia (Highly Optimized Tupper Interval Arithmetic) is a fast [Tupper Interval A
 | $\log_a(b)$     | 🔵     | $\max(a, b)$        | 🔵     | $\text{artanh}(x)$ | 🔵     | $\text{arccoth}(x)$ | 🔴     |
 | $\vert x \vert$ | 🔵     | $\sin(x)$           | 🔵     | $\csc(x)$          | 🔴     | $\arctan_2(a,b)$    | 🔴     |
 | $x!$            | 🔵     | $\cos(x)$           | 🔵     | $\sec(x)$          | 🔴     | $W(x)$              | 🔵     |
+|                 |        |                     |        |                    |        | $\gcd(a,b)$         | 🔵     |

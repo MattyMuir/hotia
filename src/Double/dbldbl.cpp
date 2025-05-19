@@ -1,5 +1,7 @@
 #include "dbl.h"
 
+#include <numeric>
+
 #include <MuirLambertW.h>
 
 namespace hotia
@@ -39,15 +41,15 @@ double LambertW0(double x) { return MuirW0(x); }
 double LambertWm1(double x) { return MuirWm1(x); }
 double lambertw(double branch, double x)
 {
-    if (round(branch) != branch)
-        return NaN;
+	if (round(branch) != branch)
+		return NaN;
 
-    if (branch == 0)
-        return MuirW0(x);
-    if (branch == -1)
-        return MuirWm1(x);
+	if (branch == 0)
+		return MuirW0(x);
+	if (branch == -1)
+		return MuirWm1(x);
 
-    return NaN;
+	return NaN;
 }
 
 double abs(double x) { return std::abs(x); }
@@ -62,6 +64,31 @@ double min(double x, double y) { return std::min(x, y); }
 double max(double x, double y) { return std::max(x, y); }
 double erf(double x) { return std::erf(x); }
 double erfc(double x) { return std::erfc(x); }
+
+static inline std::pair<uint64_t, uint64_t> CountTwos(double x)
+{
+	uint64_t punn = std::bit_cast<uint64_t>(x);
+	uint64_t mantissa = (punn & 0xfffffffffffff) | 0x10000000000000;
+	int64_t e = (int64_t)(punn >> 52) - 1075;
+	int64_t ed = std::countr_zero(mantissa);
+	return { mantissa >> ed, e + ed };
+}
+
+double gcd(double x, double y)
+{
+	x = abs(round(x));
+	y = abs(round(y));
+
+	// Check if x and y can be safely converted to ints
+	static constexpr double MaxValue = (double)UINT64_MAX;
+	if (x < MaxValue && y < MaxValue)
+		return (double)std::gcd((uint64_t)x, (uint64_t)y);
+
+	// If not, extract powers of 2
+	auto [xr, xn] = CountTwos(x);
+	auto [yr, yn] = CountTwos(y);
+	return ldexp((double)std::gcd(xr, yr), std::min(xn, yn));
+}
 
 } // End namespace dbldbl
 
