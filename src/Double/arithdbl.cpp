@@ -28,6 +28,7 @@ Interval mul(double a, double b)
 
 Interval div(double a, double b)
 {
+	if (!b) return Interval::Empty();
 	double res = a / b;
 	return { Prev(res), Next(res) };
 }

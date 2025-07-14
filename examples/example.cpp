@@ -67,13 +67,8 @@ void ReductionTest()
 
 int main()
 {
-	std::uniform_real_distribution<double> dist{ -40, 40 };
+	hotia::Interval zero{ 0, 0 };
+	hotia::Interval res = atan(1 / sin(zero));
 
-	for (;;)
-	{
-		hotia::Interval x = hotia::Random(1, dist);
-		hotia::Interval y = hotia::Random(1, dist);
-		std::cout << std::format("gcd({:sn}, {:sn})\n", x, y);
-		hotia::Interval ret = hotia::gcd(x, y);
-	}
+	std::cout << std::format("{}", res);
 }
