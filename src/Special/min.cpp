@@ -1,7 +1,7 @@
 #include "min.h"
 
 #include "../Utility/macros.h"
-#include "../Pairwise/pairwise.h"
+#include "../Pairwise/pairwise21.h"
 #include "../Reduction/reduction.h"
 #include "../Reduction/reduce4.h"
 
@@ -22,8 +22,8 @@ Interval min(const Interval& a, const Interval& b)
 
 	// Mins
 	__m256d newInfs[4], newSups[4];
-	PairwiseCombine<MinSimd>(newInfs, a.infs, b.infs, a.intNum, b.intNum);
-	PairwiseCombine<MinSimd>(newSups, a.sups, b.sups, a.intNum, b.intNum);
+	Pairwise21<MinSimd>(newInfs, a.infs, b.infs, a.intNum, b.intNum);
+	Pairwise21<MinSimd>(newSups, a.sups, b.sups, a.intNum, b.intNum);
 
 	// Property tracking
 	std::array<Trinary, 16> newDef;

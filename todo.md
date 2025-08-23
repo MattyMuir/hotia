@@ -38,3 +38,4 @@
 - Don't compute trig functions if interval is definitely spanning
 - Get quadrant from `sin` and `cos` more efficiently
 - Double overloads for all functions
+- Don't nudge in `add` and `sub` if result is exact

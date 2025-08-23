@@ -10,7 +10,7 @@
 #include "../Reduction/reduce4.h"
 #include "../Interleave/interleave.h"
 #include "../Interleave/binaryinterleave.h"
-#include "../Pairwise/pairwise4.h"
+#include "../Pairwise/pairwise42.h"
 #include "../Pairwise/pairwiseminmax.h"
 #include "../Utility/extract.h"
 #include "../Utility/nudge.h"
@@ -177,7 +177,7 @@ Interval log(const Interval& b, const Interval& x)
 		CompressInterval(&noSplitBInfLog, &noSplitBSupLog, &noSplitBDef, bInfLog, bSupLog, bDef, noSplitBitMask);
 
 		// Compute bounds of non-splitting intervals
-		Pairwise4<LogBoundsSimd>(newInfs, newSups, noSplitBInfLog, noSplitBSupLog, xInfLog, xSupLog, noSplitNum, x.intNum);
+		Pairwise42<LogBoundsSimd>(newInfs, newSups, noSplitBInfLog, noSplitBSupLog, xInfLog, xSupLog, noSplitNum, x.intNum);
 	}
 
 	// ===== Splitting Intervals =====

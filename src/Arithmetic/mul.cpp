@@ -2,7 +2,7 @@
 
 #include "../Utility/nudge.h"
 #include "../Reduction/reduction.h"
-#include "../Pairwise/pairwise4.h"
+#include "../Pairwise/pairwise42.h"
 #include "../Utility/PackPair.h"
 
 namespace hotia
@@ -40,7 +40,7 @@ Interval operator*(const Interval& a, const Interval& b)
 
 	// Multiplication
 	__m256d infs[4], sups[4];
-	Pairwise4<MulSimd>(infs, sups, a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
+	Pairwise42<MulSimd>(infs, sups, a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
 
 	// Nudging
 	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)

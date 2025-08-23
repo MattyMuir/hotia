@@ -6,7 +6,7 @@
 
 #include "../Utility/unreachable.h"
 #include "../Utility/horizontal.h"
-#include "pairwise.h"
+#include "permcontrols.h"
 
 namespace hotia
 {

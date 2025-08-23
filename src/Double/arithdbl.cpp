@@ -1,5 +1,7 @@
 #include "dbl.h"
 
+#include <utility>
+
 #include "../Utility/nudge.h"
 
 namespace hotia
@@ -8,16 +10,42 @@ namespace hotia
 namespace intdbl
 {
 
+inline std::pair<double, double> TwoSum(double a, double b)
+{
+	double s = a + b;
+	double ap = s - b;
+	double bp = s - ap;
+	double da = a - ap;
+	double db = b - bp;
+	double t = da + db;
+	return { s, t };
+}
+
+inline std::pair<double, double> TwoDiff(double a, double b)
+{
+	double s = a - b;
+	double ap = s + b;
+	double bp = s - ap;
+	double da = a - ap;
+	double db = b + bp;
+	double t = da - db;
+	return { s, t };
+}
+
 Interval add(double a, double b)
 {
-	double res = a + b;
-	return { Prev(res), Next(res) };
+	auto [res, err] = TwoSum(a, b);
+	if (err == 0) return { res, res };
+	if (err < 0) return { Prev(res), res };
+	return { res, Next(res) };
 }
 
 Interval sub(double a, double b)
 {
-	double res = a - b;
-	return { PrevPZ(res), NextPZ(res) };
+	auto [res, err] = TwoDiff(a, b);
+	if (err == 0) return { res, res };
+	if (err < 0) return { Prev(res), res };
+	return { res, Next(res) };
 }
 
 Interval mul(double a, double b)
