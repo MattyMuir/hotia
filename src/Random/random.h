@@ -16,11 +16,11 @@ Trinary RandomTrinary();
 Trinary RandomTruthyTrinary();
 
 template <typename DistType>
-Interval Random(size_t maxNum, DistType dist)
+Interval Random(size_t maxNum, DistType dist, bool exactNum)
 {
 	static std::mt19937_64 gen{ std::random_device{}() };
 
-	size_t num = gen() % maxNum + 1;
+	size_t num = exactNum ? maxNum : gen() % maxNum + 1;
 
 	// Generate random values
 	double aMem[4], bMem[4];

@@ -10,6 +10,10 @@
 namespace hotia
 {
 
+class Interval;
+template <typename DistType>
+Interval Random(size_t maxNum, DistType dist, bool exactNum = false);
+
 struct SingleInterval
 {
 	double inf, sup;
@@ -35,7 +39,6 @@ public:
 	double Inf() const;
 	double Sup() const;
 	Trinary Def() const;
-
 	std::optional<double> GetPoint() const;
 
 	void VerifyState() const;
@@ -49,7 +52,6 @@ protected:
 	std::array<Trinary, 4> def;
 	bool allDef, allCont;
 
-public: // TODO - make protected
 	// === Internal Constructors ===
 	Interval();
 	Interval(__m256d infs_, __m256d sups_, size_t intNum_);
@@ -152,7 +154,7 @@ public: // TODO - make protected
 	friend bool IsSubset(const Interval& parent, const Interval& child);
 	
 	// Random
-	template <typename DistType> friend Interval Random(size_t num, DistType dist);
+	template <typename DistType> friend Interval Random(size_t num, DistType dist, bool exactNum);
 	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);
 	template <template<typename> class DistTy> friend class SampleDistribution;
 	template <template<typename> class DistTy> friend class IntSampleDistribution;

@@ -9,17 +9,34 @@ namespace hotia
 template <typename Functor>
 void UnaryInterleave(Functor functor, __m256d* infsOut, __m256d* supsOut, __m256d infs, __m256d sups, size_t intNum)
 {
-	if (intNum <= 2)
+	switch (intNum)
+	{
+	case 1:
+	{
+		__m256d interleaved = _mm256_broadcastsd_pd(_mm256_castpd256_pd128(sups));
+		interleaved = _mm256_blend_pd(interleaved, infs, 0b0001);
+		__m256d res = functor(interleaved);
+		*infsOut = res;
+		*supsOut = _mm256_castpd128_pd256(_mm256_extractf128_pd(res, 1));
+	} break;
+	case 2:
 	{
 		__m256d interleaved = _mm256_insertf128_pd(infs, _mm256_castpd256_pd128(sups), 1);
 		__m256d res = functor(interleaved);
 		*infsOut = res;
 		*supsOut = _mm256_castpd128_pd256(_mm256_extractf128_pd(res, 1));
-	}
-	else
+	} break;
+	case 3:
+	{
+		*infsOut = functor(_mm256_shuffle_pd(infs, infs, 0b0010));
+		*supsOut = functor(_mm256_shuffle_pd(sups, sups, 0b0010));
+	} break;
+	case 4:
 	{
 		*infsOut = functor(infs);
 		*supsOut = functor(sups);
+	} break;
+	default: unreachable;
 	}
 }
 

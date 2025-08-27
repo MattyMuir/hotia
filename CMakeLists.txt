@@ -35,6 +35,7 @@ project("hotia")
 add_subdirectory("src")
 
 add_subdirectory("examples")
+add_subdirectory("bench")
 
 # === Tests ===
 enable_testing()
