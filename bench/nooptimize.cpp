@@ -1,6 +1,3 @@
 #include "nooptimize.h"
 
-void DoNotOptimize(const hotia::Interval&) __attribute__((noinline))
-{
-
-}
+void DoNotOptimize(const hotia::Interval&) {}

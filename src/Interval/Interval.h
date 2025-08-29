@@ -46,7 +46,8 @@ public:
 	// Extraction Interface
 	SingleInterval operator[](size_t idx) const;
 
-protected:
+//protected:
+public: // TODO: make protected
 	__m256d infs, sups;
 	size_t intNum;
 	std::array<Trinary, 4> def;
