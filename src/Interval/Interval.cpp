@@ -176,7 +176,7 @@ Interval::Interval()
 	: intNum(0) {}
 
 Interval::Interval(__m256d infs_, __m256d sups_, size_t intNum_)
-	: infs(infs_), sups(sups_), intNum(intNum_)
+	: infs(infs_), sups(sups_), intNum(intNum_), def({ T, T, T, T }), allDef(true), allCont(true)
 {
 #ifdef HOTIA_DEBUG
 	VerifyState();

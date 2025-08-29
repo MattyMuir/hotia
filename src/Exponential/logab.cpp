@@ -102,6 +102,9 @@ struct SplitBoundsSimd
 		// Comparisons
 		__m256d xInfLE = _mm256_cmp_pd(xInfLog, zero, LESS_EQUAL);
 		__m256d xSupGE = _mm256_cmp_pd(xSupLog, zero, GREATER_EQUAL);
+		__m256d bUndefined = _mm256_and_pd(IsNegInfinity(bInfLog), IsNegInfinity(bSupLog));
+		__m256d xUndefined = _mm256_and_pd(IsNegInfinity(xInfLog), IsNegInfinity(xSupLog));
+		__m256d undefined = _mm256_or_pd(bUndefined, xUndefined);
 
 		// Calculate splitSups
 		__m256d supNumer = _mm256_blendv_pd(xInfLog, xSupLog, xInfLE);
@@ -117,6 +120,13 @@ struct SplitBoundsSimd
 		__m256d noSplit = _mm256_and_pd(xInfLE, xSupGE);
 		splitSups = _mm256_blendv_pd(splitSups, zero, noSplit);
 		splitInfs = _mm256_blendv_pd(splitInfs, zero, noSplit);
+
+		// For undefined intervals, blend in min/max invariants
+		// if all results are undefined, this will cause garbage output, but it will be thrown away by Reduce anyway
+		__m256d infinity = _mm256_set1_pd(INFINITY);
+		__m256d negInfinity = _mm256_set1_pd(-INFINITY);
+		splitInfs = _mm256_blendv_pd(splitInfs, infinity, undefined);
+		splitSups = _mm256_blendv_pd(splitSups, negInfinity, undefined);
 
 		// Nudging
 		static constexpr double NudgeFactor = 7.771561172376096e-16;
