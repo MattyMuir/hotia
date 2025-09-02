@@ -2,6 +2,7 @@
 
 # === Create Executable ===
 add_executable(bench "bench.cpp" "nooptimize.h" "nooptimize.cpp")
+add_dependencies(bench hotia)
 
 # === Libraries ===
 target_link_libraries(bench PUBLIC hotia)

@@ -67,24 +67,5 @@ void ReductionTest()
 
 int main()
 {
-	__m256d aInfs = _mm256_setr_pd(-6.0640962833193557, -3.5005223288910159, 5.7085162143479806, 2.952236968809e-312);
-	__m256d aSups = _mm256_setr_pd(4.6789665494429240, 2.2400668440698968, 7.5426607649017470, 6.951277816438e-310);
-	size_t aIntNum = 2;
-
-	__m256d bInfs = _mm256_setr_pd(-0.059834402675940090, -3.3807368309844144, 2.952236968967e-312, 2.952236968927e-312);
-	__m256d bSups = _mm256_setr_pd(0.67742131533951921, -3.0762420322382988, 1.029851997801e-311, 6.951277816438e-310);
-	//__m256d bInfs = _mm256_setr_pd(-3.3807368309844144, 2.952236968967e-312, 2.952236968927e-312, 0);
-	//__m256d bSups = _mm256_setr_pd(-3.0762420322382988, 1.029851997801e-311, 6.951277816438e-310, 0);
-	size_t bIntNum = 2;
-
-	hotia::Interval a{ aInfs, aSups, aIntNum };
-	hotia::Interval b{ bInfs, bSups, bIntNum };
-
-	hotia::Interval res = hotia::log(a, b);
-	std::cout << std::format("{}\n", res);
-
-	//std::uniform_real_distribution<double> dist{ -10, 10 };
-
-	//for (;;)
-		//hotia::log(hotia::Random(2, dist, true), hotia::Random(2, dist, true));
+	std::cout << std::format("{:sn}\n", hotia::intdbl::div(-1.0, 3.0));
 }

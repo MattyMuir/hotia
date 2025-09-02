@@ -51,14 +51,21 @@ Interval sub(double a, double b)
 Interval mul(double a, double b)
 {
 	double res = a * b;
-	return { Prev(res), Next(res) };
+	double err = fma(a, b, -res);
+	if (err == 0) return { res, res };
+	if (err < 0) return { Prev(res), res };
+	return { res, Next(res) };
 }
 
 Interval div(double a, double b)
 {
 	if (!b) return Interval::Empty();
 	double res = a / b;
-	return { Prev(res), Next(res) };
+	double err = fma(res, b, -a);
+	if (b < 0) err = -err;
+	if (err == 0) return { res, res };
+	if (err < 0) return { Prev(res), res };
+	return { res, Next(res) };
 }
 
 Interval plus(double x)

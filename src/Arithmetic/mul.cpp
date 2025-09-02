@@ -8,29 +8,59 @@
 namespace hotia
 {
 
-__m256d Multiply(__m256d a, __m256d b)
+inline std::pair<__m256d, __m256d> ArgMin(__m256d x0, __m256d x1, __m256d y0, __m256d y1)
 {
-	__m256d mul = _mm256_mul_pd(a, b);
-	__m256d aIsZero = _mm256_cmp_pd(a, _mm256_setzero_pd(), EQUAL);
-	__m256d bIsZero = _mm256_cmp_pd(b, _mm256_setzero_pd(), EQUAL);
-	__m256d hasZero = _mm256_or_pd(aIsZero, bIsZero);
-	mul = _mm256_andnot_pd(hasZero, mul);
-	return mul;
+	__m256d is0 = _mm256_cmp_pd(y0, y1, LESS);
+	return { _mm256_blendv_pd(x1, x0, is0), _mm256_min_pd(y0, y1) };
+}
+
+inline std::pair<__m256d, __m256d> ArgMin(__m256d x0, __m256d x1, __m256d x2, __m256d x3,
+	__m256d y0, __m256d y1, __m256d y2, __m256d y3)
+{
+	auto [xm0, m0] = ArgMin(x0, x1, y0, y1);
+	auto [xm1, m1] = ArgMin(x2, x3, y2, y3);
+	return ArgMin(xm0, xm1, m0, m1);
+}
+
+inline std::pair<__m256d, __m256d> ArgMax(__m256d x0, __m256d x1, __m256d y0, __m256d y1)
+{
+	__m256d is0 = _mm256_cmp_pd(y0, y1, GREATER);
+	return { _mm256_blendv_pd(x1, x0, is0), _mm256_max_pd(y0, y1) };
+}
+
+inline std::pair<__m256d, __m256d> ArgMax(__m256d x0, __m256d x1, __m256d x2, __m256d x3,
+	__m256d y0, __m256d y1, __m256d y2, __m256d y3)
+{
+	auto [xm0, m0] = ArgMax(x0, x1, y0, y1);
+	auto [xm1, m1] = ArgMax(x2, x3, y2, y3);
+	return ArgMax(xm0, xm1, m0, m1);
+}
+
+inline std::pair<__m256d, __m256d> Multiply(__m256d x, __m256d y)
+{
+	__m256d prod = _mm256_mul_pd(x, y);
+	__m256d isNan = IsNaN(prod);
+	__m256d err = _mm256_fmsub_pd(x, y, prod);
+	return { _mm256_andnot_pd(isNan, prod), err };
 }
 
 struct MulSimd
 {
 	PackPair operator()(__m256d aInfs, __m256d aSups, __m256d bInfs, __m256d bSups) const
 	{
-		__m256d m1 = Multiply(aInfs, bInfs);
-		__m256d m2 = Multiply(aInfs, bSups);
-		__m256d m3 = Multiply(aSups, bInfs);
-		__m256d m4 = Multiply(aSups, bSups);
+		auto [m0, m0err] = Multiply(aInfs, bInfs);
+		auto [m1, m1err] = Multiply(aInfs, bSups);
+		auto [m2, m2err] = Multiply(aSups, bInfs);
+		auto [m3, m3err] = Multiply(aSups, bSups);
 
-		__m256d newInf = _mm256_min_pd(_mm256_min_pd(m1, m2), _mm256_min_pd(m3, m4));
-		__m256d newSup = _mm256_max_pd(_mm256_max_pd(m1, m2), _mm256_max_pd(m3, m4));
+		auto [infsErr, newInfs] = ArgMin(m0err, m1err, m2err, m3err, m0, m1, m2, m3);
+		auto [supsErr, newSups] = ArgMax(m0err, m1err, m2err, m3err, m0, m1, m2, m3);
 
-		return { newInf, newSup };
+		__m256d zero = _mm256_setzero_pd();
+		newInfs = _mm256_blendv_pd(newInfs, Prev(newInfs), _mm256_cmp_pd(infsErr, zero, LESS));
+		newSups = _mm256_blendv_pd(newSups, Next(newSups), _mm256_cmp_pd(supsErr, zero, GREATER));
+
+		return { newInfs, newSups };
 	}
 };
 
@@ -41,13 +71,6 @@ Interval operator*(const Interval& a, const Interval& b)
 	// Multiplication
 	__m256d infs[4], sups[4];
 	Pairwise42<MulSimd>(infs, sups, a.infs, a.sups, b.infs, b.sups, a.intNum, b.intNum);
-
-	// Nudging
-	for (size_t pi = 0; pi < (a.intNum * b.intNum + 3) / 4; pi++)
-	{
-		infs[pi] = Prev(infs[pi]);
-		sups[pi] = Next(sups[pi]);
-	}
 
 	// Property tracking
 	std::array<Trinary, 16> newDef;
@@ -90,13 +113,25 @@ Interval operator*(const Interval& a, double d)
 	__m256d newInfs, newSups;
 	if (d < 0)
 	{
-		newInfs = Prev(_mm256_mul_pd(a.sups, dPack));
-		newSups = Next(_mm256_mul_pd(a.infs, dPack));
+		newInfs = _mm256_mul_pd(a.sups, dPack);
+		newSups = _mm256_mul_pd(a.infs, dPack);
+
+		__m256d zero = _mm256_setzero_pd();
+		__m256d infsErr = _mm256_fmsub_pd(a.sups, dPack, newInfs);
+		__m256d supsErr = _mm256_fmsub_pd(a.infs, dPack, newSups);
+		newInfs = _mm256_blendv_pd(newInfs, Prev(newInfs), _mm256_cmp_pd(infsErr, zero, LESS));
+		newSups = _mm256_blendv_pd(newSups, Next(newSups), _mm256_cmp_pd(supsErr, zero, GREATER));
 	}
 	else
 	{
-		newInfs = Prev(_mm256_mul_pd(a.infs, dPack));
-		newSups = Next(_mm256_mul_pd(a.sups, dPack));
+		newInfs = _mm256_mul_pd(a.infs, dPack);
+		newSups = _mm256_mul_pd(a.sups, dPack);
+
+		__m256d zero = _mm256_setzero_pd();
+		__m256d infsErr = _mm256_fmsub_pd(a.infs, dPack, newInfs);
+		__m256d supsErr = _mm256_fmsub_pd(a.sups, dPack, newSups);
+		newInfs = _mm256_blendv_pd(newInfs, Prev(newInfs), _mm256_cmp_pd(infsErr, zero, LESS));
+		newSups = _mm256_blendv_pd(newSups, Next(newSups), _mm256_cmp_pd(supsErr, zero, GREATER));
 	}
 
 	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };

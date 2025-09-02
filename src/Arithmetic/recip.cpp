@@ -66,7 +66,8 @@ Interval Reciprocal(const Interval& x)
 
 	// Determine splitting intervals
 	__m256d splitting = IsSplitting(x.infs, x.sups);
-	splitting = _mm256_and_pd(splitting, ContainerMask(x.intNum));
+	__m256d containerMask = ContainerMask(x.intNum);
+	splitting = _mm256_and_pd(splitting, containerMask);
 	uint32_t splitMask = _mm256_movemask_pd(splitting) & _mm256_movemask_pd(defSups);
 	uint32_t noSplitMask = ~splitMask & ((1 << x.intNum) - 1) & _mm256_movemask_pd(defSups);
 	size_t splitNum = std::popcount(splitMask);
@@ -75,9 +76,11 @@ Interval Reciprocal(const Interval& x)
 	bool newAllCont = x.allCont && SIZED_NONE(splitting, x.intNum);
 
 	// Compute reciprocals
+	// Divisions by denormals can cause MS switches which are incredibly slow
+	// Blend in dummy values into unused slots to prevent denormals in uninitialized slots
 	__m256d one = _mm256_set1_pd(1.0);
-	__m256d recipInfs = _mm256_div_pd(one, x.infs);
-	__m256d recipSups = _mm256_div_pd(one, x.sups);
+	__m256d recipInfs = _mm256_div_pd(one, _mm256_blendv_pd(one, x.infs, containerMask));
+	__m256d recipSups = _mm256_div_pd(one, _mm256_blendv_pd(one, x.sups, containerMask));
 
 	// Update signs of reciprocals
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
