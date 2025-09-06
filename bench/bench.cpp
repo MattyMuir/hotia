@@ -17,8 +17,8 @@ using UnaryFunc = hotia::Interval(*)(const hotia::Interval&);
 using BinaryFunc = hotia::Interval(*)(const hotia::Interval&, const hotia::Interval&);
 
 // === Parameters ===
-static constexpr size_t NumData = 2'000;
-static constexpr size_t NumIter = 2'000;
+static constexpr size_t NumData = 1'000;
+static constexpr size_t NumIter = 1'000;
 // ==================
 
 template <UnaryFunc Func>
@@ -28,6 +28,7 @@ double BenchSingle(size_t intNum, std::pair<double, double> domain)
 
 	// Prepare data
 	std::vector<hotia::Interval> data;
+	data.reserve(NumData);
 	for (size_t i = 0; i < NumData; i++)
 		data.push_back(hotia::Random(intNum, dist, true));
 
@@ -81,45 +82,8 @@ BinaryBenchData Bench2(std::pair<double, double> domain = { -10.0, 10.0 })
 	return ret;
 }
 
-void Test1()
-{
-	std::uniform_real_distribution<double> dist{ -10, 10 };
-
-	// Prepare data
-	std::vector<hotia::Interval> data;
-	for (size_t i = 0; i < NumData; i++)
-		data.push_back(hotia::Random(1, dist, true));
-
-	Timer t;
-	for (size_t i = 0; i < NumIter; i++)
-		for (const hotia::Interval& x : data)
-			DoNotOptimize(hotia::Reciprocal(x));
-	t.Stop();
-
-	std::cout << t.GetSeconds() << '\n';
-}
-
-void Test2()
-{
-	std::uniform_real_distribution<double> dist{ -10, 10 };
-
-	// Prepare data
-	std::vector<hotia::Interval> data;
-	for (size_t i = 0; i < NumData; i++)
-		data.push_back(hotia::Random(4, dist, true));
-
-	Timer t;
-	for (size_t i = 0; i < NumIter; i++)
-		for (const hotia::Interval& x : data)
-			DoNotOptimize(hotia::Reciprocal(x));
-	t.Stop();
-
-	std::cout << t.GetSeconds() << '\n';
-}
-
 int main()
 {
-	/*
 	std::unordered_map<std::string, UnaryBenchData> unaryTimings;
 	std::unordered_map<std::string, BinaryBenchData> binaryTimings;
 	BENCH1(minus);
@@ -159,6 +123,8 @@ int main()
 	BENCH2(min);
 	BENCH2(max);
 	BENCH2(gcd);
+	//BENCH2(atan2);
+	BENCH2(atan2v2);
 
 	std::cout << "Saving unary results\n";
 	std::ofstream unaryFile{ "unaries.csv" };
@@ -177,8 +143,4 @@ int main()
 		for (double t : times) binaryFile << ", " << t;
 		binaryFile << '\n';
 	}
-	*/
-
-	std::unordered_map<std::string, BinaryBenchData> binaryTimings;
-	BENCH2(log);
 }

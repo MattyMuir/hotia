@@ -146,15 +146,6 @@ static inline __m256d IsEven(__m256d x)
 	return _mm256_cmp_pd(x, doubled, EQUAL);
 }
 
-static inline uint32_t ToByteMask(__m256d mask, size_t num)
-{
-	uint32_t bitMask = _mm256_movemask_pd(mask);
-	uint32_t maskExt = _pdep_u32(bitMask, 0x01'01'01'01);
-	maskExt *= 0xff;
-	maskExt &= (1ULL << (num * 8)) - 1;
-	return maskExt;
-}
-
 Interval NegOnePowExp(const Interval& y)
 {
 	HANDLE_EMPTY(y);
@@ -179,8 +170,8 @@ Interval NegOnePowExp(const Interval& y)
 	__m256d hasEven = _mm256_and_pd(_mm256_or_pd(hasBoth, infIsEven), hasInt);
 
 	// Horizontally combine def properties
-	Trinary negDef = HAndOr(newDef, ToByteMask(hasOdd, y.intNum));
-	Trinary posDef = HAndOr(newDef, ToByteMask(hasEven, y.intNum));
+	Trinary negDef = HAndOr(newDef, _mm256_movemask_pd(hasOdd) & ((1 << y.intNum) - 1));
+	Trinary posDef = HAndOr(newDef, _mm256_movemask_pd(hasEven) & ((1 << y.intNum) - 1));
 
 	bool hasNeg = SIZED_ANY(hasOdd, y.intNum) && (negDef != F);
 	bool hasPos = SIZED_ANY(hasEven, y.intNum) && (posDef != F);

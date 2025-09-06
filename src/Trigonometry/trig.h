@@ -8,6 +8,7 @@
 #include "asin.h"
 #include "acos.h"
 #include "atan.h"
+#include "atan2.h"
 
 // Hyperbolic
 #include "sinh.h"

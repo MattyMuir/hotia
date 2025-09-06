@@ -1,5 +1,7 @@
 #include "prereduction.h"
 
+#include "../Utility/extract.h"
+
 namespace hotia
 {
 
@@ -48,6 +50,17 @@ void PreReduction(Interval& x, Interval& y)
 		y.intNum = 2;
 		break;
 	}
+}
+
+void ThreeReduce(__m256d& infs, __m256d& sups, std::array<Trinary, 4>& def)
+{
+	def[1] = Trinary::AndOr(def[1], def[2]);
+
+	__m256d shuf;
+	shuf = _mm256_permute4x64_pd(infs, 0b00'00'10'00);
+	infs = _mm256_min_pd(infs, shuf);
+	shuf = _mm256_permute4x64_pd(sups, 0b00'00'10'00);
+	sups = _mm256_max_pd(sups, shuf);
 }
 
 } // End namespace hotia

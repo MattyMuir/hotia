@@ -23,6 +23,7 @@ double tan(double x) { return std::tan(x); }
 double asin(double x) { return std::asin(x); }
 double acos(double x) { return std::acos(x); }
 double atan(double x) { return std::atan(x); }
+double atan2(double x, double y) { return std::atan2(x, y); }
 double sinh(double x) { return std::sinh(x); }
 double cosh(double x) { return std::cosh(x); }
 double tanh(double x) { return std::tanh(x); }

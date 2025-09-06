@@ -8,14 +8,17 @@
 namespace hotia
 {
 
+__m256d ContainerMask(size_t num);
 double HMin(__m256d p);
+double HMin(__m256d p, size_t num);
 double HMax(__m256d p);
+double HMax(__m256d p, size_t num);
 double HSum(__m256d p);
 double HSum(__m256d p, size_t num);
 uint8_t HAnd(uint32_t p);
 uint8_t HOr(uint32_t p);
 Trinary HAndOr(uint32_t p);
-Trinary HAndOr(uint32_t p, uint32_t mask);
 Trinary HAndOr(std::array<Trinary, 4> p, uint32_t mask);
+Trinary HAndOr(std::array<Trinary, 4> p, __m256d mask);
 
 } // End namespace hotia

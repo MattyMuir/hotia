@@ -150,7 +150,7 @@ void InsertInfinity(__m256d* arr, const std::array<Trinary, 16>& def, size_t num
 Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def, bool allDef, bool allCont, size_t num)
 {
 #ifdef HOTIA_DEBUG
-	assert(num > 0);
+	assert(num > 0 && num <= 16);
 #endif
 
 	// === Small Intervals ===

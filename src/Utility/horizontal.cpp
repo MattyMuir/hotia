@@ -3,9 +3,17 @@
 #include <bit>
 
 #include "../Utility/extract.h"
+#include "../Utility/macros.h"
 
 namespace hotia
 {
+
+__m256d ContainerMask(size_t num)
+{
+	uint32_t bitMask = ~(0xff'ff'ff'ffULL << (num * 8));
+	__m128i maskExt = _mm_cvtsi32_si128(bitMask);
+	return INT_TO_DBL(_mm256_cvtepi8_epi64(maskExt));
+}
 
 double HMin(__m256d p)
 {
@@ -14,6 +22,11 @@ double HMin(__m256d p)
 	shuf = _mm256_permute_pd(mins, 1);
 	mins = _mm256_min_pd(mins, shuf);
 	return EXTRACT(mins, 0);
+}
+
+double HMin(__m256d p, size_t num)
+{
+	return HMin(_mm256_blendv_pd(_mm256_set1_pd(INFINITY), p, ContainerMask(num)));
 }
 
 double HMax(__m256d p)
@@ -25,17 +38,9 @@ double HMax(__m256d p)
 	return EXTRACT(maxes, 0);
 }
 
-// Returns a mask with the first writeIdx bytes zeroed out
-static inline uint32_t InsertByteMask(size_t writeIdx)
+double HMax(__m256d p, size_t num)
 {
-    return 0xff'ff'ff'ffULL << (writeIdx * 8);
-}
-
-static inline __m256d BytesToPack(uint32_t byteMask)
-{
-    __m128i bytes = _mm_cvtsi32_si128(byteMask);
-    __m256i bytesExt = _mm256_cvtepi8_epi64(bytes);
-    return _mm256_castsi256_pd(bytesExt);
+	return HMax(_mm256_blendv_pd(_mm256_set1_pd(-INFINITY), p, ContainerMask(num)));
 }
 
 double HSum(__m256d p)
@@ -52,7 +57,7 @@ double HSum(__m256d p, size_t num)
 {
     // Blend zero into inactive slots
     __m256d zero = _mm256_setzero_pd();
-    p = _mm256_blendv_pd(p, zero, BytesToPack(InsertByteMask(num)));
+    p = _mm256_blendv_pd(zero, p, ContainerMask(num));
 
     // Horizontally sum
     return HSum(p);
@@ -82,17 +87,26 @@ Trinary HAndOr(uint32_t p)
 	return (TrinaryImpl)newState;
 }
 
-Trinary HAndOr(uint32_t p, uint32_t mask)
+static inline uint32_t ToByteMask(uint32_t mask)
 {
-	static constexpr uint32_t invariant = 0x01'01'01'01;
-	p &= mask;
-	p |= invariant & ~mask;
-	return HAndOr(p);
+	uint32_t maskExt = _pdep_u32(mask, 0x01'01'01'01);
+	maskExt *= 0xff;
+	return maskExt;
 }
 
 Trinary HAndOr(std::array<Trinary, 4> p, uint32_t mask)
 {
-	return HAndOr(std::bit_cast<uint32_t>(p), mask);
+	static constexpr uint32_t invariant = 0x01'01'01'01;
+	uint32_t pInt = std::bit_cast<uint32_t>(p);
+	uint32_t byteMask = ToByteMask(mask);
+	pInt &= byteMask;
+	pInt |= invariant & ~byteMask;
+	return HAndOr(pInt);
+}
+
+Trinary HAndOr(std::array<Trinary, 4> p, __m256d mask)
+{
+	return HAndOr(p, _mm256_movemask_pd(mask));
 }
 
 } // End namespace hotia

@@ -46,8 +46,7 @@ public:
 	// Extraction Interface
 	SingleInterval operator[](size_t idx) const;
 
-//protected:
-public: // TODO: make protected
+protected:
 	__m256d infs, sups;
 	size_t intNum;
 	std::array<Trinary, 4> def;
@@ -63,6 +62,7 @@ public: // TODO: make protected
 	friend Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def, bool allDef, bool allCont, size_t num);
 	template <size_t Num> friend Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont);
 	friend void PreReduction(Interval& x, Interval& y);
+	friend Interval CompressInterval(const Interval& x, __m256d mask);
 
 	// Arithmetic
 	friend Interval operator+(const Interval& a, const Interval& b);
@@ -93,6 +93,13 @@ public: // TODO: make protected
 	friend Interval asinh(const Interval& x);
 	friend Interval acosh(const Interval& x);
 	friend Interval atanh(const Interval& x);
+	friend Interval atan2(const Interval& x, const Interval& y);
+	friend Interval atan2x0(const Interval& y);
+	friend Interval atan2(double x, const Interval& y);
+	friend Interval atan2y0(const Interval& x);
+	friend Interval atan2ypos(const Interval& x, double y);
+	friend Interval atan2yneg(const Interval& x, double y);
+	friend Interval atan2v2(const Interval& x, const Interval& y);
 
 	// Exponential
 	friend Interval sqrt(const Interval& x);

@@ -85,48 +85,23 @@ bool Interval::Continuous() const
 
 double Interval::Inf() const
 {
-	if (intNum == 0) return 0.0;
-
-	// Get container mask
-	static constexpr uint64_t u64max = std::numeric_limits<uint64_t>::max();
-	static constexpr uint64_t maskArr[8] = {u64max, u64max, u64max, u64max, 0, 0, 0, 0};
-	__m256d containerMask = _mm256_loadu_pd((const double*)maskArr + 4 - intNum);
-
-	// Blend with inf
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	__m256d infsCopy = _mm256_blendv_pd(_mm256_set1_pd(Infinity), infs, containerMask);
-
-	// Calculate hmin
-	return HMin(infsCopy);
+	if (intNum == 0) return NAN;
+	return HMin(infs, intNum);
 }
 
 double Interval::Sup() const
 {
-	if (intNum == 0) return 0.0;
-
-	// Get container mask
-	static constexpr uint64_t u64max = std::numeric_limits<uint64_t>::max();
-	static constexpr uint64_t maskArr[8] = { u64max, u64max, u64max, u64max, 0, 0, 0, 0 };
-	__m256d containerMask = _mm256_loadu_pd((const double*)maskArr + 4 - intNum);
-
-	// Blend with -inf
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	__m256d supsCopy = _mm256_blendv_pd(_mm256_set1_pd(-Infinity), sups, containerMask);
-
-	// Calculate hmax
-	return HMax(supsCopy);
+	if (intNum == 0) return NAN;
+	return HMax(sups, intNum);
 }
 
 Trinary Interval::Def() const
 {
 	if (intNum == 0) return F;
 
-	// Cast def to 32 bit integer
-	uint32_t pack = std::bit_cast<uint32_t>(def);
-
 	// Horizontally reduce with AndOr
 	uint32_t containerMask = (1ULL << (intNum * 8)) - 1;
-	Trinary ret = HAndOr(pack, containerMask);
+	Trinary ret = HAndOr(def, containerMask);
 
 	// Clear inf if allDef is false
 	if (!allDef) ret.ClearInf();

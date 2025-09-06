@@ -11,7 +11,8 @@ readability-*,
 -readability-uppercase-literal-suffix,
 -readability-redundant-access-specifiers,
 -readability-math-missing-parentheses,
--readability-avoid-nested-conditional-operator
+-readability-avoid-nested-conditional-operator,
+-readability-named-parameter
 '
 
 WarningsAsErrors: ''

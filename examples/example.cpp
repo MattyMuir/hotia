@@ -67,5 +67,7 @@ void ReductionTest()
 
 int main()
 {
-	std::cout << std::format("{:sn}\n", hotia::intdbl::div(-1.0, 3.0));
+	hotia::Interval x{ { { -2, 1 }, { 3, 4 }, { -4, -3 } } };
+	hotia::Interval res = hotia::atan2(x, -3);
+	std::cout << std::format("{}\n", res);
 }

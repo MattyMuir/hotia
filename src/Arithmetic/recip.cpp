@@ -8,16 +8,10 @@
 #include "../Utility/horizontal.h"
 #include "../Utility/extract.h"
 #include "../Utility/nudge.h"
+#include "../Reduction/prereduction.h"
 
 namespace hotia
 {
-
-static inline __m256d ContainerMask(size_t num)
-{
-	uint32_t bitMask = ~(0xff'ff'ff'ffULL << (num * 8));
-	__m128i maskExt = _mm_cvtsi32_si128(bitMask);
-	return INT_TO_DBL(_mm256_cvtepi8_epi64(maskExt));
-}
 
 static inline __m256d IsSplitting(__m256d infs, __m256d sups)
 {
@@ -43,20 +37,11 @@ void Insert(__m256d& p, double val, size_t pos)
 	p = _mm256_blendv_pd(p, valPack, InsertMask(pos));
 }
 
-void ThreeReduce(__m256d& infs, __m256d& sups, std::array<Trinary, 4>& def)
-{
-	def[1] = Trinary::AndOr(def[1], def[2]);
-
-	EXTRACT(infs, 1) = std::min(EXTRACT(infs, 1), EXTRACT(infs, 2));
-	EXTRACT(sups, 1) = std::max(EXTRACT(sups, 1), EXTRACT(sups, 2));
-}
-
 Interval Reciprocal(const Interval& x)
 {
 	HANDLE_EMPTY(x);
 
 	// Property tracking
-	__m256d zero = _mm256_setzero_pd();
 	__m256d defInfs = NOT(IntervalContains(x.infs, x.sups, 0.0));
 	__m256d defSups = NOT(IntervalEquals(x.infs, x.sups, 0.0));
 	auto newDef = PackToTrinaries(defInfs, defSups);
@@ -83,9 +68,9 @@ Interval Reciprocal(const Interval& x)
 	__m256d recipSups = _mm256_div_pd(one, _mm256_blendv_pd(one, x.sups, containerMask));
 
 	// Update signs of reciprocals
-	static constexpr double Infinity = std::numeric_limits<double>::infinity();
-	recipInfs = _mm256_blendv_pd(_mm256_set1_pd(Infinity), recipInfs, _mm256_cmp_pd(x.infs, zero, NOT_EQUAL));
-	recipSups = _mm256_blendv_pd(_mm256_set1_pd(-Infinity), recipSups, _mm256_cmp_pd(x.sups, zero, NOT_EQUAL));
+	__m256d zero = _mm256_setzero_pd();
+	recipInfs = _mm256_blendv_pd(_mm256_set1_pd(INFINITY), recipInfs, _mm256_cmp_pd(x.infs, zero, NOT_EQUAL));
+	recipSups = _mm256_blendv_pd(_mm256_set1_pd(-INFINITY), recipSups, _mm256_cmp_pd(x.sups, zero, NOT_EQUAL));
 
 	// === Non Splitting ===
 	__m256d noSplitInfs, noSplitSups;
@@ -100,8 +85,8 @@ Interval Reciprocal(const Interval& x)
 
 	// === Splitting ===
 	// Replace inactive cells with infinity before horizontal reduction
-	__m256d splitNegSups = _mm256_blendv_pd(_mm256_set1_pd(-Infinity), recipInfs, splitting);
-	__m256d splitPosInfs = _mm256_blendv_pd(_mm256_set1_pd(Infinity), recipSups, splitting);
+	__m256d splitNegSups = _mm256_blendv_pd(_mm256_set1_pd(-INFINITY), recipInfs, splitting);
+	__m256d splitPosInfs = _mm256_blendv_pd(_mm256_set1_pd(INFINITY), recipSups, splitting);
 
 	// Horizontally reduce with min/max
 	double splitNegSup = HMax(splitNegSups);
@@ -111,11 +96,11 @@ Interval Reciprocal(const Interval& x)
 	size_t newNum = noSplitNum;
 	if (splitNum)
 	{
-		Insert(noSplitInfs, -Infinity, noSplitNum);
+		Insert(noSplitInfs, -INFINITY, noSplitNum);
 		Insert(noSplitSups, splitNegSup, noSplitNum);
 
 		Insert(noSplitInfs, splitPosInf, noSplitNum + 1);
-		Insert(noSplitSups, Infinity, noSplitNum + 1);
+		Insert(noSplitSups, INFINITY, noSplitNum + 1);
 
 		noSplitDef[noSplitNum] = TF;
 		noSplitDef[noSplitNum + 1] = TF;

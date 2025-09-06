@@ -63,6 +63,7 @@ template <typename Functor>
 void Pairwise42(__m256d* infsOut, __m256d* supsOut,
 	__m256d aInfs, __m256d aSups, __m256d bInfs, __m256d bSups, size_t aNum, size_t bNum)
 {
+	if (aNum == 0 || bNum == 0) return;
 	size_t nums = (bNum - 1) + (aNum - 1) * 4;
 
 	switch (nums)

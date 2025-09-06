@@ -51,6 +51,12 @@ Interval atan(double x)
 	return { Prev(res), Next(res) };
 }
 
+Interval atan2(double x, double y)
+{
+	double res = Sleef_atan2_u10(x, y);
+	return { Prev(res), Next(res) };
+}
+
 Interval sinh(double x)
 {
 	double res = Sleef_sinh_u10(x);

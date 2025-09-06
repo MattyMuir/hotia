@@ -54,4 +54,13 @@ void CompressInterval(__m256d* newInfs, __m256d* newSups, std::array<Trinary, 4>
 	*newDef = compressedDef;
 }
 
+Interval CompressInterval(const Interval& x, __m256d mask)
+{
+	Interval ret;
+	uint32_t iMask = _mm256_movemask_pd(mask) & ((1 << x.intNum) - 1);
+	CompressInterval(&ret.infs, &ret.sups, &ret.def, x.infs, x.sups, x.def, iMask);
+	ret.intNum = std::popcount(iMask);
+	return ret;
+}
+
 } // End namespace hotia
