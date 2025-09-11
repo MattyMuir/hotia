@@ -24,6 +24,7 @@ struct SqrtSimd
 Interval sqrt(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(sqrt, x);
 
 	// Determine properties
 	auto [defInfs, defSups] = IntervalAboveOrEq(x.infs, x.sups, 0.0);

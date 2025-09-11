@@ -53,6 +53,7 @@ Interval atan(double x)
 
 Interval atan2(double x, double y)
 {
+	if (x == 0 && y == 0) return Interval::Empty();
 	double res = Sleef_atan2_u10(x, y);
 	return { Prev(res), Next(res) };
 }

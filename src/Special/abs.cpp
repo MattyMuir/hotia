@@ -9,6 +9,7 @@ namespace hotia
 Interval abs(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(abs, x);
 
 	__m256d twoSided = _mm256_xor_pd(x.infs, x.sups);
 

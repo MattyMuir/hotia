@@ -140,6 +140,7 @@ struct SplitBoundsSimd
 Interval log(const Interval& b, const Interval& x)
 {
 	HANDLE_EMPTY2(b, x);
+	DISPATCH_SCALAR2(log, b, x);
 
 	// Property tracking
 	auto [bDefInfs, bDefSups] = IntervalAbove(b.infs, b.sups, 0.0);

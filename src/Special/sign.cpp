@@ -13,6 +13,7 @@ namespace hotia
 Interval sign(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(sign, x);
 
 	// Identify which intervals have pos, neg, and zero
 	__m256d zero = _mm256_setzero_pd();

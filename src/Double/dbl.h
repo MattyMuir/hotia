@@ -55,6 +55,7 @@ Interval max(double x, double y);
 Interval erf(double x);
 Interval erfc(double x);
 Interval gcd(double x, double y);
+Interval mod(double x, double y);
 
 }
 
@@ -109,6 +110,7 @@ double max(double x, double y);
 double erf(double x);
 double erfc(double x);
 double gcd(double x, double y);
+double mod(double x, double y);
 
 }
 

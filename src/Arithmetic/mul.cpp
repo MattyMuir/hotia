@@ -66,7 +66,13 @@ struct MulSimd
 
 Interval operator*(const Interval& a, const Interval& b)
 {
+	return mul(a, b);
+}
+
+Interval mul(const Interval& a, const Interval& b)
+{
 	HANDLE_EMPTY2(a, b);
+	DISPATCH_SCALAR2(mul, a, b);
 
 	// Multiplication
 	__m256d infs[4], sups[4];
@@ -91,11 +97,6 @@ Interval operator*(const Interval& a, const Interval& b)
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
-Interval mul(const Interval& a, const Interval& b)
-{
-	return a * b;
-}
-
 Interval MulZero(const Interval& a)
 {
 	size_t intNum = (a.Num() > 0) ? 1 : 0;
@@ -103,6 +104,16 @@ Interval MulZero(const Interval& a)
 }
 
 Interval operator*(const Interval& a, double d)
+{
+	return mul(a, d);
+}
+
+Interval operator*(double d, const Interval& a)
+{
+	return mul(a, d);
+}
+
+Interval mul(const Interval& a, double d)
 {
 	if (d == 0)
 		return MulZero(a);
@@ -137,19 +148,9 @@ Interval operator*(const Interval& a, double d)
 	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
-Interval operator*(double d, const Interval& a)
-{
-	return a * d;
-}
-
-Interval mul(const Interval& a, double d)
-{
-	return a * d;
-}
-
 Interval mul(double d, const Interval& a)
 {
-	return d * a;
+	return mul(a, d);
 }
 
 } // End namespace hotia

@@ -27,6 +27,7 @@ struct AtanhSimd
 Interval atanh(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(atanh, x);
 
 	// Determine properties
 	auto [defInfs, defSups] = IntervalOverlaps(x.infs, x.sups, -1.0, 1.0);

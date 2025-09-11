@@ -20,6 +20,7 @@ struct CoshSimd
 Interval cosh(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(cosh, x);
 
 	__m256d infCosh, supCosh;
 	UnaryInterleave<CoshSimd>(&infCosh, &supCosh, x.infs, x.sups, x.intNum);

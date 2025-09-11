@@ -25,6 +25,7 @@ Interval gcd(const Interval& a, double b)
 Interval gcd(const Interval& a, const Interval& b)
 {
 	HANDLE_EMPTY2(a, b);
+	//DISPATCH_SCALAR2(gcd, a, b);
 
 	// Pre reduction
 	Interval newA{ a };

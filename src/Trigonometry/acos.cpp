@@ -23,6 +23,7 @@ struct AcosSimd
 Interval acos(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(acos, x);
 
 	// Determine properties
 	auto [defInfs, defSups] = IntervalOverlapsEq(x.infs, x.sups, -1.0, 1.0);

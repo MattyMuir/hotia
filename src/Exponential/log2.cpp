@@ -22,6 +22,7 @@ struct Log2Simd
 Interval log2(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(log2, x);
 
 	// Determine properties
 	auto [defInfs, defSups] = IntervalAbove(x.infs, x.sups, 0.0);

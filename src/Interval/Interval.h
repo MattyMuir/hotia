@@ -65,20 +65,19 @@ protected:
 	friend Interval CompressInterval(const Interval& x, __m256d mask);
 
 	// Arithmetic
-	friend Interval operator+(const Interval& a, const Interval& b);
-	friend Interval operator-(const Interval& a, const Interval& b);
-	friend Interval operator-(const Interval& x);
-	friend Interval operator*(const Interval& a, const Interval& b);
-	friend Interval Reciprocal(const Interval& x);
+	friend Interval add(const Interval& a, const Interval& b);
+	friend Interval add(const Interval& a, double d);
+	friend Interval sub(const Interval& a, const Interval& b);
+	friend Interval sub(const Interval& a, double d);
+	friend Interval sub(double d, const Interval& a);
+	friend Interval minus(const Interval& x);
+	friend Interval mul(const Interval& a, const Interval& b);
 	friend Interval MulZero(const Interval& a);
-
-	// Scalar Arithmetic
-	friend Interval operator+(const Interval& a, double d);
-	friend Interval operator-(const Interval& a, double d);
-	friend Interval operator-(double d, const Interval& a);
-	friend Interval operator*(const Interval& a, double d);
-	friend Interval operator/(const Interval& a, double d);
-	friend Interval operator/(double d, const Interval& a);
+	friend Interval mul(const Interval& a, double d);
+	friend Interval Reciprocal(const Interval& x);
+	friend Interval div(const Interval& a, const Interval& b);
+	friend Interval div(const Interval& a, double d);
+	friend Interval div(double d, const Interval& a);
 
 	// Trigonometry
 	friend Interval sin(const Interval& x);
@@ -107,6 +106,7 @@ protected:
 
 	// Logs
 	friend Interval LogImpl(const Interval& x, bool nudge);
+	friend Interval log(const Interval& x);
 	friend Interval log2(const Interval& x);
 	friend Interval log10(const Interval& x);
 	friend Interval log(const Interval& b, const Interval& x);
@@ -130,6 +130,7 @@ protected:
 	friend Interval pow(const Interval& x, const Interval& y);
 
 	// Lambert W
+	friend Interval lambertw(const Interval& branch, const Interval& x);
 	friend Interval LambertW0(const Interval& x);
 	friend Interval LambertWM1(const Interval& x);
 
@@ -146,6 +147,13 @@ protected:
 	friend Interval erf(const Interval& x);
 	friend Interval erfc(const Interval& x);
 	friend Interval gcd(const Interval& a, const Interval& b);
+	friend Interval mod(const Interval& x, const Interval& y);
+	friend Interval mod(const Interval& x, double y);
+	friend Interval mod(double x, const Interval& y);
+	friend Interval floor(const Interval& x);
+	friend Interval ceil(const Interval& x);
+	friend Interval round(const Interval& x);
+	friend Interval trunc(const Interval& x);
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);

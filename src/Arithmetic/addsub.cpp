@@ -40,7 +40,18 @@ struct SubSimd
 
 Interval operator+(const Interval& a, const Interval& b)
 {
+	return add(a, b);
+}
+
+Interval operator-(const Interval& a, const Interval& b)
+{
+	return sub(a, b);
+}
+
+Interval add(const Interval& a, const Interval& b)
+{
 	HANDLE_EMPTY2(a, b);
+	DISPATCH_SCALAR2(add, a, b);
 
 	// Addition
 	__m256d infs[4], infsErr[4];
@@ -69,9 +80,10 @@ Interval operator+(const Interval& a, const Interval& b)
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
-Interval operator-(const Interval& a, const Interval& b)
+Interval sub(const Interval& a, const Interval& b)
 {
 	HANDLE_EMPTY2(a, b);
+	DISPATCH_SCALAR2(sub, a, b);
 
 	// Subtraction
 	__m256d infs[4], infsErr[4];
@@ -100,36 +112,46 @@ Interval operator-(const Interval& a, const Interval& b)
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
-Interval add(const Interval& a, const Interval& b)
-{
-	return a + b;
-}
-
-Interval sub(const Interval& a, const Interval& b)
-{
-	return a - b;
-}
-
 Interval operator+(const Interval& a, double d)
+{
+	return add(a, d);
+}
+
+Interval operator+(double d, const Interval& a)
+{
+	return add(a, d);
+}
+
+Interval operator-(const Interval& a, double d)
+{
+	return sub(a, d);
+}
+
+Interval operator-(double d, const Interval& a)
+{
+	return sub(d, a);
+}
+
+Interval add(const Interval& a, double d)
 {
 	HANDLE_EMPTY(a);
 
 	__m256d dPack = _mm256_set1_pd(d);
 	auto [infs, infsErr] = AddSimd{}(a.infs, dPack);
 	auto [sups, supsErr] = AddSimd{}(a.sups, dPack);
-	
+
 	infs = _mm256_blendv_pd(infs, Prev(infs), _mm256_cmp_pd(infsErr, _mm256_setzero_pd(), LESS));
 	sups = _mm256_blendv_pd(sups, Next(sups), _mm256_cmp_pd(supsErr, _mm256_setzero_pd(), GREATER));
 
 	return Interval{ infs, sups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
-Interval operator+(double d, const Interval& a)
+Interval add(double d, const Interval& a)
 {
-	return a + d;
+	return add(a, d);
 }
 
-Interval operator-(const Interval& a, double d)
+Interval sub(const Interval& a, double d)
 {
 	HANDLE_EMPTY(a);
 
@@ -143,7 +165,7 @@ Interval operator-(const Interval& a, double d)
 	return Interval{ infs, sups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
-Interval operator-(double d, const Interval& a)
+Interval sub(double d, const Interval& a)
 {
 	HANDLE_EMPTY(a);
 
@@ -155,26 +177,6 @@ Interval operator-(double d, const Interval& a)
 	sups = _mm256_blendv_pd(sups, Next(sups), _mm256_cmp_pd(supsErr, _mm256_setzero_pd(), GREATER));
 
 	return Interval{ infs, sups, a.intNum, a.def, a.allDef, a.allCont };
-}
-
-Interval add(const Interval& a, double d)
-{
-	return a + d;
-}
-
-Interval add(double d, const Interval& a)
-{
-	return d + a;
-}
-
-Interval sub(const Interval& a, double d)
-{
-	return a - d;
-}
-
-Interval sub(double d, const Interval& a)
-{
-	return d - a;
 }
 
 } // End namespace hotia

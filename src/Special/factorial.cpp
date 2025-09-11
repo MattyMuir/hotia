@@ -1,6 +1,7 @@
 #include "factorial.h"
 
 #include "gamma.h"
+#include "../Arithmetic/arithmetic.h"
 
 namespace hotia
 {

@@ -28,6 +28,7 @@ struct TanSimd
 Interval tan(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(tan, x);
 
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();
 

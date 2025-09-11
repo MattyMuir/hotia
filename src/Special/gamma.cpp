@@ -158,6 +158,7 @@ __m256d ClampAboveTwo(__m256d p)
 Interval gamma(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(gamma, x);
 
 	// Calculate gamma of endpoints
 	__m256d infGamma, supGamma;

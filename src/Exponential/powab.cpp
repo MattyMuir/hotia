@@ -208,6 +208,7 @@ static inline bool IsEven(double x)
 Interval pow(const Interval& x, const Interval& y)
 {
 	HANDLE_EMPTY2(x, y);
+	DISPATCH_SCALAR2(pow, x, y);
 
 	// Constants
 	static constexpr double Infinity = std::numeric_limits<double>::infinity();

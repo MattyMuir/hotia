@@ -56,6 +56,8 @@ Interval LogImpl(const Interval& x, bool nudge)
 
 Interval log(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(log, x);
 	return LogImpl(x, true);
 }
 

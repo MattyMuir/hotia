@@ -15,6 +15,8 @@ struct CeilSimd
 
 Interval ceil(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(ceil, x);
 	return DoRound<CeilSimd>(x);
 }
 

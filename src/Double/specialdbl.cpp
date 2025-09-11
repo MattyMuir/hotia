@@ -57,6 +57,14 @@ Interval gcd(double x, double y)
 	return hotia::dbldbl::gcd(x, y);
 }
 
+Interval mod(double x, double y)
+{
+	if (y == 0) return Interval::Empty();
+	double res = fmod(x, y);
+	if (x * y < 0) res += y;
+	return { PrevN<2>(res), NextN<2>(res) }; // TODO: verify nudge amount
+}
+
 } // End namespace intdbl
 
 } // End namespace hotia

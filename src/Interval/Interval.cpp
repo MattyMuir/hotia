@@ -100,7 +100,7 @@ Trinary Interval::Def() const
 	if (intNum == 0) return F;
 
 	// Horizontally reduce with AndOr
-	uint32_t containerMask = (1ULL << (intNum * 8)) - 1;
+	uint32_t containerMask = (1 << intNum) - 1;
 	Trinary ret = HAndOr(def, containerMask);
 
 	// Clear inf if allDef is false

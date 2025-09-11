@@ -1,8 +1,8 @@
 #include "exp.h"
 
-#include "../Sleef/hotiasleef.h"
-
+#include "../Utility/macros.h"
 #include "../Utility/nudge.h"
+#include "../Sleef/hotiasleef.h"
 #include "../Interleave/interleave.h"
 
 namespace hotia
@@ -19,6 +19,7 @@ struct ExpSimd
 Interval exp(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(exp, x);
 
 	__m256d newInfs, newSups;
 	UnaryInterleave<ExpSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);

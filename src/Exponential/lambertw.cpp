@@ -88,11 +88,11 @@ Interval LambertWM1(const Interval& x)
 
 Interval lambertw(const Interval& branch, const Interval& x)
 {
+    HANDLE_EMPTY2(branch, x);
+    DISPATCH_SCALAR2(lambertw, branch, x);
     auto branchPoint = branch.GetPoint();
     if (!branchPoint.has_value())
         return Interval::Empty();
-
-    return lambertw(branchPoint.value(), x);
 }
 
 Interval lambertw(double branch, const Interval& x)

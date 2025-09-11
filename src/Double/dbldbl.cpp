@@ -91,6 +91,14 @@ double gcd(double x, double y)
 	return ldexp((double)std::gcd(xr, yr), std::min(xn, yn));
 }
 
+double mod(double x, double y)
+{
+	if (y == 0) return NAN;
+	double res = fmod(x, y);
+	if (x * y < 0) res += y;
+	return res;
+}
+
 } // End namespace dbldbl
 
 } // End namespace hotia

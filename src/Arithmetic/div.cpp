@@ -8,11 +8,27 @@ namespace hotia
 
 Interval operator/(const Interval& a, const Interval& b)
 {
-	HANDLE_EMPTY2(a, b);
-	return a * Reciprocal(b);
+	return div(a, b);
 }
 
 Interval operator/(const Interval& a, double d)
+{
+	return div(a, d);
+}
+
+Interval operator/(double d, const Interval& a)
+{
+	return div(d, a);
+}
+
+Interval div(const Interval& a, const Interval& b)
+{
+	HANDLE_EMPTY2(a, b);
+	DISPATCH_SCALAR2(div, a, b);
+	return a * Reciprocal(b);
+}
+
+Interval div(const Interval& a, double d)
 {
 	HANDLE_EMPTY(a);
 	__m256d dPack = _mm256_set1_pd(d);
@@ -32,28 +48,13 @@ Interval operator/(const Interval& a, double d)
 	return Interval{ newInfs, newSups, a.intNum, a.def, a.allDef, a.allCont };
 }
 
-Interval operator/(double d, const Interval& a)
+Interval div(double d, const Interval& a)
 {
 	HANDLE_EMPTY(a);
 	Interval ret = d * Reciprocal(a);
 	ret.infs = Prev(ret.infs);
 	ret.sups = Next(ret.sups);
 	return ret;
-}
-
-Interval div(const Interval& a, const Interval& b)
-{
-	return a / b;
-}
-
-Interval div(const Interval& a, double d)
-{
-	return a / d;
-}
-
-Interval div(double d, const Interval& a)
-{
-	return d / a;
 }
 
 } // End namespace hotia

@@ -7,6 +7,11 @@ namespace hotia
 
 Interval operator-(const Interval& x)
 {
+	return minus(x);
+}
+
+Interval minus(const Interval& x)
+{
 	HANDLE_EMPTY(x);
 
 	__m256d zero = _mm256_setzero_pd();
@@ -14,11 +19,6 @@ Interval operator-(const Interval& x)
 	__m256d newSups = _mm256_sub_pd(zero, x.infs);
 
 	return { newInfs, newSups, x.intNum, x.def, x.allDef, x.allCont };
-}
-
-Interval minus(const Interval& x)
-{
-	return -x;
 }
 
 } // End namespace hotia

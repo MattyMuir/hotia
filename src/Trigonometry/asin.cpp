@@ -23,6 +23,7 @@ struct AsinSimd
 Interval asin(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(asin, x);
 
 	// Determine properties
 	auto [defInfs, defSups] = IntervalOverlapsEq(x.infs, x.sups, -1.0, 1.0);

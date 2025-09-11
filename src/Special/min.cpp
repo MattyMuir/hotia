@@ -19,6 +19,7 @@ struct MinSimd
 Interval min(const Interval& a, const Interval& b)
 {
 	HANDLE_EMPTY2(a, b);
+	DISPATCH_SCALAR2(min, a, b);
 
 	// Mins
 	__m256d newInfs[4], newSups[4];

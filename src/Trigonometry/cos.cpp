@@ -33,14 +33,15 @@ struct SincosSimd
 Interval cos(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(cos, x);
 
 	// Find definitely spanning intervals
 	__m256d del = _mm256_sub_pd(x.sups, x.infs);
 	__m256i spanning = DBL_TO_INT(_mm256_cmp_pd(del, _mm256_set1_pd(PI2_DOWN), GREATER_EQUAL));
 
-	// Early exit if all intervals are spanning
-	if (SIZED_ALL(_mm256_castsi256_pd(spanning), x.intNum))
-		return Interval{ _mm256_set1_pd(-1), _mm256_set1_pd(1), 1, { x.Def() }, x.allDef, x.allCont };
+	// Early exit if any intervals are spanning
+	if (SIZED_ANY(_mm256_castsi256_pd(spanning), x.intNum))
+		return Interval{ -1, 1, x.Def(), x.allCont };
 
 	// Compute sincos
 	__m256d infSin, infCos, supSin, supCos;

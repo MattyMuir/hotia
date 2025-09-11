@@ -27,6 +27,7 @@ struct ErfcSimd
 Interval erf(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(erf, x);
 
 	__m256d newInfs, newSups;
 	UnaryInterleave<ErfSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);
@@ -39,6 +40,7 @@ Interval erf(const Interval& x)
 Interval erfc(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(erfc, x);
 
 	__m256d newInfs, newSups;
 	UnaryInterleave<ErfcSimd>(&newSups, &newInfs, x.infs, x.sups, x.intNum);

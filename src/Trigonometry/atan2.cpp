@@ -160,6 +160,7 @@ protected:
 Interval atan2(const Interval& x, const Interval& y)
 {
 	HANDLE_EMPTY2(x, y);
+	DISPATCH_SCALAR2(atan2, x, y);
 
 	// Pre reduction
 	Interval newX = x;

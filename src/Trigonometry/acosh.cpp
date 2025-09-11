@@ -22,6 +22,7 @@ struct AcoshSimd
 Interval acosh(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(acosh, x);
 
 	// Determine properties
 	auto [defInfs, defSups] = IntervalAboveOrEq(x.infs, x.sups, 1.0);

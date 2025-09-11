@@ -15,6 +15,8 @@ struct FloorSimd
 
 Interval floor(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(floor, x);
 	return DoRound<FloorSimd>(x);
 }
 

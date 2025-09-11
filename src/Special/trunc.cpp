@@ -15,6 +15,8 @@ struct TruncSimd
 
 Interval trunc(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(trunc, x);
 	return DoRound<TruncSimd>(x);
 }
 

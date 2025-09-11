@@ -22,6 +22,7 @@ struct SinhSimd
 Interval sinh(const Interval& x)
 {
 	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(sinh, x);
 
 	__m256d newInfs, newSups;
 	UnaryInterleave<SinhSimd>(&newInfs, &newSups, x.infs, x.sups, x.intNum);

@@ -20,6 +20,8 @@ struct RoundSimd
 
 Interval round(const Interval& x)
 {
+	HANDLE_EMPTY(x);
+	DISPATCH_SCALAR(round, x);
 	return DoRound<RoundSimd>(x);
 }
 

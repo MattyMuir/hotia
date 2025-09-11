@@ -18,6 +18,7 @@
 - Does `powexp` need BigNudges?
 - Fix sleef overflow in `log1p`, `sinh`, `cosh`, `exp`, and `pow` for serial arguments
 - Vectorize GCD
+- In 2D functions, check if arguments are points and call the corresponding 1D overload
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions
 - Scalar overloads for arithmetic operations
@@ -28,7 +29,7 @@
 - Fix comparison to consider undefined and empty intervals
 - Pass arguments with memory conditions by `std::array&`
 - Definitely looks like logab has bugs (`splitBInfLog` and `splitBSupLog` are unused)
-- Fix multiplicative nudging for denormalised values
+- Fix multiplicative nudging for denormalized values
 - Remove `PackArray`
 - Tests for LambertW
 - Clean up code in `random` to use another distribution class
