@@ -51,8 +51,8 @@ static_assert(offsetof(Interval, allCont) == offsetof(Interval, allDef) + 1);\
     uint32_t yIsPoint = CMPEQ_SD_TO_INT(var2.infs, var2.sups);\
     if (xIsPoint | yIsPoint)\
     {\
-        xIsPoint &= ((*(uint16_t*)&var1.allDef | var1.intNum) == 0x101);\
-        yIsPoint &= ((*(uint16_t*)&var2.allDef | var2.intNum) == 0x101);\
+        xIsPoint &= ((*(uint16_t*)&var1.allDef == 0x101) & (var1.intNum == 1));\
+        yIsPoint &= ((*(uint16_t*)&var2.allDef == 0x101) & (var2.intNum == 1));\
         uint32_t mask = (xIsPoint) | (yIsPoint << 1);\
         switch (mask)\
         {\

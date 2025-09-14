@@ -90,14 +90,12 @@ Interval lambertw(const Interval& branch, const Interval& x)
 {
     HANDLE_EMPTY2(branch, x);
     DISPATCH_SCALAR2(lambertw, branch, x);
-    auto branchPoint = branch.GetPoint();
-    if (!branchPoint.has_value())
-        return Interval::Empty();
+    return Interval::Empty();
 }
 
 Interval lambertw(double branch, const Interval& x)
 {
-    if (round(branch) != branch)
+    if (std::round(branch) != branch)
         return Interval::Empty();
 
     if (branch == 0.0) return LambertW0(x);
@@ -112,7 +110,7 @@ Interval lambertw(const Interval& branch, double x)
     if (!branchPoint.has_value())
         return Interval::Empty();
 
-    return dbldbl::lambertw(branchPoint.value(), x);
+    return Interval{ dbldbl::lambertw(branchPoint.value(), x) };
 }
 
 } // End namespace hotia

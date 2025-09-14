@@ -65,8 +65,34 @@ void ReductionTest()
 	}
 }
 
+void DoNotOptimize(const hotia::Interval&) __attribute__((noinline))
+{
+
+}
+
 int main()
 {
-	hotia::Interval res = hotia::sin(hotia::Interval{ 1, 2 });
-	std::cout << std::format("{}\n", res);
+#if 1
+	static constexpr size_t NumIter = 1'000;
+	static constexpr size_t NumData = 1'000;
+
+	// Prepare data
+	static std::mt19937_64 gen{ std::random_device{}() };
+	std::uniform_real_distribution<double> dist{ -10, 10 };
+	std::vector<double> xs;
+	std::vector<hotia::Interval> ys;
+	for (size_t i = 0; i < NumData; i++)
+	{
+		xs.push_back(dist(gen));
+		ys.push_back(hotia::RandomClean(4, dist));
+	}
+
+	TIMER(vectorized);
+	for (size_t i = 0; i < NumIter; i++)
+		for (size_t d = 0; d < NumData; d++)
+			DoNotOptimize(hotia::mod(xs[d], ys[d]));
+	STOP_LOG(vectorized);
+#else
+
+#endif
 }

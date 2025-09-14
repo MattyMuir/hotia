@@ -81,8 +81,8 @@ int PowSubsetTest()
 
 	for (size_t intIdx = 0; intIdx < NumIntervals; intIdx++)
 	{
-		hotia::Interval xParent = xDist(gen);
-		hotia::Interval yParent = yDist(gen);
+		hotia::Interval xParent{ xDist(gen) };
+		hotia::Interval yParent{ yDist(gen) };
 
 		hotia::Interval range = pow(xParent, yParent);
 		hotia::Interval singleRange = hotia::ToSingle(range);

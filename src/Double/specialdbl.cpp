@@ -16,12 +16,12 @@ static inline bool IsInt(double x)
 	return x == std::round(x);
 }
 
-Interval abs(double x) { return std::abs(x); }
-Interval sign(double x) { return (x == 0) ? 0.0 : ((x < 0) ? -1.0 : 1.0); }
-Interval round(double x) { return std::round(x); }
-Interval floor(double x) { return std::floor(x); }
-Interval ceil(double x) { return std::ceil(x); }
-Interval trunc(double x) { return std::trunc(x); }
+Interval abs(double x) { return Interval{ std::abs(x) }; }
+Interval sign(double x) { return Interval{ (x == 0) ? 0.0 : ((x < 0) ? -1.0 : 1.0) }; }
+Interval round(double x) { return Interval{ std::round(x) }; }
+Interval floor(double x) { return Interval{ std::floor(x) }; }
+Interval ceil(double x) { return Interval{ std::ceil(x) }; }
+Interval trunc(double x) { return Interval{ std::trunc(x) }; }
 
 Interval gamma(double x)
 {
@@ -37,8 +37,8 @@ Interval factorial(double x)
 	return gamma(x + 1);
 }
 
-Interval min(double x, double y) { return std::min(x, y); }
-Interval max(double x, double y) { return std::max(x, y); }
+Interval min(double x, double y) { return Interval{ std::min(x, y) }; }
+Interval max(double x, double y) { return Interval{ std::max(x, y) }; }
 
 Interval erf(double x)
 {
@@ -54,7 +54,7 @@ Interval erfc(double x)
 
 Interval gcd(double x, double y)
 {
-	return hotia::dbldbl::gcd(x, y);
+	return Interval{ hotia::dbldbl::gcd(x, y) };
 }
 
 Interval mod(double x, double y)
@@ -62,7 +62,7 @@ Interval mod(double x, double y)
 	if (y == 0) return Interval::Empty();
 	double res = fmod(x, y);
 	if (x * y < 0) res += y;
-	return { PrevN<2>(res), NextN<2>(res) }; // TODO: verify nudge amount
+	return Interval{ res };
 }
 
 } // End namespace intdbl

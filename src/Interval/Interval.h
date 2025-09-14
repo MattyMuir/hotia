@@ -24,7 +24,7 @@ class Interval
 {
 public:
 	// Public Constructors
-	Interval(double x);
+	explicit Interval(double x);
 	Interval(double inf, double sup);
 	Interval(const std::vector<std::pair<double, double>>& intervals);
 	Interval(double inf, double sup, Trinary def, bool allCont_);
@@ -98,7 +98,6 @@ protected:
 	friend Interval atan2y0(const Interval& x);
 	friend Interval atan2ypos(const Interval& x, double y);
 	friend Interval atan2yneg(const Interval& x, double y);
-	friend Interval atan2v2(const Interval& x, const Interval& y);
 
 	// Exponential
 	friend Interval sqrt(const Interval& x);
@@ -139,6 +138,10 @@ protected:
 	friend Interval sign(const Interval& x);
 	friend Interval PerfectRound(__m256d infs, size_t num, __m256d dels, uint32_t def, bool allDef, bool allCont);
 	template <typename RoundOp> friend Interval DoRound(const Interval& x);
+	friend Interval floor(const Interval& x);
+	friend Interval ceil(const Interval& x);
+	friend Interval round(const Interval& x);
+	friend Interval trunc(const Interval& x);
 	friend Interval gamma(const Interval& x);
 	friend Interval min(const Interval& a, const Interval& b);
 	friend Interval min(const Interval& a, double d);
@@ -149,11 +152,8 @@ protected:
 	friend Interval gcd(const Interval& a, const Interval& b);
 	friend Interval mod(const Interval& x, const Interval& y);
 	friend Interval mod(const Interval& x, double y);
+	friend Interval modx0(const Interval& y);
 	friend Interval mod(double x, const Interval& y);
-	friend Interval floor(const Interval& x);
-	friend Interval ceil(const Interval& x);
-	friend Interval round(const Interval& x);
-	friend Interval trunc(const Interval& x);
 
 	// Comparison
 	friend bool EqualRepresentation(const Interval& a, const Interval& b);

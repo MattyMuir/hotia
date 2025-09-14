@@ -70,12 +70,12 @@ Interval div(double a, double b)
 
 Interval plus(double x)
 {
-	return x;
+	return Interval{ x };
 }
 
 Interval minus(double x)
 {
-	return -x;
+	return Interval{ -x };
 }
 
 } // End namespace intdbl
