@@ -303,17 +303,6 @@ Interval mod(const Interval& x, const Interval& y)
 	return Reduce(newInfs, newSups, newDef, newAllDef, newAllCont, writeIdx);
 }
 
-static inline bool IsPowerOf2(double x)
-{
-	uint64_t bits = std::bit_cast<uint64_t>(x);
-
-	uint64_t exponent = (bits >> 52) & 0x7ff;
-	uint64_t mantissa = bits & 0xfffffffffffff;
-
-	if (exponent == 0) return (mantissa & (mantissa - 1)) == 0;
-	return mantissa == 0;
-}
-
 Interval mod(const Interval& x, double y)
 {
 	HANDLE_EMPTY(x);
