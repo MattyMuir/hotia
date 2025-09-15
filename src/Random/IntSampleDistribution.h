@@ -28,7 +28,9 @@ public:
 			// Skip intervals containing no integers
 			if (infRound > supRound) continue;
 
-			dists[numDists++] = { Next(infRound - 0.5), Prev(supRound + 0.5), true };
+			double paddedInf = (std::abs(infRound) < (1ULL << 52)) ? Next(infRound - 0.5) : infRound;
+			double paddedSup = (std::abs(supRound) < (1ULL << 52)) ? Prev(supRound + 0.5) : supRound;
+			dists[numDists++] = { paddedInf, paddedSup, true };
 		}
 	}
 

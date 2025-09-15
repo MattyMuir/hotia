@@ -44,13 +44,6 @@ struct ModFixedXSimd
 	__m256d xPack;
 };
 
-static inline double FloorMod(double x, double y)
-{
-	double ret = std::fmod(x, y);
-	if (x * y < 0) ret += y;
-	return ret;
-}
-
 static inline __m256d FloorMod(__m256d x, __m256d y)
 {
 	const __m256d IntLimit = _mm256_set1_pd((double)(1ULL << 53));
@@ -62,14 +55,10 @@ static inline __m256d FloorMod(__m256d x, __m256d y)
 		return _mm256_fmadd_pd(quot, negY, x);
 	}
 
-	__m256d zero = _mm256_setzero_pd();
-	__m256d xGt = _mm256_cmp_pd(x, zero, GREATER);
-	__m256d xLt = _mm256_cmp_pd(x, zero, LESS);
-	__m256d yGt = _mm256_cmp_pd(y, zero, GREATER);
-	__m256d yLt = _mm256_cmp_pd(y, zero, LESS);
-	__m256d needsCorrection = _mm256_or_pd(_mm256_and_pd(xGt, yLt), _mm256_and_pd(xLt, yGt));
 	__m256d ret = Sleef_fmodd4_avx2(x, y);
-	ret = _mm256_add_pd(ret, _mm256_and_pd(y, needsCorrection));
+	__m256d zero = _mm256_setzero_pd();
+	__m256d isCorrect = _mm256_or_pd(_mm256_cmp_pd(ret, zero, EQUAL), _mm256_xor_pd(ret, y));
+	ret = _mm256_blendv_pd(_mm256_add_pd(ret, y), ret, isCorrect);
 	return ret;
 }
 
@@ -111,21 +100,22 @@ static inline std::pair<size_t, bool> ModSingleYPos(double* newInfs, double* new
 	double isSeg = DivFloor(xInf, ySup);
 	double siSeg = DivFloor(xSup, yInf);
 	double ssSeg = DivFloor(xSup, ySup);
-	double numSeg = std::max(std::max(iiSeg, isSeg), std::max(siSeg, ssSeg)) - std::min(std::min(iiSeg, isSeg), std::min(siSeg, ssSeg));
+	double numSeg = std::max(std::max(iiSeg, isSeg), std::max(siSeg, ssSeg))
+		- std::min(std::min(iiSeg, isSeg), std::min(siSeg, ssSeg)) + 1;
 	if (numSeg == 1)
 	{
 		splits = false;
 		continuous = true;
 		if (xInf > 0)
 		{
-			inf = FloorMod(xInf, ySup);
-			sup = FloorMod(xSup, yInf);
+			inf = dbldbl::mod(xInf, ySup);
+			sup = dbldbl::mod(xSup, yInf);
 			goto ret;
 		}
 		else
 		{
-			inf = FloorMod(xInf, yInf);
-			sup = FloorMod(xSup, ySup);
+			inf = dbldbl::mod(xInf, yInf);
+			sup = dbldbl::mod(xSup, ySup);
 			goto ret;
 		}
 	}
@@ -148,22 +138,22 @@ static inline std::pair<size_t, bool> ModSingleYPos(double* newInfs, double* new
 				sup = ySup;
 			else
 			{
-				sup = std::max(xInf / ssSeg, FloorMod(xSup, ySup));
+				sup = std::max(xInf / ssSeg, dbldbl::mod(xSup, ySup));
 				sup = std::min(sup, ySup);
 			}
 			goto ret;
 		}
 		if (xSup < 0)
 		{
-			splitInf = FloorMod(xInf, yInf);
-			splitSup = FloorMod(xSup, ySup);
+			splitInf = dbldbl::mod(xInf, yInf);
+			splitSup = dbldbl::mod(xSup, ySup);
 			splits = splitInf > splitSup;
 			sup = std::max(xInf / (ssSeg), splitSup);
 			sup = std::min(sup, ySup);
 			goto ret;
 		}
 
-		splitInf = FloorMod(xInf, yInf);
+		splitInf = dbldbl::mod(xInf, yInf);
 		splitSup = xSup;
 		splits = splitInf > splitSup;
 		sup = ySup;
@@ -173,15 +163,15 @@ static inline std::pair<size_t, bool> ModSingleYPos(double* newInfs, double* new
 	{
 		if (numSeg > 2)
 		{
-			splitInf = FloorMod(xInf, ySup);
+			splitInf = dbldbl::mod(xInf, ySup);
 			splitSup = xSup / (isSeg + 2);
 			splits = splitInf > splitSup;
 			sup = std::min(xSup / (isSeg + 1), ySup);
 			goto ret;
 		}
 
-		splitInf = FloorMod(xInf, ySup);
-		splitSup = FloorMod(xSup, yInf);
+		splitInf = dbldbl::mod(xInf, ySup);
+		splitSup = dbldbl::mod(xSup, yInf);
 		splits = splitInf > splitSup;
 		sup = std::min(xSup / (isSeg + 1), ySup);
 		goto ret;

@@ -59,10 +59,7 @@ Interval gcd(double x, double y)
 
 Interval mod(double x, double y)
 {
-	if (y == 0) return Interval::Empty();
-	double res = fmod(x, y);
-	if (x * y < 0) res += y;
-	return Interval{ res };
+	return Interval{ hotia::dbldbl::mod(x, y) };
 }
 
 } // End namespace intdbl

@@ -111,11 +111,6 @@ std::pair<double, double> UnaryMinus(double x)
 	return { -x, -x };
 }
 
-hotia::Interval UnaryMinus(const hotia::Interval& x)
-{
-	return -x;
-}
-
 std::pair<double, double> MySign(double x)
 {
 	if (x == 0)
@@ -188,7 +183,7 @@ int main(int argc, char** argv)
 
 	switch (testIdx)
 	{
-	case 0: return SampleTest1D(UnaryMinus, UnaryMinus);
+	case 0: return SampleTest1D(hotia::minus, UnaryMinus);
 	case 1: return SampleTest1D(hotia::exp, FuncBounded<mpfr_exp>);
 	case 2: return SampleTest1D(hotia::sqrt, FuncBounded<mpfr_sqrt>);
 	case 3: return SampleTest1D(hotia::log, MyLog, 0, Infinity);

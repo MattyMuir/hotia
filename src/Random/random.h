@@ -8,6 +8,7 @@
 
 #include "SampleDistribution.h"
 #include "IntSampleDistribution.h"
+#include "SubsetDistribution.h"
 
 namespace hotia
 {

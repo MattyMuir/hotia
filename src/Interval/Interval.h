@@ -174,6 +174,7 @@ protected:
 	template <typename DistType> friend Interval RandomClean(size_t num, DistType dist);
 	template <template<typename> class DistTy> friend class SampleDistribution;
 	template <template<typename> class DistTy> friend class IntSampleDistribution;
+	template <template<typename> class DistTy> friend class SubsetDistribution;
 
 	// Utility and IO
 	friend struct IntervalHasher;

@@ -72,27 +72,18 @@ void DoNotOptimize(const hotia::Interval&) __attribute__((noinline))
 
 int main()
 {
-#if 1
-	static constexpr size_t NumIter = 1'000;
-	static constexpr size_t NumData = 1'000;
-
-	// Prepare data
 	static std::mt19937_64 gen{ std::random_device{}() };
 	std::uniform_real_distribution<double> dist{ -10, 10 };
-	std::vector<double> xs;
-	std::vector<hotia::Interval> ys;
-	for (size_t i = 0; i < NumData; i++)
+
+	for (;;)
 	{
-		xs.push_back(dist(gen));
-		ys.push_back(hotia::RandomClean(4, dist));
+		double x = dist(gen);
+		hotia::Interval y = hotia::RandomClean(1, dist);
+
+		hotia::Interval res0 = hotia::mod(hotia::Interval{ x, x, TF, true }, y);
+		hotia::Interval res1 = hotia::mod(x, y + hotia::Interval{ 0, 0, TF, true });
+
+		if (!hotia::EqualRepresentation(res0, res1))
+			bool b = true;
 	}
-
-	TIMER(vectorized);
-	for (size_t i = 0; i < NumIter; i++)
-		for (size_t d = 0; d < NumData; d++)
-			DoNotOptimize(hotia::mod(xs[d], ys[d]));
-	STOP_LOG(vectorized);
-#else
-
-#endif
 }

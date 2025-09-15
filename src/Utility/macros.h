@@ -40,7 +40,7 @@
 #define HANDLE_EMPTY2(var1, var2) if (var1.Num() == 0 || var2.Num() == 0) return Interval::Empty();
 
 #define DISPATCH_SCALAR(func, var)\
-if (var.infs[0] == var.sups[0] && (*(uint16_t*)&var.allDef | var.intNum) == 0x101)\
+if (var.infs[0] == var.sups[0] && ((*(uint16_t*)&var.allDef == 0x101) & (var.intNum == 1)))\
     return intdbl::func(var.infs[0]);
 
 #define DISPATCH_SCALAR2(func, var1, var2)\
