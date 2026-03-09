@@ -31,6 +31,7 @@ Interval div(const Interval& a, const Interval& b)
 Interval div(const Interval& a, double d)
 {
 	HANDLE_EMPTY(a);
+	if (d == 0.0) return Interval::Empty();
 	__m256d dPack = _mm256_set1_pd(d);
 
 	__m256d newInfs, newSups;

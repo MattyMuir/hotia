@@ -72,18 +72,12 @@ void DoNotOptimize(const hotia::Interval&) __attribute__((noinline))
 
 int main()
 {
-	static std::mt19937_64 gen{ std::random_device{}() };
-	std::uniform_real_distribution<double> dist{ -10, 10 };
+	hotia::Interval x{ 0.080000063199999527, 0.40000006319999948 };
+	hotia::Interval y{ -0.69999993539999994, -0.37999993539999999 };
 
-	for (;;)
-	{
-		double x = dist(gen);
-		hotia::Interval y = hotia::RandomClean(1, dist);
-
-		hotia::Interval res0 = hotia::mod(hotia::Interval{ x, x, TF, true }, y);
-		hotia::Interval res1 = hotia::mod(x, y + hotia::Interval{ 0, 0, TF, true });
-
-		if (!hotia::EqualRepresentation(res0, res1))
-			bool b = true;
-	}
+	hotia::Interval s0 = hotia::round(x);
+	hotia::Interval s1 = hotia::round(y);
+	std::cout << std::format("{:sn}\n", s1);
+	std::cout << std::format("{:sn}\n", s0);
+	hotia::Interval s3 = s1 / s0;
 }
