@@ -17,6 +17,12 @@ struct SqrtSimd
 {
 	__m256d operator()(__m256d x) const
 	{
+		/*
+		STORE(x);
+		for (size_t i = 0; i < 4; i++)
+			if (::abs(xMem[i]) < DBL_MIN)
+				bool b = true;
+				*/
 		return _mm256_sqrt_pd(x);
 	}
 };

@@ -28,8 +28,14 @@ void UnaryInterleave(Functor functor, __m256d* infsOut, __m256d* supsOut, __m256
 	} break;
 	case 3:
 	{
-		*infsOut = functor(_mm256_shuffle_pd(infs, infs, 0b0010));
-		*supsOut = functor(_mm256_shuffle_pd(sups, sups, 0b0010));
+		__m256d infsShuf = _mm256_shuffle_pd(infs, infs, 0b0010);
+		__m256d supsShuf = _mm256_shuffle_pd(sups, sups, 0b0010);
+
+		// Force the compiler to treat these as opaque
+		asm volatile("" : "+x"(infsShuf), "+x"(supsShuf));
+
+		*infsOut = functor(infsShuf);
+		*supsOut = functor(supsShuf);
 	} break;
 	case 4:
 	{

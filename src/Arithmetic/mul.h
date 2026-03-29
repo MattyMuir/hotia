@@ -6,6 +6,7 @@ namespace hotia
 
 Interval operator*(const Interval& a, const Interval& b);
 Interval mul(const Interval& a, const Interval& b);
+Interval mul1(const Interval& a, const Interval& b);
 
 // Scalar
 Interval operator*(const Interval& a, double d);

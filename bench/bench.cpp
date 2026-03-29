@@ -86,7 +86,6 @@ int main()
 {
 	std::unordered_map<std::string, UnaryBenchData> unaryTimings;
 	std::unordered_map<std::string, BinaryBenchData> binaryTimings;
-	/*
 	BENCH1(minus);
 	BENCH1(exp);
 	BENCH1(sqrt);
@@ -125,7 +124,6 @@ int main()
 	BENCH2(max);
 	BENCH2(gcd);
 	BENCH2(atan2);
-	*/
 	BENCH2(mod);
 
 	std::cout << "Saving unary results\n";

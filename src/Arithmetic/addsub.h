@@ -7,7 +7,9 @@ namespace hotia
 Interval operator+(const Interval& a, const Interval& b);
 Interval operator-(const Interval& a, const Interval& b);
 Interval add(const Interval& a, const Interval& b);
+Interval add1(const Interval& a, const Interval& b);
 Interval sub(const Interval& a, const Interval& b);
+Interval sub1(const Interval& a, const Interval& b);
 
 // Scalar
 Interval operator+(const Interval& a, double d);

@@ -24,7 +24,7 @@ Interval Random(size_t maxNum, DistType dist, bool exactNum)
 	size_t num = exactNum ? maxNum : gen() % maxNum + 1;
 
 	// Generate random values
-	double aMem[4], bMem[4];
+	double aMem[4]{ 1e-310,1e-310,1e-310,1e-310 }, bMem[4]{ 1e-310,1e-310,1e-310,1e-310 };
 	for (size_t i = 0; i < num; i++)
 	{
 		aMem[i] = dist(gen);

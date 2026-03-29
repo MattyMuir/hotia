@@ -218,7 +218,7 @@ Interval log(const Interval& b, const Interval& x)
 		EXTRACT(newSups[secondInsertIdx / 4], secondInsertIdx % 4) = Infinity;
 	}
 
-	size_t newNum = noSplitNum * x.intNum + ((splitNum) ? 2 : 0);
+	size_t newNum = noSplitNum * x.intNum + (splitNum ? 2 : 0);
 
 	// Property tracking for non-splitting intervals
 	std::array<Trinary, 16> newDef;

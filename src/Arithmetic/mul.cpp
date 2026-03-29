@@ -73,6 +73,7 @@ Interval mul(const Interval& a, const Interval& b)
 {
 	HANDLE_EMPTY2(a, b);
 	DISPATCH_SCALAR2(mul, a, b);
+	if (a.intNum + b.intNum == 2) return mul1(a, b);
 
 	// Multiplication
 	__m256d infs[4], sups[4];
@@ -95,6 +96,53 @@ Interval mul(const Interval& a, const Interval& b)
 
 	// Reduction
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
+}
+
+Interval mul1(const Interval& a, const Interval& b)
+{
+	// Shuffle a and b to produce all possible multiplication pairings
+	__m256d aShuf = _mm256_unpacklo_pd(a.infs, a.sups);
+	aShuf = _mm256_permute4x64_pd(aShuf, 0b01'01'00'00);
+	__m256d bShuf = _mm256_unpacklo_pd(b.infs, b.sups);
+	bShuf = _mm256_permute4x64_pd(bShuf, 0b01'00'01'00);
+
+	// Compute products and errors
+	auto [mul, err] = Multiply(aShuf, bShuf);
+
+	// Determine which values are possible infs/sups
+	__m128d mulLo = _mm256_castpd256_pd128(mul);
+	__m128d mulHi = _mm256_extractf128_pd(mul, 1);
+	__m128d less = _mm_cmp_pd(mulLo, mulHi, LESS);
+	__m128d geq = _mm_cmp_pd(mulLo, mulHi, GREATER_EQUAL);
+	__m256d isSup = _mm256_insertf128_pd(_mm256_castpd128_pd256(geq), less, 1);
+
+	// Conditional nudging based on error sign and endpoint direction
+	__m256d errPos = _mm256_cmp_pd(err, _mm256_setzero_pd(), GREATER);
+	__m256d nudgeDir = _mm256_andnot_pd(_mm256_xor_pd(errPos, isSup), err);
+	mul = CNudge(mul, nudgeDir);
+
+	// Horizontal minmax reduction for final infs and sups
+	mulLo = _mm256_castpd256_pd128(mul);
+	mulHi = _mm256_extractf128_pd(mul, 1);
+	__m128d mins = _mm_min_pd(mulLo, mulHi);
+	__m128d maxs = _mm_max_pd(mulLo, mulHi);
+	__m128d infs = _mm_min_sd(mins, _mm_shuffle_pd(mins, mins, 0b01));
+	__m128d sups = _mm_max_sd(maxs, _mm_shuffle_pd(maxs, maxs, 0b01));
+
+	// Property tracking
+	uint32_t newDef = std::bit_cast<uint32_t>(a.def) & std::bit_cast<uint32_t>(b.def);
+	bool newAllDef = (bool)(a.allDef & b.allDef);
+	bool newAllCont = (bool)(a.allCont & b.allCont);
+	size_t newIntNum = (newDef & 0xff) == 0 ? 0 : 1;
+
+	return Interval{
+		_mm256_castpd128_pd256(infs),
+		_mm256_castpd128_pd256(sups),
+		newIntNum,
+		std::bit_cast<std::array<Trinary, 4>>(newDef),
+		newAllDef,
+		newAllCont
+	};
 }
 
 Interval MulZero(const Interval& a)

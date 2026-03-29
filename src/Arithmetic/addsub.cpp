@@ -52,6 +52,7 @@ Interval add(const Interval& a, const Interval& b)
 {
 	HANDLE_EMPTY2(a, b);
 	DISPATCH_SCALAR2(add, a, b);
+	if (a.intNum + b.intNum == 2) return add1(a, b);
 
 	// Addition
 	__m256d infs[4], infsErr[4];
@@ -80,10 +81,55 @@ Interval add(const Interval& a, const Interval& b)
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
 }
 
+static inline std::pair<__m128d, __m128d> TwoSum(__m128d a, __m128d b)
+{
+	__m128d s = _mm_add_pd(a, b);
+	__m128d ap = _mm_sub_pd(s, b);
+	__m128d bp = _mm_sub_pd(s, ap);
+	__m128d da = _mm_sub_pd(a, ap);
+	__m128d db = _mm_sub_pd(b, bp);
+	__m128d t = _mm_add_pd(da, db);
+	return { s, t };
+}
+
+Interval add1(const Interval& a, const Interval& b)
+{
+	// Shuffle a and b to produce the two possible addition pairings
+	__m128d aShuf = _mm_unpacklo_pd(_mm256_castpd256_pd128(a.infs), _mm256_castpd256_pd128(a.sups));
+	__m128d bShuf = _mm_unpacklo_pd(_mm256_castpd256_pd128(b.infs), _mm256_castpd256_pd128(b.sups));
+
+	// Compute sums and errors
+	auto [sum, err] = TwoSum(aShuf, bShuf);
+
+	// Determine which sums need nudging
+	__m128d lhs = _mm_castsi128_pd(_mm_move_epi64(_mm_castpd_si128(err)));
+	__m128d rhs = _mm_blend_pd(err, _mm_setzero_pd(), 0b01);
+	__m128d needsNudge = _mm_cmp_pd(lhs, rhs, LESS);
+
+	// Nudging
+	__m128d nudged = _mm_blendv_pd(sum, PrevNext(sum), needsNudge);
+
+	// Property tracking
+	uint32_t newDef = std::bit_cast<uint32_t>(a.def) & std::bit_cast<uint32_t>(b.def);
+	bool newAllDef = (bool)(a.allDef & b.allDef);
+	bool newAllCont = (bool)(a.allCont & b.allCont);
+	size_t newIntNum = (newDef & 0xff) == 0 ? 0 : 1;
+
+	return Interval{
+		_mm256_castpd128_pd256(nudged),
+		_mm256_castpd128_pd256(_mm_shuffle_pd(nudged, nudged, 0b01)),
+		newIntNum,
+		std::bit_cast<std::array<Trinary, 4>>(newDef),
+		newAllDef,
+		newAllCont
+	};
+}
+
 Interval sub(const Interval& a, const Interval& b)
 {
 	HANDLE_EMPTY2(a, b);
 	DISPATCH_SCALAR2(sub, a, b);
+	if (a.intNum + b.intNum == 2) return sub1(a, b);
 
 	// Subtraction
 	__m256d infs[4], infsErr[4];
@@ -110,6 +156,50 @@ Interval sub(const Interval& a, const Interval& b)
 
 	// Reduction
 	return Reduce(infs, sups, newDef, allDef, allCont, a.intNum * b.intNum);
+}
+
+static inline std::pair<__m128d, __m128d> TwoDiff(__m128d a, __m128d b)
+{
+	__m128d s = _mm_sub_pd(a, b);
+	__m128d ap = _mm_add_pd(s, b);
+	__m128d bp = _mm_sub_pd(s, ap);
+	__m128d da = _mm_sub_pd(a, ap);
+	__m128d db = _mm_add_pd(b, bp);
+	__m128d t = _mm_sub_pd(da, db);
+	return { s, t };
+}
+
+Interval sub1(const Interval& a, const Interval& b)
+{
+	// Shuffle a and b to produce the two possible addition pairings
+	__m128d aShuf = _mm_unpacklo_pd(_mm256_castpd256_pd128(a.infs), _mm256_castpd256_pd128(a.sups));
+	__m128d bShuf = _mm_unpacklo_pd(_mm256_castpd256_pd128(b.sups), _mm256_castpd256_pd128(b.infs));
+
+	// Compute diffs and errors
+	auto [diff, err] = TwoDiff(aShuf, bShuf);
+
+	// Determine which diffs need nudging
+	__m128d lhs = _mm_castsi128_pd(_mm_move_epi64(_mm_castpd_si128(err)));
+	__m128d rhs = _mm_blend_pd(err, _mm_setzero_pd(), 0b01);
+	__m128d needsNudge = _mm_cmp_pd(lhs, rhs, LESS);
+
+	// Nudging
+	__m128d nudged = _mm_blendv_pd(diff, PrevNext(diff), needsNudge);
+
+	// Property tracking
+	uint32_t newDef = std::bit_cast<uint32_t>(a.def) & std::bit_cast<uint32_t>(b.def);
+	bool newAllDef = (bool)(a.allDef & b.allDef);
+	bool newAllCont = (bool)(a.allCont & b.allCont);
+	size_t newIntNum = (newDef & 0xff) == 0 ? 0 : 1;
+
+	return Interval{
+		_mm256_castpd128_pd256(nudged),
+		_mm256_castpd128_pd256(_mm_shuffle_pd(nudged, nudged, 0b01)),
+		newIntNum,
+		std::bit_cast<std::array<Trinary, 4>>(newDef),
+		newAllDef,
+		newAllCont
+	};
 }
 
 Interval operator+(const Interval& a, double d)

@@ -9,6 +9,8 @@
 #define DBL_TO_FLT(p) _mm256_castpd_ps(p)
 #define FLT_TO_DBL(p) _mm256_castps_pd(p)
 #define INT_TO_DBL(x) _mm256_castsi256_pd(x)
+#define DBL_TO_I64(p) _mm_cvtsi128_si64(_mm_castpd_si128(_mm256_castpd256_pd128(p)))
+#define DBL_TO_I32(p) _mm_cvtsi128_si32(_mm_castpd_si128(_mm256_castpd256_pd128(p)))
 
 #define STORE(var) double var##Mem[4]; _mm256_storeu_pd(var##Mem, var)
 #define STOREN(var, name) double name##Mem[4]; _mm256_storeu_pd(name##Mem, var)

@@ -12,7 +12,8 @@ readability-*,
 -readability-redundant-access-specifiers,
 -readability-math-missing-parentheses,
 -readability-avoid-nested-conditional-operator,
--readability-named-parameter
+-readability-named-parameter,
+-readability-inconsistent-ifelse-braces
 '
 
 WarningsAsErrors: ''

@@ -66,16 +66,20 @@ protected:
 
 	// Arithmetic
 	friend Interval add(const Interval& a, const Interval& b);
+	friend Interval add1(const Interval& a, const Interval& b);
 	friend Interval add(const Interval& a, double d);
 	friend Interval sub(const Interval& a, const Interval& b);
+	friend Interval sub1(const Interval& a, const Interval& b);
 	friend Interval sub(const Interval& a, double d);
 	friend Interval sub(double d, const Interval& a);
 	friend Interval minus(const Interval& x);
 	friend Interval mul(const Interval& a, const Interval& b);
+	friend Interval mul1(const Interval& a, const Interval& b);
 	friend Interval MulZero(const Interval& a);
 	friend Interval mul(const Interval& a, double d);
 	friend Interval Reciprocal(const Interval& x);
 	friend Interval div(const Interval& a, const Interval& b);
+	friend Interval div1(const Interval& a, const Interval& b);
 	friend Interval div(const Interval& a, double d);
 	friend Interval div(double d, const Interval& a);
 
