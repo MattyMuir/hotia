@@ -98,42 +98,11 @@ double SpecialRand()
 
 int main()
 {
-	//SpeedTest();
-	//return 0;
+	hotia::Interval x{ {
+		{ -1.0, 1.0 },
+		{ 2.0, 3.0 },
+		{ 4.0, 5.0 }
+	} };
 
-	static std::mt19937_64 gen{ std::random_device{}() };
-
-	std::cout << "Testing...\n";
-	for (;;)
-	{
-		double xInf = SpecialRand();
-		double xSup = SpecialRand();
-		double yInf = SpecialRand();
-		double ySup = SpecialRand();
-		if (xInf > xSup) std::swap(xInf, xSup);
-		if (yInf > ySup) std::swap(yInf, ySup);
-
-		if (yInf == 0 && ySup == 0) continue;
-
-		hotia::Interval xParent{ xInf, xSup };
-		hotia::Interval yParent{ yInf, ySup };
-		hotia::Interval parent = div1(xParent, yParent);
-
-		std::uniform_real_distribution<double> xDist{ xInf, xSup };
-		std::uniform_real_distribution<double> yDist{ yInf, ySup };
-
-		for (size_t i = 0; i < 1000; i++)
-		{
-			double x = xDist(gen);
-			double y = yDist(gen);
-			double z = x / y;
-			if (std::isnan(z) && parent.Def() != T) continue;
-			if ((parent == z) != F) continue;
-
-			std::cout << std::format("x: {:sn}\n", xParent);
-			std::cout << std::format("y: {:sn}\n", yParent);
-			std::cout << std::format("z: {:sn}\n", parent);
-			return -1;
-		}
-	}
+	hotia::Interval res = hotia::Reciprocalv2(x);
 }

@@ -115,4 +115,72 @@ Interval Reciprocal(const Interval& x)
 	return Interval{ noSplitInfs, noSplitSups, newNum, noSplitDef, newAllDef, newAllCont };
 }
 
+Interval Reciprocalv2(const Interval& x)
+{
+	HANDLE_EMPTY(x);
+
+	// Constants
+	__m256d zero = _mm256_setzero_pd();
+	__m256d negZero = _mm256_set1_pd(-0.0);
+	__m256d one = _mm256_set1_pd(1.0);
+	__m256d infinity = _mm256_set1_pd(INFINITY);
+	__m256d negInfinity = _mm256_set1_pd(-INFINITY);
+
+	// Pre-reduction
+	__m256d xInfs = x.infs;
+	__m256d xSups = x.sups;
+	std::array<Trinary, 4> def = x.def;
+	if (x.intNum == 4) FourReduce(xInfs, xSups, def);
+	__m256d containerMask = ContainerMask(std::min(x.intNum, (size_t)3));
+
+	// Determine splitting intervals
+	__m256d xige = _mm256_cmp_pd(xInfs, zero, GREATER_EQUAL);
+	__m256d xsle = _mm256_cmp_pd(xSups, zero, LESS_EQUAL);
+	__m256d nonSplitting = _mm256_and_pd(_mm256_or_pd(xige, xsle), containerMask);
+
+	// Zero infs must be +0.0 and zero sups must be -0.0
+	__m256d xiZero = _mm256_cmp_pd(xInfs, zero, EQUAL);
+	xInfs = _mm256_blendv_pd(xInfs, zero, xiZero);
+	__m256d xsZero = _mm256_cmp_pd(xSups, zero, EQUAL);
+	xSups = _mm256_blendv_pd(xSups, negZero, xsZero);
+
+	// Compute reciprocals
+	// Divisions by denormals can cause MS switches which are incredibly slow
+	// Blend in dummy values into unused slots to prevent denormals in uninitialized slots
+	__m256d recipInfs = _mm256_div_pd(one, _mm256_blendv_pd(one, x.infs, containerMask));
+	__m256d recipSups = _mm256_div_pd(one, _mm256_blendv_pd(one, x.sups, containerMask));
+
+	// === Non-splitting intervals ===
+	__m256d newInfs = recipSups;
+	__m256d newSups = recipInfs;
+
+	// Splitting intervals
+	// Replace inactive cells with infinity before horizontal reduction
+	__m256d splitSups = _mm256_blendv_pd(recipInfs, negInfinity, nonSplitting);
+	__m256d splitInfs = _mm256_blendv_pd(recipSups, infinity, nonSplitting);
+
+	// Horizontally reduce with min/max
+	double splitSup = HMax(splitSups);
+	double splitInf = HMin(splitInfs);
+
+	__m256d part1Mask = _mm256_setr_pd(-0.0, 0.0, 0.0, 0.0);
+	__m256d splitShuf = _mm256_permute4x64_pd(nonSplitting, 0b10'01'00'11);
+	part1Mask = _mm256_xor_pd(part1Mask, splitShuf);
+
+	splitInfs = _mm256_blendv_pd(negInfinity, _mm256_set1_pd(splitInf), part1Mask);
+	splitSups = _mm256_blendv_pd(_mm256_set1_pd(splitSup), infinity, part1Mask);
+
+	newInfs = _mm256_blendv_pd(splitInfs, newInfs, nonSplitting);
+	newSups = _mm256_blendv_pd(splitSups, newSups, nonSplitting);
+
+	return Interval{
+		newInfs,
+		newSups,
+		4,
+		x.def,
+		x.allDef,
+		x.allCont
+	};
+}
+
 } // End namespace hotia

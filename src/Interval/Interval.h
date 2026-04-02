@@ -78,6 +78,7 @@ protected:
 	friend Interval MulZero(const Interval& a);
 	friend Interval mul(const Interval& a, double d);
 	friend Interval Reciprocal(const Interval& x);
+	friend Interval Reciprocalv2(const Interval& x);
 	friend Interval div(const Interval& a, const Interval& b);
 	friend Interval div1(const Interval& a, const Interval& b);
 	friend Interval div(const Interval& a, double d);

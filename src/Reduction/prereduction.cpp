@@ -63,4 +63,15 @@ void ThreeReduce(__m256d& infs, __m256d& sups, std::array<Trinary, 4>& def)
 	sups = _mm256_max_pd(sups, shuf);
 }
 
+void FourReduce(__m256d& infs, __m256d& sups, std::array<Trinary, 4>& def)
+{
+	def[2] = Trinary::AndOr(def[2], def[3]);
+
+	__m256d shuf;
+	shuf = _mm256_permute4x64_pd(infs, 0b00'11'01'00);
+	infs = _mm256_min_pd(infs, shuf);
+	shuf = _mm256_permute4x64_pd(sups, 0b00'11'01'00);
+	sups = _mm256_max_pd(sups, shuf);
+}
+
 } // End namespace hotia
