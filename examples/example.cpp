@@ -23,8 +23,8 @@ void SpeedTest()
 	std::uniform_real_distribution<double> dist{ -10.0, 10.0 };
 	for (size_t d = 0; d < NumData; d++)
 	{
-		xs.push_back(hotia::Random(1, dist, true));
-		ys.push_back(hotia::Random(1, dist, true));
+		xs.push_back(hotia::Random(4, dist, false));
+		//ys.push_back(hotia::Random(4, dist, false));
 	}
 
 	TIMER(old);
@@ -33,8 +33,8 @@ void SpeedTest()
 		for (size_t d = 0; d < NumData; d++)
 		{
 			const hotia::Interval& x = xs[d];
-			const hotia::Interval& y = ys[d];
-			hotia::Interval res = div(x, y);
+			//const hotia::Interval& y = ys[d];
+			hotia::Interval res = hotia::Reciprocal(x);
 			DoNotOptimize(res);
 		}
 	}
@@ -46,8 +46,8 @@ void SpeedTest()
 		for (size_t d = 0; d < NumData; d++)
 		{
 			const hotia::Interval& x = xs[d];
-			const hotia::Interval& y = ys[d];
-			hotia::Interval res = div1(x, y);
+			//const hotia::Interval& y = ys[d];
+			hotia::Interval res = hotia::Reciprocalv2(x);
 			DoNotOptimize(res);
 		}
 	}
@@ -98,11 +98,22 @@ double SpecialRand()
 
 int main()
 {
-	hotia::Interval x{ {
-		{ -1.0, 1.0 },
-		{ 2.0, 3.0 },
-		{ 4.0, 5.0 }
-	} };
+	static constexpr size_t NumData = 6'000;
+	static constexpr size_t NumIter = 6'000;
 
-	hotia::Interval res = hotia::Reciprocalv2(x);
+	std::vector<hotia::Interval> data;
+	std::uniform_real_distribution<double> dist{ -10.0, 10.0 };
+	for (size_t d = 0; d < NumData; d++)
+		data.push_back(hotia::Random(4, dist, false));
+
+	TIMER(t);
+	for (size_t i = 0; i < NumIter; i++)
+	{
+		for (const hotia::Interval& x : data)
+		{
+			hotia::Interval res = hotia::sqrt(x);
+			DoNotOptimize(res);
+		}
+	}
+	STOP_LOG(t);
 }

@@ -4,6 +4,6 @@
 namespace hotia
 {
 
-Interval Reduce4(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont, size_t num);
+Interval Reduce4(__m256d infs, __m256d sups, std::array<Trinary, 4> def, bool allDef, bool allCont, size_t num);
 
 } // End namespace hotia

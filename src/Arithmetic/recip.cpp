@@ -131,12 +131,14 @@ Interval Reciprocalv2(const Interval& x)
 	__m256d xSups = x.sups;
 	std::array<Trinary, 4> def = x.def;
 	if (x.intNum == 4) FourReduce(xInfs, xSups, def);
-	__m256d containerMask = ContainerMask(std::min(x.intNum, (size_t)3));
+	size_t intNum = std::min(x.intNum, (size_t)3);
+	__m256d containerMask = ContainerMask(intNum);
 
 	// Determine splitting intervals
-	__m256d xige = _mm256_cmp_pd(xInfs, zero, GREATER_EQUAL);
-	__m256d xsle = _mm256_cmp_pd(xSups, zero, LESS_EQUAL);
-	__m256d nonSplitting = _mm256_and_pd(_mm256_or_pd(xige, xsle), containerMask);
+	__m256d xilt = _mm256_cmp_pd(xInfs, zero, LESS);
+	__m256d xsgt = _mm256_cmp_pd(xSups, zero, GREATER);
+	__m256d splitting = _mm256_and_pd(_mm256_and_pd(xilt, xsgt), containerMask);
+	__m256d nonSplitting = _mm256_andnot_pd(splitting, containerMask);
 
 	// Zero infs must be +0.0 and zero sups must be -0.0
 	__m256d xiZero = _mm256_cmp_pd(xInfs, zero, EQUAL);
@@ -146,40 +148,61 @@ Interval Reciprocalv2(const Interval& x)
 
 	// Compute reciprocals
 	// Divisions by denormals can cause MS switches which are incredibly slow
-	// Blend in dummy values into unused slots to prevent denormals in uninitialized slots
-	__m256d recipInfs = _mm256_div_pd(one, _mm256_blendv_pd(one, x.infs, containerMask));
-	__m256d recipSups = _mm256_div_pd(one, _mm256_blendv_pd(one, x.sups, containerMask));
+	// Blend zeros into unused slots to prevent denormals
+	__m256d recipInfs = _mm256_div_pd(one, _mm256_and_pd(xInfs, containerMask));
+	__m256d recipSups = _mm256_div_pd(one, _mm256_and_pd(xSups, containerMask));
 
 	// === Non-splitting intervals ===
 	__m256d newInfs = recipSups;
 	__m256d newSups = recipInfs;
 
-	// Splitting intervals
+	// === Splitting intervals ===
 	// Replace inactive cells with infinity before horizontal reduction
-	__m256d splitSups = _mm256_blendv_pd(recipInfs, negInfinity, nonSplitting);
-	__m256d splitInfs = _mm256_blendv_pd(recipSups, infinity, nonSplitting);
+	__m256d splitSups = _mm256_blendv_pd(negInfinity, recipInfs, splitting);
+	__m256d splitInfs = _mm256_blendv_pd(infinity, recipSups, splitting);
 
 	// Horizontally reduce with min/max
 	double splitSup = HMax(splitSups);
 	double splitInf = HMin(splitInfs);
 
-	__m256d part1Mask = _mm256_setr_pd(-0.0, 0.0, 0.0, 0.0);
-	__m256d splitShuf = _mm256_permute4x64_pd(nonSplitting, 0b10'01'00'11);
+	// Computer search shows that [0, 1, 0, 1] ^ perm(splitting, [3, 3, 0, 1])
+	// always produces a mask with different signs in the two insert locations
+	__m256d part1Mask = _mm256_setr_pd(-0.0, 0.0, -0.0, 0.0);
+	__m256d splitShuf = _mm256_permute4x64_pd(splitting, 0b01'00'11'11);
 	part1Mask = _mm256_xor_pd(part1Mask, splitShuf);
 
+	// Insert part1 and part2 into splitInfs and splitSups
 	splitInfs = _mm256_blendv_pd(negInfinity, _mm256_set1_pd(splitInf), part1Mask);
 	splitSups = _mm256_blendv_pd(_mm256_set1_pd(splitSup), infinity, part1Mask);
 
+	// Insert splitting intervals into final results
 	newInfs = _mm256_blendv_pd(splitInfs, newInfs, nonSplitting);
 	newSups = _mm256_blendv_pd(splitSups, newSups, nonSplitting);
+
+	// Property handling
+	uint32_t nonSplittingBitmask = _mm256_movemask_pd(nonSplitting);
+	uint32_t nonSplitNum = std::popcount(nonSplittingBitmask);
+	size_t newIntNum = nonSplitNum + (nonSplitNum == intNum ? 0 : 2);
+
+	__m256d xigt = _mm256_cmp_pd(xInfs, zero, GREATER);
+	__m256d xslt = _mm256_cmp_pd(xSups, zero, LESS);
+	__m256d defInfs = _mm256_or_pd(xigt, xslt);
+	__m256d defSups = _mm256_or_pd(xilt, xsgt);
+	uint32_t newDef = std::bit_cast<uint32_t>(PackToTrinaries(defInfs, defSups));
+	newDef &= std::bit_cast<uint32_t>(def);
+	uint32_t nonSplittingBytemask = BitmaskToBytemask(nonSplittingBitmask);
+	newDef = (newDef & nonSplittingBytemask) | (~nonSplittingBytemask & 0x02'02'02'02);
+
+	bool newAllDef = x.allDef && SIZED_ALL(defInfs, intNum);
+	bool newAllCont = x.allCont && (nonSplitNum == intNum);
 
 	return Interval{
 		newInfs,
 		newSups,
-		4,
-		x.def,
-		x.allDef,
-		x.allCont
+		newIntNum,
+		std::bit_cast<std::array<Trinary, 4>>(newDef),
+		newAllDef,
+		newAllCont
 	};
 }
 

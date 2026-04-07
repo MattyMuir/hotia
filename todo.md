@@ -18,7 +18,6 @@
 - Does `powexp` need BigNudges?
 - Fix sleef overflow in `log1p`, `sinh`, `cosh`, `exp`, and `pow` for serial arguments
 - Vectorize GCD
-- In 2D functions, check if arguments are points and call the corresponding 1D overload
 ## Completed
 - Implement specialized Reduce4 algorithm for use in unary functions
 - Scalar overloads for arithmetic operations
@@ -40,3 +39,4 @@
 - Get quadrant from `sin` and `cos` more efficiently
 - Double overloads for all functions
 - Don't nudge in `add` and `sub` if result is exact
+- In 2D functions, check if arguments are points and call the corresponding 1D overload

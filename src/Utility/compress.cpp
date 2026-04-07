@@ -17,13 +17,6 @@ std::array<Trinary, 4> CompressTrinaries(std::array<Trinary, 4> x, uint32_t mask
 	return std::bit_cast<std::array<Trinary, 4>>(res);
 }
 
-static inline __m256i BytesToPack(uint64_t bytesInt)
-{
-	__m128i bytes = _mm_cvtsi64_si128(bytesInt);
-	__m256i bytesExt = _mm256_cvtepi8_epi32(bytes);
-	return bytesExt;
-}
-
 static inline __m256i GetCompressPerm(uint32_t mask)
 {
 	// Extend each bit in mask to fill two bytes
@@ -33,8 +26,8 @@ static inline __m256i GetCompressPerm(uint32_t mask)
 	const uint64_t identityPerm = 0x07'06'05'04'03'02'01'00;
 	uint64_t permBytes = _pext_u64(identityPerm, extMask);
 
-	// Convert bytes to pack
-	__m256i perm = BytesToPack(permBytes);
+	// Convert bytes to 32 bit entires
+	__m256i perm = _mm256_cvtepi8_epi32(_mm_cvtsi64_si128(permBytes));
 	return perm;
 }
 

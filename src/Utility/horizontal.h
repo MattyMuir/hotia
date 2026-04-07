@@ -9,6 +9,8 @@ namespace hotia
 {
 
 __m256d ContainerMask(size_t num);
+uint32_t BitmaskToBytemask(uint32_t mask);
+
 double HMin(__m256d p);
 double HMin(__m256d p, size_t num);
 double HMax(__m256d p);

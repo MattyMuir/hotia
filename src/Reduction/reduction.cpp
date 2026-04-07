@@ -31,11 +31,10 @@ static inline size_t FindContainer(double sup, __m256d sups)
 	return idx;
 }
 
-static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newSups, const double* sortedInfs, const double* sortedSups, size_t num)
+static inline size_t ReduceValues(double* newInfs, double* newSups, const double* sortedInfs, const double* sortedSups, size_t num)
 {
-	if (num == 0) return { 0, false };
+	if (num == 0) return 0;
 
-	bool lossyReduction = false;
 	newInfs[0] = sortedInfs[0];
 	size_t currentIdx = 0, infIdx = 1, supIdx = 0;
 	while (infIdx < num)
@@ -58,7 +57,6 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 				if (currentIdx == 4)
 				{
 					currentIdx--;
-					lossyReduction = true;
 					break;
 				}
 
@@ -71,7 +69,7 @@ static inline std::pair<size_t, bool> ReduceValues(double* newInfs, double* newS
 	// Add last sup
 	newSups[currentIdx] = sortedSups[num - 1];
 
-	return { currentIdx + 1, lossyReduction };
+	return currentIdx + 1;
 }
 
 static inline std::array<Trinary, 4> CalculateProperties(const __m256d* sups,
@@ -155,7 +153,7 @@ Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def
 
 	// === Small Intervals ===
 	if (num <= 4)
-		return Reduce4(infs[0], sups[0], def.data(), allDef, allCont, num);
+		return Reduce4(infs[0], sups[0], *(std::array<Trinary, 4>*)def.data(), allDef, allCont, num);
 
 	// === Undefined Handling ===
 	uint32_t undefinedNum = UndefinedNum(def, num);
@@ -178,11 +176,11 @@ Interval Reduce(__m256d* infs, __m256d* sups, const std::array<Trinary, 16>& def
 	// == Reduction ==
 	double newInfs[4];
 	double newSups[4];
-	auto [newNum, lossyReduction] = ReduceValues(newInfs, newSups, sortedInfs.data(), sortedSups.data(), definedNum);
+	size_t newNum = ReduceValues(newInfs, newSups, sortedInfs.data(), sortedSups.data(), definedNum);
 
 	// == Property Tracking ==
 	auto newDef = CalculateProperties(sups, newSups, def, num);
-	if (lossyReduction || newNum > 1)
+	if (newNum > 1)
 		allCont = false;
 
 	// Return

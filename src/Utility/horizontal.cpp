@@ -10,18 +10,27 @@ namespace hotia
 
 __m256d ContainerMask(size_t num)
 {
-	uint32_t bitMask = ~(0xff'ff'ff'ffULL << (num * 8));
-	__m128i maskExt = _mm_cvtsi32_si128(bitMask);
-	return INT_TO_DBL(_mm256_cvtepi8_epi64(maskExt));
+	uint64_t m = 0b0000111100000000'0001111000000000'0011110000000000'0111100000000000ULL << num;
+	__m128i mp = _mm_cvtsi64_si128(m);
+	mp = _mm_srai_epi16(mp, 15);
+	return _mm256_castsi256_pd(_mm256_cvtepi16_epi64(mp));
+}
+
+uint32_t BitmaskToBytemask(uint32_t mask)
+{
+	uint32_t maskExt = _pdep_u32(mask, 0x01'01'01'01);
+	maskExt *= 0xff;
+	return maskExt;
 }
 
 double HMin(__m256d p)
 {
-	__m256d shuf = _mm256_permute4x64_pd(p, 0b00'00'11'10);
-	__m256d mins = _mm256_min_pd(p, shuf);
-	shuf = _mm256_permute_pd(mins, 1);
-	mins = _mm256_min_pd(mins, shuf);
-	return EXTRACT(mins, 0);
+	__m128d lo = _mm256_castpd256_pd128(p);
+	__m128d hi = _mm256_extractf128_pd(p, 1);
+	__m128d mins = _mm_min_pd(lo, hi);
+	__m128d shuf = _mm_shuffle_pd(mins, mins, 0b01);
+	mins = _mm_min_sd(mins, shuf);
+	return _mm_cvtsd_f64(mins);
 }
 
 double HMin(__m256d p, size_t num)
@@ -31,11 +40,12 @@ double HMin(__m256d p, size_t num)
 
 double HMax(__m256d p)
 {
-	__m256d shuf = _mm256_permute4x64_pd(p, 0b00'00'11'10);
-	__m256d maxes = _mm256_max_pd(p, shuf);
-	shuf = _mm256_permute_pd(maxes, 1);
-	maxes = _mm256_max_pd(maxes, shuf);
-	return EXTRACT(maxes, 0);
+	__m128d lo = _mm256_castpd256_pd128(p);
+	__m128d hi = _mm256_extractf128_pd(p, 1);
+	__m128d maxs = _mm_max_pd(lo, hi);
+	__m128d shuf = _mm_shuffle_pd(maxs, maxs, 0b01);
+	maxs = _mm_max_sd(maxs, shuf);
+	return _mm_cvtsd_f64(maxs);
 }
 
 double HMax(__m256d p, size_t num)
@@ -45,22 +55,17 @@ double HMax(__m256d p, size_t num)
 
 double HSum(__m256d p)
 {
-    __m256d shuf, sum;
-    shuf = _mm256_permute_pd(p, 0b0101);
-    sum = _mm256_add_pd(p, shuf);
-    shuf = _mm256_permute4x64_pd(sum, 0b00'00'00'10);
-    sum = _mm256_add_pd(sum, shuf);
-    return EXTRACT(sum, 0);
+	__m128d lo = _mm256_castpd256_pd128(p);
+	__m128d hi = _mm256_extractf128_pd(p, 1);
+	__m128d sums = _mm_add_pd(lo, hi);
+	__m128d shuf = _mm_shuffle_pd(sums, sums, 0b01);
+	sums = _mm_add_sd(sums, shuf);
+	return _mm_cvtsd_f64(sums);
 }
 
 double HSum(__m256d p, size_t num)
 {
-    // Blend zero into inactive slots
-    __m256d zero = _mm256_setzero_pd();
-    p = _mm256_blendv_pd(zero, p, ContainerMask(num));
-
-    // Horizontally sum
-    return HSum(p);
+    return HSum(_mm256_and_pd(p, ContainerMask(num)));
 }
 
 uint8_t HAnd(uint32_t p)
@@ -87,18 +92,11 @@ Trinary HAndOr(uint32_t p)
 	return (TrinaryImpl)newState;
 }
 
-static inline uint32_t ToByteMask(uint32_t mask)
-{
-	uint32_t maskExt = _pdep_u32(mask, 0x01'01'01'01);
-	maskExt *= 0xff;
-	return maskExt;
-}
-
 Trinary HAndOr(std::array<Trinary, 4> p, uint32_t mask)
 {
 	static constexpr uint32_t invariant = 0x01'01'01'01;
 	uint32_t pInt = std::bit_cast<uint32_t>(p);
-	uint32_t byteMask = ToByteMask(mask);
+	uint32_t byteMask = BitmaskToBytemask(mask);
 	pInt &= byteMask;
 	pInt |= invariant & ~byteMask;
 	return HAndOr(pInt);

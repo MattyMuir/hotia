@@ -145,9 +145,8 @@ static inline void AddPropertiesOnce(uint32_t& newDefInfs, uint32_t& newDefSups,
     newDefSups |= defState;
 }
 
-using TrinaryFour = std::array<Trinary, 4>;
 template <size_t Num>
-TrinaryFour CalculateProperties(__m256d supsRed, __m256d sups, const Trinary* def)
+std::array<Trinary, 4> CalculateProperties(__m256d supsRed, __m256d sups, const Trinary* def)
 {
     uint32_t newDefInfs = 0x01'01'01'01;
     uint32_t newDefSups = 0x00'00'00'00;
@@ -202,13 +201,12 @@ void InsertInfinity(__m256d& pack, const Trinary* def)
 }
 
 template <size_t Num>
-Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont)
+Interval Reduce4Fixed(__m256d infs, __m256d sups, std::array<Trinary, 4> def, bool allDef, bool allCont)
 {
     if constexpr (Num == 1)
     {
         if (def[0] == F) return Interval::Empty();
-        TrinaryFour newDef = *(TrinaryFour*)def;
-        return Interval{ infs, sups, 1, newDef, allDef, allCont };
+        return Interval{ infs, sups, 1, def, allDef, allCont };
     }
     else
     {
@@ -239,7 +237,7 @@ Interval Reduce4Fixed(__m256d infs, __m256d sups, const Trinary* def, bool allDe
     }
 }
 
-Interval Reduce4(__m256d infs, __m256d sups, const Trinary* def, bool allDef, bool allCont, size_t num)
+Interval Reduce4(__m256d infs, __m256d sups, std::array<Trinary, 4> def, bool allDef, bool allCont, size_t num)
 {
 #ifdef HOTIA_DEBUG
     assert(num > 0);
